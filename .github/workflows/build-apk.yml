@@ -1,0 +1,62 @@
+name: Build DUELBOX Android APK
+
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+
+jobs:
+  build-apk:
+    name: Build Fullscreen Android APK
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Setup Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Project Dependencies
+        run: npm install --legacy-peer-deps
+
+      - name: Build Production Web Bundle
+        run: npm run build
+
+      - name: Install Capacitor & Generate Android Project
+        run: |
+          npm install --no-save --legacy-peer-deps @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6 @capacitor/assets@3
+          rm -rf android
+          npx cap add android
+          node scripts/configure-android-fullscreen.mjs
+          if [ -f resources/icon.png ]; then
+            npx capacitor-assets generate --android --iconBackgroundColor '#182230' --splashBackgroundColor '#182230' || true
+          fi
+          npx cap sync android
+
+      - name: Compile Debug APK with Gradle
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+
+      - name: Rename APK
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk DUELBOX-fullscreen.apk
+
+      - name: Upload Downloadable APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: DUELBOX-Android-APK
+          path: DUELBOX-fullscreen.apk
+          retention-days: 30

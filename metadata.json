@@ -1,0 +1,6 @@
+{
+  "name": "LOCKDOWN",
+  "description": "First-person survival horror game set inside Oakridge High School. Uncover the mystery from afternoon detention to midnight lockdown while evading an intelligent, sound-reactive creature.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
