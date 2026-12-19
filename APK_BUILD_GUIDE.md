@@ -1,6 +1,6 @@
 # How to Download Your Fullscreen DUELBOX Android APK
 
-Everything needed to package **DUELBOX** as a fullscreen Android `.apk` is already set up in this project (`capacitor.config.ts`, `resources/icon.png`, `scripts/configure-android-fullscreen.mjs`, and `.github/workflows/build-apk.yml`).
+Everything needed to package **DUELBOX** as a fullscreen Android `.apk` is already set up in this project (`capacitor.config.json`, `resources/icon.png`, `scripts/configure-android-fullscreen.mjs`, and `.github/workflows/build-apk.yml`).
 
 ## 3-Step APK Build on GitHub (No Android Studio Needed)
 1. **Push this project to GitHub** using the **GitHub** button in AI Studio.

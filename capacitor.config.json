@@ -1,0 +1,28 @@
+{
+  "appId": "com.duelbox.arcade",
+  "appName": "DUELBOX",
+  "webDir": "dist",
+  "backgroundColor": "#182230",
+  "server": {
+    "androidScheme": "https"
+  },
+  "android": {
+    "backgroundColor": "#182230",
+    "allowMixedContent": false,
+    "captureInput": true,
+    "webContentsDebuggingEnabled": false
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchShowDuration": 500,
+      "launchAutoHide": true,
+      "backgroundColor": "#182230",
+      "showSpinner": false
+    },
+    "StatusBar": {
+      "overlaysWebView": true,
+      "style": "DARK",
+      "backgroundColor": "#182230"
+    }
+  }
+}
