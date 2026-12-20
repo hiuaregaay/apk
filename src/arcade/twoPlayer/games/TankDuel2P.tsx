@@ -46,7 +46,7 @@ export const TankDuel2P: React.FC<TwoPlayerGameProps> = ({
     const CY = H / 2;
     const TANK_R = 22;
     const WIN_KILLS = 3;
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.15);
     canvas.width = W * dpr;
     canvas.height = H * dpr;
 

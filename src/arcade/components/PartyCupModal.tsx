@@ -103,7 +103,7 @@ export const PartyCupModal: React.FC<PartyCupModalProps> = ({
   // ===================== PHASE 1: TOURNAMENT LINEUP INTRO =====================
   if (tournament.phase === 'intro') {
     return (
-      <div className="fixed inset-0 z-50 bg-[#0F172A]/85 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5 overflow-y-auto">
+      <div className="fixed inset-0 z-50 bg-[#0F172A]/85 flex items-center justify-center p-3 sm:p-5 overflow-y-auto">
         <div className="w-full max-w-2xl bg-[#1E2936] text-white border-[4px] border-zinc-950 rounded-[32px] overflow-hidden shadow-[0_10px_0_#111111] animate-pop-in">
           {/* Header */}
           <div className="px-5 sm:px-7 py-4 bg-[#FFC107] text-zinc-950 border-b-[4px] border-zinc-950 flex items-center justify-between gap-3">
@@ -206,7 +206,7 @@ export const PartyCupModal: React.FC<PartyCupModalProps> = ({
   const topScore = Math.max(1, ranked[0]?.score ?? 1);
 
   return (
-    <div className="fixed inset-0 z-50 bg-[#0F172A]/85 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5 overflow-y-auto">
+    <div className="fixed inset-0 z-50 bg-[#0F172A]/85 flex items-center justify-center p-3 sm:p-5 overflow-y-auto">
       <div className="w-full max-w-lg bg-white text-zinc-950 border-[4px] border-zinc-950 rounded-[32px] overflow-hidden shadow-[0_10px_0_#111111] animate-pop-in">
         {/* Progress Header */}
         <div className="px-6 py-4 bg-[#1E2936] text-white border-b-[4px] border-zinc-950 flex items-center justify-between">

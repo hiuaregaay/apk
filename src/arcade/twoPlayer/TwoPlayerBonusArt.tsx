@@ -1,5 +1,6 @@
 import React from 'react';
 import { TwoPlayerGameId } from '../types';
+import { TwoPlayerExtraArt } from './TwoPlayerExtraArt';
 
 const INK = '#111111';
 const BLUE = '#29B6F6';
@@ -259,8 +260,68 @@ export const TwoPlayerBonusArt: React.FC<{ id: TwoPlayerGameId; className?: stri
           <rect x="44" y="16" width="32" height="20" rx="6" fill={BLUE} stroke={INK} strokeWidth="4.5" />
         </svg>
       );
+    case 'laser_maze_2p':
+      return (
+        <svg viewBox="0 0 120 120" className={`w-full h-full ${className}`}>
+          <rect width="120" height="120" fill="#0B1120" />
+          <line x1="16" y1="36" x2="84" y2="36" stroke="#38BDF8" strokeWidth="7" strokeLinecap="round" />
+          <line x1="84" y1="36" x2="84" y2="86" stroke="#38BDF8" strokeWidth="7" strokeLinecap="round" />
+          <line x1="84" y1="86" x2="26" y2="86" stroke="#FB7185" strokeWidth="7" strokeLinecap="round" />
+          <line x1="70" y1="50" x2="98" y2="22" stroke={YELLOW} strokeWidth="9" strokeLinecap="round" />
+          <line x1="70" y1="72" x2="98" y2="100" stroke={YELLOW} strokeWidth="9" strokeLinecap="round" />
+          <circle cx="20" cy="36" r="12" fill={BLUE} stroke={WHITE} strokeWidth="3.5" />
+          <circle cx="22" cy="86" r="12" fill={RED} stroke={WHITE} strokeWidth="3.5" />
+        </svg>
+      );
+    case 'gravity_duel_2p':
+      return (
+        <svg viewBox="0 0 120 120" className={`w-full h-full ${className}`}>
+          <rect width="120" height="120" fill="#1E1B4B" />
+          <rect x="0" y="54" width="120" height="12" fill={YELLOW} stroke={INK} strokeWidth="3" />
+          <rect x="26" y="20" width="24" height="24" rx="6" fill={BLUE} stroke={WHITE} strokeWidth="4" />
+          <rect x="68" y="76" width="24" height="24" rx="6" fill={RED} stroke={WHITE} strokeWidth="4" />
+          <polygon points="82,54 96,24 110,54" fill={ORANGE} stroke={INK} strokeWidth="3.5" />
+          <polygon points="18,66 32,96 46,66" fill={ORANGE} stroke={INK} strokeWidth="3.5" />
+        </svg>
+      );
+    case 'rocket_soccer_2p':
+      return (
+        <svg viewBox="0 0 120 120" className={`w-full h-full ${className}`}>
+          <rect width="120" height="120" fill="#16A34A" />
+          <rect x="0" y="88" width="120" height="32" fill="#14532D" />
+          <circle cx="62" cy="44" r="22" fill={WHITE} stroke={INK} strokeWidth="5" />
+          <circle cx="62" cy="44" r="8" fill={INK} />
+          <rect x="14" y="68" width="40" height="20" rx="7" fill={BLUE} stroke={INK} strokeWidth="4.5" />
+          <circle cx="24" cy="90" r="8" fill={INK} />
+          <circle cx="44" cy="90" r="8" fill={INK} />
+          <rect x="68" y="68" width="40" height="20" rx="7" fill={RED} stroke={INK} strokeWidth="4.5" />
+          <circle cx="78" cy="90" r="8" fill={INK} />
+          <circle cx="98" cy="90" r="8" fill={INK} />
+        </svg>
+      );
+    case 'bomb_volley_2p':
+      return (
+        <svg viewBox="0 0 120 120" className={`w-full h-full ${className}`}>
+          <rect width="120" height="120" fill="#BE185D" />
+          <rect x="55" y="58" width="10" height="62" fill={WHITE} stroke={INK} strokeWidth="4" />
+          <circle cx="60" cy="40" r="23" fill="#18181B" stroke={WHITE} strokeWidth="4.5" />
+          <Star cx={76} cy={18} r={12} />
+          <path d="M12 120 A22 22 0 0 1 56 120 Z" fill={BLUE} stroke={INK} strokeWidth="4" />
+          <path d="M64 120 A22 22 0 0 1 108 120 Z" fill={RED} stroke={INK} strokeWidth="4" />
+        </svg>
+      );
+    case 'paint_duel_2p':
+      return (
+        <svg viewBox="0 0 120 120" className={`w-full h-full ${className}`}>
+          <rect width="120" height="120" fill="#0F172A" />
+          <circle cx="38" cy="48" r="28" fill={BLUE} stroke={INK} strokeWidth="4.5" />
+          <circle cx="80" cy="70" r="28" fill={RED} stroke={INK} strokeWidth="4.5" />
+          <circle cx="68" cy="34" r="14" fill={BLUE} stroke={INK} strokeWidth="3.5" />
+          <circle cx="36" cy="86" r="12" fill={RED} stroke={INK} strokeWidth="3.5" />
+          <Star cx={60} cy={60} r={14} />
+        </svg>
+      );
     case 'bumper_drag_2p':
-    default:
       return (
         <svg viewBox="0 0 120 120" className={`w-full h-full ${className}`}>
           <rect width="120" height="120" fill="#0284C7" />
@@ -271,5 +332,8 @@ export const TwoPlayerBonusArt: React.FC<{ id: TwoPlayerGameId; className?: stri
           <Star cx={60} cy={60} r={14} />
         </svg>
       );
+
+    default:
+      return <TwoPlayerExtraArt id={id} className={className} />;
   }
 };

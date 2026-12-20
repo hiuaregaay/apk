@@ -16,11 +16,15 @@ export const CharacterPreview2D: React.FC<CharacterPreview2DProps> = ({ characte
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.15);
     const w = 160;
     const h = 112;
     canvas.width = w * dpr;
     canvas.height = h * dpr;
+
+    const grad = ctx.createRadialGradient(w / 2, h * 0.72, 6, w / 2, h * 0.72, 62);
+    grad.addColorStop(0, color.glowHex);
+    grad.addColorStop(1, 'rgba(15, 23, 42, 0)');
 
     let rafId = 0;
     const start = performance.now();
@@ -30,10 +34,6 @@ export const CharacterPreview2D: React.FC<CharacterPreview2DProps> = ({ characte
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, w, h);
 
-      // Soft studio pedestal glow
-      const grad = ctx.createRadialGradient(w / 2, h * 0.72, 6, w / 2, h * 0.72, 62);
-      grad.addColorStop(0, color.glowHex);
-      grad.addColorStop(1, 'rgba(15, 23, 42, 0)');
       ctx.fillStyle = grad;
       ctx.fillRect(0, 0, w, h);
 

@@ -54,6 +54,8 @@ import {
   RhythmFloorGame,
   SheepHerdGame,
 } from '../games/bonus/BonusPartyChaosPack';
+import { isPartyGame3D } from '../games/three3d/Party3DBase';
+import { createParty3DGame } from '../games/three3d/Party3DGamesB';
 import {
   ArcadeHudSnapshot,
   ArcadeSettings,
@@ -65,6 +67,7 @@ import {
 } from '../types';
 import { PlayerControlPod } from './ArcadeTouchPads';
 import { CelebrationPodium } from './CelebrationPodium';
+import { FullscreenButton } from './FullscreenInstallControls';
 import { GameCoverArt } from './GameCoverArt';
 
 interface GameStageProps {
@@ -191,41 +194,41 @@ const BandCenterHud: React.FC<BandCenterHudProps> = ({
     }`}
   >
     <div className="flex items-center justify-center gap-1.5 sm:gap-2 flex-nowrap">
-      <span className="text-[11px] font-mono font-bold text-zinc-800 whitespace-nowrap truncate max-w-[125px] sm:max-w-none">
+      <span className="text-[11px] font-display font-bold text-slate-200 whitespace-nowrap truncate max-w-[125px] sm:max-w-none">
         {gameMeta.title} · R{hud.roundNumber}
       </span>
 
       {hud.gravityLabel && (
-        <span className="text-[10px] font-mono font-bold text-sky-900 bg-sky-200 border border-zinc-900 px-1.5 py-0.5 rounded whitespace-nowrap">
+        <span className="text-[10px] font-mono font-bold text-zinc-950 bg-sky-300 border border-zinc-950 px-1.5 py-0.5 rounded whitespace-nowrap">
           {hud.gravityLabel}
         </span>
       )}
 
       {hud.waveLabel && (
-        <span className="text-[10px] font-mono font-bold text-lime-950 bg-lime-300 border border-zinc-900 px-1.5 py-0.5 rounded whitespace-nowrap">
+        <span className="text-[10px] font-mono font-bold text-zinc-950 bg-lime-300 border border-zinc-950 px-1.5 py-0.5 rounded whitespace-nowrap">
           {hud.waveLabel}
         </span>
       )}
 
       {hud.teamScores && (
-        <span className="text-[10px] font-mono font-bold text-zinc-900 bg-white border border-zinc-900 px-1.5 py-0.5 rounded whitespace-nowrap">
-          <span className="text-sky-600">{hud.teamScores[0]}</span>
-          <span className="text-zinc-400 mx-1">:</span>
-          <span className="text-rose-600">{hud.teamScores[1]}</span>
+        <span className="text-[10px] font-mono font-bold text-white bg-[#1E293B] border border-zinc-950 px-1.5 py-0.5 rounded whitespace-nowrap">
+          <span className="text-sky-400">{hud.teamScores[0]}</span>
+          <span className="text-slate-500 mx-1">:</span>
+          <span className="text-rose-400">{hud.teamScores[1]}</span>
         </span>
       )}
 
       {hud.coopProgress && (
-        <span className="text-[10px] font-mono font-bold text-amber-950 bg-amber-300 border border-zinc-900 px-1.5 py-0.5 rounded whitespace-nowrap">
+        <span className="text-[10px] font-mono font-bold text-zinc-950 bg-[#FFC107] border border-zinc-950 px-1.5 py-0.5 rounded whitespace-nowrap">
           {hud.coopProgress.label} {hud.coopProgress.score}/{hud.coopProgress.target}
         </span>
       )}
 
       <span
-        className={`font-mono font-bold text-xs tabular-nums px-2 py-0.5 rounded-lg border-2 border-zinc-900 shrink-0 ${
+        className={`font-mono font-black text-xs tabular-nums px-2 py-0.5 rounded-lg border-2 border-zinc-950 shrink-0 ${
           hud.timeRemaining <= 10
-            ? 'bg-rose-500 text-white'
-            : 'bg-white text-zinc-900'
+            ? 'bg-[#FF3B30] text-white animate-pulse'
+            : 'bg-[#1E293B] text-[#FFC107]'
         }`}
       >
         {Math.ceil(hud.timeRemaining)}s
@@ -234,18 +237,19 @@ const BandCenterHud: React.FC<BandCenterHudProps> = ({
       <div className="flex items-center gap-1 shrink-0">
         <button
           onClick={onToggleMute}
-          className="p-1.5 bg-white hover:bg-zinc-100 border-2 border-zinc-900 rounded-lg text-zinc-900 shadow-[0_2px_0_#18181b] cursor-pointer"
+          className="p-1.5 bg-[#1E293B] hover:bg-slate-700 border-2 border-zinc-950 rounded-lg text-white shadow-[0_2px_0_#0A0F18] cursor-pointer"
           aria-label="Toggle Mute"
         >
           {muted ? (
-            <VolumeX className="w-3.5 h-3.5 text-rose-500" />
+            <VolumeX className="w-3.5 h-3.5 text-[#FF3B30]" />
           ) : (
-            <Volume2 className="w-3.5 h-3.5" />
+            <Volume2 className="w-3.5 h-3.5 text-white" />
           )}
         </button>
+        {!rotated180 && <FullscreenButton compact />}
         <button
           onClick={onPause}
-          className="p-1.5 bg-amber-300 hover:bg-amber-200 border-2 border-zinc-900 rounded-lg text-zinc-950 shadow-[0_2px_0_#18181b] cursor-pointer"
+          className="p-1.5 bg-[#FFC107] hover:bg-amber-300 border-2 border-zinc-950 rounded-lg text-zinc-950 shadow-[0_2px_0_#0A0F18] cursor-pointer"
           aria-label="Pause Game"
         >
           <Pause className="w-3.5 h-3.5" />
@@ -258,7 +262,7 @@ const BandCenterHud: React.FC<BandCenterHudProps> = ({
         {hud.orders.map((ord, idx) => (
           <span
             key={idx}
-            className="px-1.5 py-0.5 rounded bg-amber-200 border border-zinc-900 text-zinc-900 whitespace-nowrap"
+            className="px-1.5 py-0.5 rounded bg-amber-300 border border-zinc-950 text-zinc-950 whitespace-nowrap"
           >
             {ord}
           </span>
@@ -270,12 +274,12 @@ const BandCenterHud: React.FC<BandCenterHudProps> = ({
       <div className="w-full max-w-[260px] sm:max-w-xs space-y-0.5">
         <div className="flex items-center justify-between text-[9px] font-mono font-bold leading-none px-0.5">
           {hud.territoryPcts.map((pct, i) => (
-            <span key={i} className="text-zinc-900">
+            <span key={i} className="text-slate-200">
               P{i + 1} {pct}%
             </span>
           ))}
         </div>
-        <div className="w-full h-2.5 bg-white border-2 border-zinc-900 rounded-full overflow-hidden flex">
+        <div className="w-full h-2.5 bg-[#0F172A] border-2 border-zinc-950 rounded-full overflow-hidden flex">
           {hud.territoryPcts.map((pct, i) => (
             <div
               key={i}
@@ -305,9 +309,11 @@ export const GameStage: React.FC<GameStageProps> = ({
 }) => {
   const stageRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const threeMountRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<InputManager | null>(null);
   if (!inputRef.current) inputRef.current = new InputManager();
   const particlesRef = useRef<Particle25DSystem | null>(null);
+  const is3DMode = isPartyGame3D(match.gameId);
 
   const gameMeta = GAMES_CATALOG.find((g) => g.id === match.gameId) ?? GAMES_CATALOG[0];
   const isTouchDevice =
@@ -372,15 +378,13 @@ export const GameStage: React.FC<GameStageProps> = ({
     return () => window.clearInterval(id);
   }, [roundNumber, match.gameId, audio]);
 
-  // Main shared-screen Top-Down 2.5D Canvas Loop
+  // Main shared-screen Arena Loop (native 3D WebGL for 21 games, optimized 2.5D Canvas for 19 games)
   useEffect(() => {
     const stageEl = stageRef.current;
     const canvas = canvasRef.current;
+    const threeMount = threeMountRef.current;
     const input = inputRef.current;
-    if (!stageEl || !canvas || !input) return;
-
-    const ctx2d = canvas.getContext('2d');
-    if (!ctx2d) return;
+    if (!stageEl || !input) return;
 
     const particles = new Particle25DSystem();
     particles.setBudget(arcadeSettingsRef.current.graphicsQuality);
@@ -407,7 +411,7 @@ export const GameStage: React.FC<GameStageProps> = ({
       },
     };
 
-    const game = createGameInstance(match.gameId, {
+    const gameCtx: GameContext = {
       profiles,
       match,
       arcadeSettings: liveSettings,
@@ -416,9 +420,14 @@ export const GameStage: React.FC<GameStageProps> = ({
       audio,
       camera,
       particles,
-    });
+    };
 
-    camera.reset(game.worldWidth / 2, game.worldHeight / 2, 1);
+    const party3D = is3DMode && threeMount ? createParty3DGame(match.gameId, gameCtx, threeMount) : null;
+    const game2D = party3D ? null : createGameInstance(match.gameId, gameCtx);
+    const ctx2d = !party3D && canvas ? canvas.getContext('2d') : null;
+    if (!party3D && (!canvas || !ctx2d)) return;
+
+    if (game2D) camera.reset(game2D.worldWidth / 2, game2D.worldHeight / 2, 1);
 
     let stageW = Math.max(200, stageEl.clientWidth);
     let stageH = Math.max(160, stageEl.clientHeight);
@@ -427,13 +436,16 @@ export const GameStage: React.FC<GameStageProps> = ({
     const resize = () => {
       stageW = Math.max(200, stageEl.clientWidth);
       stageH = Math.max(160, stageEl.clientHeight);
-      const q = arcadeSettingsRef.current.graphicsQuality;
-      const rawDpr = window.devicePixelRatio || 1;
-      dpr = q === 'low' ? 1 : q === 'medium' ? Math.min(rawDpr, 1.5) : Math.min(rawDpr, 2);
-      canvas.width = Math.round(stageW * dpr);
-      canvas.height = Math.round(stageH * dpr);
-      canvas.style.width = `${stageW}px`;
-      canvas.style.height = `${stageH}px`;
+      if (canvas && game2D) {
+        const q = arcadeSettingsRef.current.graphicsQuality;
+        const rawDpr = window.devicePixelRatio || 1;
+        const isCoarse = window.matchMedia?.('(pointer: coarse)').matches === true;
+        dpr = q === 'low' || isCoarse ? 1 : Math.min(rawDpr, 1.25);
+        canvas.width = Math.round(stageW * dpr);
+        canvas.height = Math.round(stageH * dpr);
+        canvas.style.width = `${stageW}px`;
+        canvas.style.height = `${stageH}px`;
+      }
     };
     resize();
 
@@ -452,11 +464,14 @@ export const GameStage: React.FC<GameStageProps> = ({
       const dt = Math.min(0.04, Math.max(0.001, (now - last) / 1000));
       last = now;
 
+      const activeRunner = party3D ?? game2D!;
+
       if (!pausedRef.current && countdownRef.current === 0 && !roundResultRef.current) {
         const inputs = input.sampleAll();
-        game.update(dt, inputs, stageW, stageH);
+        if (party3D) party3D.update(dt, inputs);
+        else if (game2D) game2D.update(dt, inputs, stageW, stageH);
 
-        const over = game.isRoundOver();
+        const over = activeRunner.isRoundOver();
         if (over) {
           audio.playVictory();
           const nextWins = [...roundWins];
@@ -469,19 +484,25 @@ export const GameStage: React.FC<GameStageProps> = ({
             setMatchWinnerIdx(champ);
           }
           setRoundResult(over);
-          setHud(game.getHudSnapshot());
+          setHud(activeRunner.getHudSnapshot());
         }
       } else if (roundResultRef.current) {
-        game.update(dt, input.sampleAll(), stageW, stageH);
+        if (party3D) party3D.update(dt, input.sampleAll());
+        else if (game2D) game2D.update(dt, input.sampleAll(), stageW, stageH);
+      } else if (party3D) {
+        // Keep 3D stadium rendered cleanly behind countdown/pause
+        party3D.update(0, input.sampleAll());
       }
 
-      ctx2d.setTransform(dpr, 0, 0, dpr, 0, 0);
-      game.render(ctx2d, stageW, stageH);
+      if (game2D && ctx2d) {
+        ctx2d.setTransform(dpr, 0, 0, dpr, 0, 0);
+        game2D.render(ctx2d, stageW, stageH);
+      }
 
       hudAccum += dt;
       if (hudAccum >= 0.08) {
         hudAccum = 0;
-        setHud(game.getHudSnapshot());
+        setHud(activeRunner.getHudSnapshot());
       }
 
       frameId = requestAnimationFrame(tick);
@@ -494,7 +515,8 @@ export const GameStage: React.FC<GameStageProps> = ({
       cancelAnimationFrame(frameId);
       ro.disconnect();
       window.removeEventListener('resize', resize);
-      game.dispose();
+      party3D?.dispose();
+      game2D?.dispose();
       particles.clear();
       particlesRef.current = null;
     };
@@ -541,12 +563,12 @@ export const GameStage: React.FC<GameStageProps> = ({
     idx !== undefined ? hud.players.find((hp) => hp.index === idx) : undefined;
 
   return (
-    <div className="fixed inset-0 flex flex-col bg-[#FFF3BF] overflow-hidden select-none pt-safe pb-safe">
-      {/* LAYER 1: TOP PLAYER LAYER (Players 3 & 4, oriented toward the opposite side) */}
-      <div className="shrink-0 bg-[#E6FFF7] border-b-[3px] border-zinc-950 px-safe py-1 sm:py-1.5 z-20">
+    <div className="fixed inset-0 flex flex-col bg-[#0F172A] overflow-hidden select-none pt-safe pb-safe">
+      {/* LAYER 1: TOP PLAYER LAYER (Players 4 & 3 anchored in top-left and top-right corners) */}
+      <div className="shrink-0 bg-[#131C28] border-b-[3px] border-zinc-950 px-1 sm:px-3 py-1 z-20">
         {p3 ? (
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 sm:gap-2 max-w-6xl mx-auto">
-            <div className="flex items-center justify-between gap-1.5 sm:contents">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 sm:gap-2 w-full">
+            <div className="flex items-center justify-between gap-2 w-full sm:contents">
               {p4 && inputRef.current ? (
                 <div className="sm:order-1">
                   <PlayerControlPod
@@ -554,6 +576,7 @@ export const GameStage: React.FC<GameStageProps> = ({
                     hudPlayer={getHudPlayer(p4.index)}
                     roundsToWin={match.roundsToWin}
                     game={gameMeta}
+                    cornerSide="left"
                     flip180={tabletop}
                     showTouch={showTouch}
                     arcadeSettings={arcadeSettings}
@@ -561,16 +584,17 @@ export const GameStage: React.FC<GameStageProps> = ({
                   />
                 </div>
               ) : (
-                <div className="w-24 sm:w-28 shrink-0 sm:order-1" />
+                <div className="w-20 sm:w-28 shrink-0 sm:order-1" />
               )}
 
               {inputRef.current && (
-                <div className="sm:order-last">
+                <div className="sm:order-3">
                   <PlayerControlPod
                     profile={p3}
                     hudPlayer={getHudPlayer(p3.index)}
                     roundsToWin={match.roundsToWin}
                     game={gameMeta}
+                    cornerSide="right"
                     flip180={tabletop}
                     showTouch={showTouch}
                     arcadeSettings={arcadeSettings}
@@ -588,7 +612,7 @@ export const GameStage: React.FC<GameStageProps> = ({
               onToggleMute={onToggleMute}
               onPause={() => setPaused(true)}
               rotated180={tabletop}
-              orderClass="w-full sm:w-auto sm:flex-1"
+              orderClass="w-full sm:w-auto sm:flex-1 sm:order-2"
             />
           </div>
         ) : (
@@ -606,9 +630,13 @@ export const GameStage: React.FC<GameStageProps> = ({
         )}
       </div>
 
-      {/* LAYER 2: SHARED TOP-DOWN 2.5D ARENA */}
+      {/* LAYER 2: SHARED TOP-DOWN 2.5D / 3D ARENA */}
       <div ref={stageRef} className="flex-1 relative min-h-0 overflow-hidden bg-slate-950">
-        <canvas ref={canvasRef} className="block w-full h-full" />
+        {is3DMode ? (
+          <div ref={threeMountRef} className="w-full h-full" />
+        ) : (
+          <canvas ref={canvasRef} className="block w-full h-full" />
+        )}
 
         {cupProgress && (
           <div className="absolute top-2.5 left-3 z-20 px-3 py-1 bg-[#FFC107] border-2 border-zinc-950 rounded-xl text-[11px] font-display font-bold text-zinc-950 pointer-events-none shadow-[0_3px_0_#111111]">
@@ -623,9 +651,9 @@ export const GameStage: React.FC<GameStageProps> = ({
         )}
       </div>
 
-      {/* LAYER 3: BOTTOM PLAYER LAYER (Players 1 & 2, upright facing near side) */}
-      <div className="shrink-0 bg-[#E6FFF7] border-t-[3px] border-zinc-950 px-safe py-1 sm:py-1.5 z-20">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 sm:gap-2 max-w-6xl mx-auto">
+      {/* LAYER 3: BOTTOM PLAYER LAYER (Players 1 & 2 anchored in bottom-left and bottom-right corners) */}
+      <div className="shrink-0 bg-[#131C28] border-t-[3px] border-zinc-950 px-1 sm:px-3 py-1 z-20">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 sm:gap-2 w-full">
           <BandCenterHud
             gameMeta={gameMeta}
             hud={hud}
@@ -637,7 +665,7 @@ export const GameStage: React.FC<GameStageProps> = ({
             orderClass="w-full sm:w-auto sm:flex-1 sm:order-2"
           />
 
-          <div className="flex items-center justify-between gap-1.5 sm:contents">
+          <div className="flex items-center justify-between gap-2 w-full sm:contents">
             {p1 && inputRef.current && (
               <div className="sm:order-1">
                 <PlayerControlPod
@@ -645,6 +673,7 @@ export const GameStage: React.FC<GameStageProps> = ({
                   hudPlayer={getHudPlayer(p1.index)}
                   roundsToWin={match.roundsToWin}
                   game={gameMeta}
+                  cornerSide="left"
                   flip180={false}
                   showTouch={showTouch}
                   arcadeSettings={arcadeSettings}
@@ -660,6 +689,7 @@ export const GameStage: React.FC<GameStageProps> = ({
                   hudPlayer={getHudPlayer(p2.index)}
                   roundsToWin={match.roundsToWin}
                   game={gameMeta}
+                  cornerSide="right"
                   flip180={false}
                   showTouch={showTouch}
                   arcadeSettings={arcadeSettings}

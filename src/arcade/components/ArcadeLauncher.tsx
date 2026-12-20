@@ -12,6 +12,8 @@ import {
   X,
 } from 'lucide-react';
 import { GAMES_CATALOG, PLAYER_COLORS } from '../data/gamesCatalog';
+import { isPartyGame3D } from '../games/three3d/Party3DBase';
+import { isTwoPlayerGame3D } from '../twoPlayer/three3d/TwoPlayer3DRegistry';
 import { TWO_PLAYER_GAMES } from '../twoPlayer/twoPlayerCatalog';
 import { TwoPlayerCoverArt } from '../twoPlayer/TwoPlayerCoverArt';
 import {
@@ -290,11 +292,10 @@ export const ArcadeLauncher: React.FC<ArcadeLauncherProps> = ({
 
             {/* Clean White-Framed Rounded-Square Icon Tile Grid (JindoBlu Style) */}
             <section className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 sm:gap-5">
-              {filteredDuelGames.map((game, idx) => (
+              {filteredDuelGames.map((game) => (
                 <div
                   key={game.id}
-                  className="group flex flex-col items-center gap-2 animate-tile-enter"
-                  style={{ animationDelay: `${Math.min(idx, 12) * 32}ms` }}
+                  className="group flex flex-col items-center gap-2 icon-card-opt"
                 >
                   <div className="relative w-full aspect-square">
                     <button
@@ -315,7 +316,7 @@ export const ArcadeLauncher: React.FC<ArcadeLauncherProps> = ({
                       <HelpCircle className="w-4 h-4" />
                     </button>
 
-                    {(game.id === 'air_hockey' || game.id === 'chess' || game.id === 'bowling_2p') && (
+                    {isTwoPlayerGame3D(game.id) && (
                       <span className="pointer-events-none absolute top-2 left-2 px-2 py-0.5 rounded-lg bg-[#FFC107] text-zinc-950 font-display text-[11px] font-bold border-2 border-zinc-950 shadow-[0_2px_0_#111111]">
                         3D
                       </span>
@@ -440,13 +441,12 @@ export const ArcadeLauncher: React.FC<ArcadeLauncherProps> = ({
 
             {/* Clean White-Framed Rounded-Square Icon Tile Grid matching 2P JindoBlu Style */}
             <section className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 sm:gap-5">
-              {filteredPartyGames.map((game, idx) => {
+              {filteredPartyGames.map((game) => {
                 const num = GAMES_CATALOG.findIndex((g) => g.id === game.id) + 1;
                 return (
                   <div
                     key={game.id}
-                    className="group flex flex-col items-center gap-2 animate-tile-enter"
-                    style={{ animationDelay: `${Math.min(idx, 12) * 32}ms` }}
+                    className="group flex flex-col items-center gap-2 icon-card-opt"
                   >
                     <div className="relative w-full aspect-square">
                       <button
@@ -466,6 +466,12 @@ export const ArcadeLauncher: React.FC<ArcadeLauncherProps> = ({
                       >
                         <HelpCircle className="w-4 h-4" />
                       </button>
+
+                      {isPartyGame3D(game.id) && (
+                        <span className="pointer-events-none absolute top-2 left-2 px-2 py-0.5 rounded-lg bg-[#FFC107] text-zinc-950 font-display text-[11px] font-bold border-2 border-zinc-950 shadow-[0_2px_0_#111111]">
+                          3D
+                        </span>
+                      )}
                     </div>
 
                     <button

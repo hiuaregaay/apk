@@ -18,7 +18,7 @@ export const PingPong2P: React.FC<TwoPlayerGameProps> = ({
 
     const W = 440;
     const H = 640;
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.15);
     canvas.width = W * dpr;
     canvas.height = H * dpr;
 

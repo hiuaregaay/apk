@@ -176,13 +176,11 @@ function createPinMesh(
 function createBowlingBallMesh(colorHex: number, holeHex: number): THREE.Group {
   const g = new THREE.Group();
   const sphere = new THREE.Mesh(
-    new THREE.SphereGeometry(BALL_R, 28, 28),
-    new THREE.MeshPhysicalMaterial({
+    new THREE.SphereGeometry(BALL_R, 24, 24),
+    new THREE.MeshStandardMaterial({
       color: colorHex,
-      roughness: 0.14,
-      metalness: 0.18,
-      clearcoat: 1.0,
-      clearcoatRoughness: 0.06,
+      roughness: 0.16,
+      metalness: 0.25,
     }),
   );
   sphere.castShadow = true;
@@ -219,6 +217,7 @@ const _camTarget = new THREE.Vector3();
 
 export const Bowling2P: React.FC<TwoPlayerGameProps> = ({
   mode,
+  flipTopPlayer,
   audio,
   roundKey,
   onScoreChange,
@@ -252,7 +251,7 @@ export const Bowling2P: React.FC<TwoPlayerGameProps> = ({
     const mount = mountRef.current;
     if (!mount) return;
 
-    const handle = createArcadeThree(mount, 0x0f172a, 0x0f172a);
+    const handle = createArcadeThree(mount, 0x0f172a, 0x0f172a, { maxDpr: 1.5 });
     const { scene, renderer } = handle;
 
     const camera = new THREE.PerspectiveCamera(46, Math.max(1, mount.clientWidth) / Math.max(1, mount.clientHeight), 0.1, 60);
@@ -286,12 +285,10 @@ export const Bowling2P: React.FC<TwoPlayerGameProps> = ({
     const laneLen = LANE_START_Z - LANE_END_Z;
     const laneTex = createMapleLaneTexture();
     laneTex.anisotropy = renderer.capabilities.getMaxAnisotropy();
-    const laneMat = new THREE.MeshPhysicalMaterial({
+    const laneMat = new THREE.MeshStandardMaterial({
       map: laneTex,
-      roughness: 0.18,
-      metalness: 0.05,
-      clearcoat: 0.88,
-      clearcoatRoughness: 0.12,
+      roughness: 0.2,
+      metalness: 0.08,
     });
     const lane = new THREE.Mesh(new THREE.BoxGeometry(LANE_WIDTH, 0.18, laneLen), laneMat);
     lane.position.set(0, -0.09, (LANE_START_Z + LANE_END_Z) / 2);
@@ -373,12 +370,10 @@ export const Bowling2P: React.FC<TwoPlayerGameProps> = ({
     }
 
     // Pin materials & initial 10 pins
-    const pinBodyMat = new THREE.MeshPhysicalMaterial({
+    const pinBodyMat = new THREE.MeshStandardMaterial({
       color: 0xffffff,
-      roughness: 0.18,
-      metalness: 0.04,
-      clearcoat: 0.95,
-      clearcoatRoughness: 0.08,
+      roughness: 0.2,
+      metalness: 0.06,
     });
     const pinStripeMat = new THREE.MeshStandardMaterial({ color: 0xff3b30, roughness: 0.26, metalness: 0.1 });
     const pinBaseMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.6 });
@@ -887,9 +882,37 @@ export const Bowling2P: React.FC<TwoPlayerGameProps> = ({
         </div>
       )}
 
+      {/* Top Flipped P2 Action Dock for Shared Portrait Phone Play */}
+      {mode === 'local_2p' && hud.turn === 2 && hud.phase !== 'done' && (
+        <div
+          className={`absolute top-[74px] left-1/2 -translate-x-1/2 w-[min(360px,90%)] flex flex-col items-center gap-1.5 ${
+            flipTopPlayer ? 'rotate-180' : ''
+          }`}
+        >
+          {hud.phase === 'power' && (
+            <div className="relative w-full h-4 rounded-full bg-slate-900 border-[2.5px] border-zinc-950 overflow-hidden shadow-[0_3px_0_#111111]">
+              <div className="absolute inset-y-0 left-[22%] right-[22%] bg-amber-400" />
+              <div className="absolute inset-y-0 left-[38%] right-[38%] bg-emerald-500" />
+              <div
+                className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-4 h-4 rounded-full bg-white border-2 border-zinc-950"
+                style={{ left: `${50 + hud.needle * 44}%` }}
+              />
+            </div>
+          )}
+          <button
+            type="button"
+            onClick={() => tapRef.current()}
+            disabled={hud.phase === 'roll' || hud.phase === 'settle'}
+            className="w-full py-2 px-4 rounded-2xl border-[3px] border-zinc-950 shadow-[0_4px_0_#111111] font-display text-sm font-bold bg-rose-500 text-white active:translate-y-0.5 cursor-pointer disabled:opacity-70"
+          >
+            {promptText}
+          </button>
+        </div>
+      )}
+
       {/* Compact Bottom Control Dock */}
-      <div className="absolute bottom-3 left-1/2 -translate-x-1/2 w-[min(380px,92%)] flex flex-col items-center gap-2">
-        {hud.phase === 'power' && (
+      <div className={`absolute bottom-3 left-1/2 -translate-x-1/2 w-[min(380px,92%)] flex flex-col items-center gap-2 ${mode === 'local_2p' && hud.turn === 2 ? 'opacity-40 pointer-events-none' : ''}`}>
+        {hud.phase === 'power' && !(mode === 'local_2p' && hud.turn === 2) && (
           <div className="relative w-full h-5 rounded-full bg-slate-900 border-[3px] border-zinc-950 overflow-hidden shadow-[0_4px_0_#111111]">
             <div className="absolute inset-y-0 left-[22%] right-[22%] bg-amber-400" />
             <div className="absolute inset-y-0 left-[38%] right-[38%] bg-emerald-500" />

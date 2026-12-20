@@ -1,5 +1,18 @@
 import { TwoPlayerCatalogEntry } from '../types';
 import { TWO_PLAYER_BONUS_GAMES } from './twoPlayerBonusCatalog';
+import { TWO_PLAYER_EXTRA_GAMES } from './twoPlayerExtraCatalog';
+import { TWO_PLAYER_UNIQUE_GAMES } from './twoPlayerUniqueCatalog';
+
+function mixTwoPlayerOrder<T>(items: T[], seed: number): T[] {
+  const arr = [...items];
+  let s = seed >>> 0;
+  for (let i = arr.length - 1; i > 0; i--) {
+    s = (Math.imul(1664525, s) + 1013904223) >>> 0;
+    const j = s % (i + 1);
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
 
 export const TWO_PLAYER_HERO_ARTS = {
   tugOfWar: '/assets/aistudio/unnamed__5__98a51151.webp',
@@ -7,7 +20,7 @@ export const TWO_PLAYER_HERO_ARTS = {
   pingPong: '/assets/aistudio/unnamed__4__389dbab7.webp',
 };
 
-export const TWO_PLAYER_GAMES: TwoPlayerCatalogEntry[] = [
+const RAW_TWO_PLAYER_GAMES: TwoPlayerCatalogEntry[] = [
   {
     id: 'ping_pong',
     title: 'Ping Pong',
@@ -269,18 +282,18 @@ export const TWO_PLAYER_GAMES: TwoPlayerCatalogEntry[] = [
   {
     id: 'basketball_2p',
     title: 'Basketball 2P',
-    tagline: 'Arc Flick Hoop Shootout',
+    tagline: 'GTA-1 Top-View 3D Duel',
     category: 'Sports & Physics',
-    controlStyle: 'Flick to Hoop',
+    controlStyle: '3D Top-View Phone Split',
     description:
-      'Flick basketballs in high 2.5D arcs toward the swaying center hoop! Chain clean Swishes for +3 combo streaks.',
+      'True GTA-1 style overhead 3D basketball made for sharing a phone in portrait! P2 sits at the top, P1 at the bottom—aim real 3D parabolic shot arcs, break ankles with crossover jukes, drive for layups & slam dunks, and battle for rebounds.',
     accentColor: '#F97316',
     cardBg: '#FFF7ED',
     winTarget: 'First to 15 Pts',
     howToPlay: [
-      'Swipe toward the center hoop from your side of the court to launch a high-arcing shot.',
-      'Lead your aim ahead of the swaying rim! Clean center Swishes build +3 Streak shots.',
-      'First player to 15 points wins the shootout!',
+      'Hold opposite ends of the phone in portrait! P2 Red uses the top controls (flipped 180°), P1 Blue uses the bottom.',
+      'Steer with your joystick and hold SHOOT to project a live 3D curved arc—release as the landing ring drops over the hoop (+2 inside, +3 beyond the arc)!',
+      'Tap JUKE while dribbling to crossover past the defender, drive inside for automatic layups & SLAM DUNKS, and tap STEAL or JUMP on defense. First to 15 wins!',
     ],
   },
   {
@@ -352,4 +365,135 @@ export const TWO_PLAYER_GAMES: TwoPlayerCatalogEntry[] = [
     ],
   },
   ...TWO_PLAYER_BONUS_GAMES,
+  ...TWO_PLAYER_EXTRA_GAMES,
+];
+
+const POKE_STACK_ENTRY: TwoPlayerCatalogEntry = {
+  id: 'poke_stack_2p',
+  title: 'PokéStack 2D',
+  tagline: '2D Creature Stacker',
+  category: 'Reflex & Duel',
+  controlStyle: 'Move, Rotate & Drop',
+  description:
+    'Balance 60 offline Pokémon in crisp 2D on a floating green beam! Slide, rotate, and drop wild Pokémon—each one sticks where it lands while still bumpable, and the board rotates 180° each turn!',
+  accentColor: '#74D61E',
+  cardBg: '#DBEAFE',
+  winTarget: 'Best of 3',
+  howToPlay: [
+    'Drag anywhere or tap ◀ ▶ to position your hovering Pokémon above the stack.',
+    'Tap ↻ ROTATE to tilt angles cleanly and press DROP!—every Pokémon sticks on impact yet can still be bumped by new drops.',
+    'The whole board rotates 180° on your rival’s turn so both players always see it upright!',
+  ],
+};
+
+const NEW_CREATIVE_ENTRIES: TwoPlayerCatalogEntry[] = [
+  POKE_STACK_ENTRY,
+  {
+    id: 'block_blast_2p',
+    title: 'Block Blast 2D',
+    tagline: '8×8 Survival Block Duel',
+    category: 'Board & Strategy',
+    controlStyle: 'Drag or Tap Blocks',
+    description:
+      'One-round 8×8 survival duel with no points! Take turns placing glossy jewel blocks—clear rows & columns to stay alive. First player stuck with no legal move loses!',
+    accentColor: '#38BDF8',
+    cardBg: '#DBEAFE',
+    winTarget: 'Stuck = Lose',
+    howToPlay: [
+      'Take turns dragging (or tapping) one block from the 3-piece tray onto the 8×8 grid.',
+      'Fill a full row or column to blast it clear and keep the board open.',
+      'No points—one match! The first player who cannot fit any remaining block loses immediately.',
+    ],
+  },
+  {
+    id: 'mlbb_stack_2p',
+    title: 'Hero Stack 2D',
+    tagline: 'MOBA Squad Tower Stacker',
+    category: 'Reflex & Duel',
+    controlStyle: 'Move, Rotate & Drop',
+    description:
+      'Stack 16 stylized MOBA-inspired lane heroes (Tank, Mage, Assassin, Marksman, Lord & Turret) on a Dawn Battlefield beam! Sticks on landing yet still bumpable—rotates 180° each turn!',
+    accentColor: '#F59E0B',
+    cardBg: '#FEF3C7',
+    winTarget: 'Best of 3',
+    howToPlay: [
+      'Slide or drag to position your hovering MOBA hero above the golden turret beam.',
+      'Tap ↻ ROTATE to tilt angles cleanly and press DROP! to stack your squad.',
+      'Whoever drops the hero that topples the stack off the beam loses the round!',
+    ],
+  },
+  {
+    id: 'fruit_slice_2p',
+    title: 'Fruit Slice 2D',
+    tagline: 'Dojo Katana Slash Duel',
+    category: 'Reflex & Duel',
+    controlStyle: 'Swipe to Slice',
+    description:
+      'Juicy head-to-head fruit slicing duel! Slash flying melons, oranges, berries, and golden starfruits on your side while dodging bombs—first to 20 slices wins!',
+    accentColor: '#EC4899',
+    cardBg: '#FCE7F3',
+    winTarget: 'First to 20',
+    howToPlay: [
+      'Swipe across your half of the wooden dojo wall to slice flying fruit in half.',
+      'Golden starfruits award +2 bonus slices—watch out for spiky black bombs (−2)!',
+      'First ninja to reach 20 slices wins the duel!',
+    ],
+  },
+  {
+    id: 'dino_sprint_2p',
+    title: 'Dino Sprint 2D',
+    tagline: 'Desert Cactus Race',
+    category: 'Reflex & Duel',
+    controlStyle: 'Jump & Duck',
+    description:
+      'Classic desert endless runner turned split-screen duel! Leap over cacti and duck beneath swooping pterodactyls faster and longer than your rival.',
+    accentColor: '#22C55E',
+    cardBg: '#DCFCE7',
+    winTarget: 'Best of 3',
+    howToPlay: [
+      'Tap JUMP to clear cacti and hold DUCK to slip safely beneath flying birds.',
+      'Speed ramps up as your distance climbs—don’t clip a single obstacle!',
+      'Win 2 out of 3 desert rounds to take the crown!',
+    ],
+  },
+  {
+    id: 'block_drop_2p',
+    title: 'Block Drop 2D',
+    tagline: 'Twin Falling Block Battle',
+    category: 'Board & Strategy',
+    controlStyle: 'Rotate, Slide & Drop',
+    description:
+      'Head-to-head falling block duel! Rotate and drop glossy tetrominoes to clear lines and send surprise garbage rows straight into your rival’s well.',
+    accentColor: '#A855F7',
+    cardBg: '#F3E8FF',
+    winTarget: 'First to 5 Lines',
+    howToPlay: [
+      'Use ◀ ▶ to slide, ↻ to rotate, and DROP to slam each piece into place.',
+      'Clearing a full horizontal row scores +1 and pushes a garbage row onto your rival!',
+      'Clear 5 lines first or force your rival to top out to win!',
+    ],
+  },
+  {
+    id: 'flappy_race_2p',
+    title: 'Flappy Race 2D',
+    tagline: 'Twin Pipe Sky Sprint',
+    category: 'Reflex & Duel',
+    controlStyle: 'Tap to Flap',
+    description:
+      'Split-screen sky flap race! Tap to flutter through emerald warp pipes side-by-side—clear 10 pipes first or stay airborne longer to win Best of 3!',
+    accentColor: '#38BDF8',
+    cardBg: '#E0F2FE',
+    winTarget: 'Best of 3',
+    howToPlay: [
+      'Tap your FLAP button (or your half of the sky) to bounce upward smoothly.',
+      'Thread through the pipe gaps without grazing the pipes, ceiling, or grass.',
+      'Clear 10 pipes first or outlast your rival in 2 of 3 rounds to win!',
+    ],
+  },
+];
+
+export const TWO_PLAYER_GAMES: TwoPlayerCatalogEntry[] = [
+  ...TWO_PLAYER_UNIQUE_GAMES,
+  ...NEW_CREATIVE_ENTRIES,
+  ...mixTwoPlayerOrder(RAW_TWO_PLAYER_GAMES, 0x2026a73d),
 ];

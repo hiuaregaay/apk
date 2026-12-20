@@ -342,7 +342,7 @@ export const StartMenu: React.FC<StartMenuProps> = ({
 
       {/* Party Cup Player Count Picker Modal */}
       {showCupPicker && (
-        <div className="fixed inset-0 z-50 bg-[#0F172A]/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 bg-[#0F172A]/80 flex items-center justify-center p-4">
           <div className="w-full max-w-md bg-white text-zinc-950 border-[4px] border-zinc-950 rounded-[30px] overflow-hidden shadow-[0_10px_0_#111111] animate-pop-in">
             <div className="px-6 py-4 bg-[#FFC107] border-b-[3px] border-zinc-950 flex items-center justify-between">
               <div className="flex items-center gap-2.5">

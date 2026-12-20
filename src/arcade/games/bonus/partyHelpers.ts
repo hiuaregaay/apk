@@ -104,13 +104,13 @@ export function stepPlayerMovement(
   let mx = inp?.moveX ?? 0;
   let my = inp?.moveY ?? 0;
   const mag = Math.hypot(mx, my);
-  if (mag > 0.08) {
+  if (mag > 0.06) {
     mx /= Math.max(1, mag);
     my /= Math.max(1, mag);
     p.fx = mx;
     p.fy = my;
     if (p.stunTimer <= 0) {
-      const mult = p.speedTimer > 0 ? 1.4 : 1;
+      const mult = p.speedTimer > 0 ? 1.42 : 1.08;
       p.vx += mx * accel * mult * dt;
       p.vy += my * accel * mult * dt;
     }

@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { TwoPlayerGameProps } from '../TwoPlayerProps';
+import { SplitPhoneFrame } from '../components/SplitPhoneFrame';
 
 const COLS = 7;
 const ROWS = 6;
@@ -107,6 +108,7 @@ function pickBotColumn(grid: Cell[][]): number {
 
 export const ConnectFour2P: React.FC<TwoPlayerGameProps> = ({
   mode,
+  flipTopPlayer,
   audio,
   roundKey,
   onScoreChange,
@@ -242,56 +244,61 @@ export const ConnectFour2P: React.FC<TwoPlayerGameProps> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [turn, mode, winCells, grid]);
 
-  return (
-    <div className="w-full h-full flex flex-col items-center justify-center gap-2.5 p-2.5">
-      {/* Mode & Power Bar */}
-      <div className="flex flex-wrap items-center justify-center gap-2">
-        <div className="inline-flex p-0.5 rounded-xl bg-white border-2 border-zinc-900 shadow-[0_3px_0_#18181b]">
-          {(['popout', 'classic'] as const).map((v) => (
-            <button
-              key={v}
-              onClick={() => setVariant(v)}
-              className={`px-2.5 py-1 rounded-lg text-[11px] font-black cursor-pointer transition-colors ${
-                variant === v ? 'bg-zinc-900 text-white' : 'text-zinc-600 hover:text-zinc-900'
-              }`}
-            >
-              {v === 'popout' ? 'Pop-Out + Bomb' : 'Classic'}
-            </button>
-          ))}
-        </div>
-
+  const renderTurnBar = (who: 1 | 2) => {
+    const active = turn === who;
+    const canBomb = variant === 'popout' && !winCells && active && !(mode === 'vs_cpu' && who === 2) && bombCharges[who - 1] > 0;
+    return (
+      <div className="w-full flex items-center justify-between gap-2">
         <div
-          className={`px-3.5 py-1 rounded-xl border-2 border-zinc-900 font-display font-bold text-xs shadow-[0_3px_0_#18181b] ${
-            turn === 1 ? 'bg-sky-400 text-zinc-950' : 'bg-rose-500 text-white'
+          className={`flex-1 text-center px-3 py-1.5 rounded-xl border-2 border-zinc-950 font-display font-bold text-xs ${
+            active ? (who === 1 ? 'bg-sky-400 text-zinc-950' : 'bg-rose-500 text-white') : 'bg-slate-800 text-slate-400'
           }`}
         >
-          {winCells
-            ? '4 in a Row!'
-            : turn === 1
-            ? `Blue Turn · Move ${moveCount + 1}`
-            : mode === 'vs_cpu'
-            ? 'CPU Thinking...'
-            : `Red Turn · Move ${moveCount + 1}`}
+          {winCells ? '4 in a Row!' : active ? `${who === 1 ? 'BLUE' : 'RED'} TURN · M${moveCount + 1}` : `${who === 1 ? 'BLUE' : 'RED'} · WAIT`}
         </div>
-
-        {variant === 'popout' && !winCells && !(mode === 'vs_cpu' && turn === 2) && bombCharges[turn - 1] > 0 && (
+        {canBomb && (
           <button
             onClick={() => {
               setBombArmed((a) => !a);
               audio.playUiClick();
             }}
-            className={`px-3 py-1 rounded-xl border-2 border-zinc-900 text-[11px] font-black cursor-pointer shadow-[0_3px_0_#18181b] transition-transform active:translate-y-0.5 ${
-              bombArmed ? 'bg-amber-400 text-zinc-950 scale-105' : 'bg-zinc-900 text-amber-300'
+            className={`px-3 py-1.5 rounded-xl border-2 border-zinc-950 text-[11px] font-black cursor-pointer shrink-0 ${
+              bombArmed ? 'bg-amber-400 text-zinc-950' : 'bg-zinc-900 text-amber-300'
             }`}
           >
-            {bombArmed ? 'ARMED: TAP COL!' : `BOMB ×${bombCharges[turn - 1]}`}
+            {bombArmed ? 'TAP COL!' : `BOMB ×${bombCharges[who - 1]}`}
           </button>
         )}
       </div>
+    );
+  };
 
-      {/* Cobalt Vertical Rack */}
-      <div className="w-full max-w-[440px] p-2.5 sm:p-3 rounded-3xl bg-[#2563EB] border-[4px] border-zinc-950 shadow-[0_8px_0_#111111]">
-        <div className="grid grid-cols-7 gap-1.5 sm:gap-2">
+  return (
+    <SplitPhoneFrame
+      mode={mode}
+      flipTopPlayer={flipTopPlayer}
+      cpuLabel={turn === 2 ? 'CPU THINKING...' : 'CPU WAITING'}
+      topControls={renderTurnBar(2)}
+      bottomControls={renderTurnBar(1)}
+      centerContent={
+        <div className="w-full h-full flex flex-col items-center justify-center gap-1.5">
+          <div className="inline-flex p-0.5 rounded-xl bg-white border-2 border-zinc-900 shadow-[0_2px_0_#18181b]">
+            {(['popout', 'classic'] as const).map((v) => (
+              <button
+                key={v}
+                onClick={() => setVariant(v)}
+                className={`px-2.5 py-0.5 rounded-lg text-[10px] font-black cursor-pointer transition-colors ${
+                  variant === v ? 'bg-zinc-900 text-white' : 'text-zinc-600 hover:text-zinc-900'
+                }`}
+              >
+                {v === 'popout' ? 'Pop-Out + Bomb' : 'Classic'}
+              </button>
+            ))}
+          </div>
+
+          {/* Cobalt Vertical Rack */}
+          <div className="w-full max-w-[430px] p-2 sm:p-2.5 rounded-3xl bg-[#2563EB] border-[4px] border-zinc-950 shadow-[0_6px_0_#111111]">
+            <div className="grid grid-cols-7 gap-1 sm:gap-1.5">
           {Array.from({ length: COLS }, (_, c) => {
             const full = grid[0][c] !== 0;
             const landing = dropRow(grid, c);
@@ -372,8 +379,10 @@ export const ConnectFour2P: React.FC<TwoPlayerGameProps> = ({
               </div>
             );
           })}
+            </div>
+          </div>
         </div>
-      </div>
-    </div>
+      }
+    />
   );
 };

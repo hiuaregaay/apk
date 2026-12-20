@@ -1,5 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { TwoPlayerGameProps } from '../../TwoPlayerProps';
+import { SplitPhoneFrame } from '../../components/SplitPhoneFrame';
+import { PhoneJoystick } from '../../components/PhoneJoystick';
 
 const INK = '#111111';
 const BLUE = '#29B6F6';
@@ -55,12 +57,14 @@ function tickAndDrawSparks(ctx: CanvasRenderingContext2D, sparks: Spark[], dt: n
 // ==================== 11. HOCKEY FLICK 2P ====================
 export const HockeyFlick2P: React.FC<TwoPlayerGameProps> = ({
   mode,
+  flipTopPlayer,
   audio,
   roundKey,
   onScoreChange,
   onGameOver,
 }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const [turn, setTurnState] = useState<1 | 2>(1);
   const [turnText, setTurnText] = useState('P1 FLICK A BLUE DISC');
   const WIN = 3;
 
@@ -108,6 +112,7 @@ export const HockeyFlick2P: React.FC<TwoPlayerGameProps> = ({
 
     resetFormation();
     onScoreChange(0, 0, `First to ${WIN} Goals`);
+    setTurnState(1);
     setTurnText('P1 FLICK A BLUE DISC');
 
     const getPos = (e: PointerEvent) => {
@@ -212,6 +217,7 @@ export const HockeyFlick2P: React.FC<TwoPlayerGameProps> = ({
       resetFormation();
       turn = scorer === 1 ? 2 : 1;
       nextTurnAfterStop = turn;
+      setTurnState(turn);
       setTurnText(turn === 1 ? 'P1 FLICK A BLUE DISC' : mode === 'vs_cpu' ? 'CPU AIMING...' : 'P2 FLICK A RED DISC');
     };
 
@@ -291,6 +297,7 @@ export const HockeyFlick2P: React.FC<TwoPlayerGameProps> = ({
             discs.forEach((d) => { d.vx = 0; d.vy = 0; });
             ball.vx = 0; ball.vy = 0;
             turn = nextTurnAfterStop;
+            setTurnState(turn);
             setTurnText(turn === 1 ? 'P1 FLICK A BLUE DISC' : mode === 'vs_cpu' ? 'CPU AIMING...' : 'P2 FLICK A RED DISC');
           }
         }
@@ -409,57 +416,81 @@ export const HockeyFlick2P: React.FC<TwoPlayerGameProps> = ({
   }, [roundKey, mode, audio, onScoreChange, onGameOver]);
 
   return (
-    <div className="w-full h-full flex flex-col items-center justify-center p-2 gap-1.5">
-      <span className="px-4 py-1 rounded-xl bg-amber-300 text-zinc-950 font-display font-bold text-xs border-[2.5px] border-zinc-950 shadow-[0_3px_0_#111]">
-        {turnText} · PULL BACK & RELEASE
-      </span>
-      <canvas ref={canvasRef} width={480} height={680} className="max-h-[80vh] max-w-full rounded-3xl touch-none border-4 border-zinc-950 shadow-[0_8px_0_#111]" />
-    </div>
+    <SplitPhoneFrame
+      mode={mode}
+      flipTopPlayer={flipTopPlayer}
+      cpuLabel={turn === 2 ? 'CPU AIMING...' : 'CPU WAITING'}
+      topControls={
+        <div className={`w-full text-center px-3 py-1.5 rounded-xl border-2 border-zinc-950 font-display font-bold text-xs ${turn === 2 ? 'bg-[#FF3B30] text-white' : 'bg-slate-800 text-slate-400'}`}>
+          {turn === 2 ? 'RED TURN · PULL BACK & RELEASE' : 'WAIT FOR BLUE...'}
+        </div>
+      }
+      bottomControls={
+        <div className={`w-full text-center px-3 py-1.5 rounded-xl border-2 border-zinc-950 font-display font-bold text-xs ${turn === 1 ? 'bg-[#29B6F6] text-zinc-950' : 'bg-slate-800 text-slate-400'}`}>
+          {turn === 1 ? `BLUE TURN · ${turnText}` : 'WAIT FOR RED...'}
+        </div>
+      }
+      centerContent={
+        <div className="w-full h-full flex items-center justify-center">
+          <canvas ref={canvasRef} width={480} height={680} className="max-h-full max-w-full aspect-[480/680] rounded-2xl touch-none border-[3px] border-zinc-950 shadow-[0_6px_0_#111]" />
+        </div>
+      }
+    />
   );
 };
 
-// ==================== 12. VOLLEYBALL 2P ====================
+// ==================== 12. VOLLEYBALL 2P (Vertical Portrait Top/Bottom Beach Court!) ====================
 export const Volleyball2P: React.FC<TwoPlayerGameProps> = ({
   mode,
+  flipTopPlayer,
   audio,
   roundKey,
   onScoreChange,
   onGameOver,
 }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const p1Joy = useRef({ dx: 0, dy: 0 });
+  const p2Joy = useRef({ dx: 0, dy: 0 });
+  const p1SpikeRef = useRef(false);
+  const p2SpikeRef = useRef(false);
   const WIN = 5;
 
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
     const ctx = canvas.getContext('2d')!;
-    const W = 720;
-    const H = 480;
-    const GROUND = H - 72;
-    const NET_X = W / 2;
-    const NET_H = 118;
-    const PR = 32;
-    const BR = 20;
+    const W = 480;
+    const H = 680;
+    const NET_Y = H / 2;
+    const PR = 30;
+    const BR = 18;
 
-    let p1 = { x: W * 0.24, y: GROUND, vx: 0, vy: 0, targetX: W * 0.24 };
-    let p2 = { x: W * 0.76, y: GROUND, vx: 0, vy: 0, targetX: W * 0.76 };
-    let ball = { x: W * 0.26, y: 145, vx: 0, vy: 0 };
-    let servePause = 0.85;
+    let p1 = { x: W / 2, y: H - 115, vx: 0, vy: 0, cd: 0, swing: 0 };
+    let p2 = { x: W / 2, y: 115, vx: 0, vy: 0, cd: 0, swing: 0 };
+    let ball = { x: W / 2, y: H * 0.72, z: 95, vx: 0, vy: 0, vz: 0 };
+    let servePause = 0.8;
     let scores = { p1: 0, p2: 0 };
     let sparks: Spark[] = [];
     let shake = 0;
-    let banner = 'READY...';
-    let bannerTimer = 0.85;
+    let banner = 'SERVE!';
+    let bannerTimer = 0.8;
     let finished = false;
     let raf = 0;
     let last = performance.now();
-    const pointers = new Map<number, 1 | 2>();
+    const pointers = new Map<number, { side: 1 | 2; x: number; y: number }>();
 
     const serve = (side: 1 | 2) => {
-      p1.x = W * 0.24; p1.y = GROUND; p1.vy = 0; p1.targetX = p1.x;
-      p2.x = W * 0.76; p2.y = GROUND; p2.vy = 0; p2.targetX = p2.x;
-      ball = { x: side === 1 ? W * 0.26 : W * 0.74, y: 140, vx: side === 1 ? 35 : -35, vy: 0 };
-      servePause = 0.85;
+      p1.x = W / 2; p1.y = H - 120; p1.vx = 0; p1.vy = 0;
+      p2.x = W / 2; p2.y = 120; p2.vx = 0; p2.vy = 0;
+      ball = {
+        x: W / 2 + (Math.random() - 0.5) * 60,
+        y: side === 1 ? H - 185 : 185,
+        z: 110,
+        vx: (Math.random() - 0.5) * 55,
+        vy: side === 1 ? -190 : 190,
+        vz: 240,
+      };
+      servePause = 0.65;
     };
     onScoreChange(0, 0, `First to ${WIN} Points`);
 
@@ -467,26 +498,18 @@ export const Volleyball2P: React.FC<TwoPlayerGameProps> = ({
       const r = canvas.getBoundingClientRect();
       return { x: ((e.clientX - r.left) / r.width) * W, y: ((e.clientY - r.top) / r.height) * H };
     };
-
     const onDown = (e: PointerEvent) => {
       const pt = toGame(e);
-      const side: 1 | 2 = pt.x < NET_X ? 1 : 2;
+      const side: 1 | 2 = pt.y >= NET_Y ? 1 : 2;
       if (side === 2 && mode === 'vs_cpu') return;
-      pointers.set(e.pointerId, side);
-      const pl = side === 1 ? p1 : p2;
-      pl.targetX = pt.x;
-      if (pl.y >= GROUND - 2) {
-        pl.vy = -530;
-        audio.playJump();
-      }
+      pointers.set(e.pointerId, { side, x: pt.x, y: pt.y });
       canvas.setPointerCapture?.(e.pointerId);
     };
     const onMove = (e: PointerEvent) => {
-      const side = pointers.get(e.pointerId);
-      if (!side) return;
+      const info = pointers.get(e.pointerId);
+      if (!info) return;
       const pt = toGame(e);
-      if (side === 1) p1.targetX = Math.max(PR + 16, Math.min(NET_X - PR - 14, pt.x));
-      else p2.targetX = Math.max(NET_X + PR + 14, Math.min(W - PR - 16, pt.x));
+      info.x = pt.x; info.y = pt.y;
     };
     const onUp = (e: PointerEvent) => pointers.delete(e.pointerId);
     canvas.addEventListener('pointerdown', onDown);
@@ -501,141 +524,161 @@ export const Volleyball2P: React.FC<TwoPlayerGameProps> = ({
       if (shake > 0) shake *= 0.85;
 
       if (!finished) {
-        if (mode === 'vs_cpu') {
-          if (ball.x > NET_X - 40) {
-            p2.targetX = Math.max(NET_X + PR + 16, Math.min(W - PR - 16, ball.x + 12));
-            if (Math.abs(ball.x - p2.x) < 62 && ball.y > GROUND - 150 && ball.y < GROUND - 20 && ball.vy > -60 && p2.y >= GROUND - 2) {
-              p2.vy = -515;
+        // Movement: Joystick OR direct touch drag in player's half
+        const movePl = (pl: typeof p1, joy: { dx: number; dy: number }, side: 1 | 2) => {
+          if (pl.cd > 0) pl.cd -= dt;
+          if (pl.swing > 0) pl.swing -= dt;
+          let tx: number | null = null;
+          let ty: number | null = null;
+          for (const info of pointers.values()) {
+            if (info.side === side) { tx = info.x; ty = info.y; break; }
+          }
+          if (Math.hypot(joy.dx, joy.dy) > 0.08) {
+            pl.vx = joy.dx * 360;
+            pl.vy = joy.dy * 340;
+          } else if (tx !== null && ty !== null) {
+            pl.vx = Math.max(-440, Math.min(440, (tx - pl.x) * 10));
+            pl.vy = Math.max(-440, Math.min(440, (ty - pl.y) * 10));
+          } else if (side === 2 && mode === 'vs_cpu') {
+            const targetX = ball.y < NET_Y + 60 ? ball.x : W / 2;
+            const targetY = ball.y < NET_Y + 40 ? Math.max(60, Math.min(NET_Y - PR - 14, ball.y - 10)) : 120;
+            pl.vx = Math.max(-290, Math.min(290, (targetX - pl.x) * 6.5));
+            pl.vy = Math.max(-260, Math.min(260, (targetY - pl.y) * 6.5));
+            if (Math.hypot(ball.x - pl.x, ball.y - pl.y) < 76 && ball.z < 120 && pl.cd <= 0) {
+              p2SpikeRef.current = true;
             }
           } else {
-            p2.targetX = W * 0.74;
+            pl.vx *= 0.8;
+            pl.vy *= 0.8;
           }
-        }
-        [p1, p2].forEach((pl, i) => {
-          const dx = pl.targetX - pl.x;
-          pl.vx = Math.max(-540, Math.min(540, dx * 9.5));
-          pl.x += pl.vx * dt;
-          pl.x = i === 0 ? Math.max(PR + 14, Math.min(NET_X - PR - 12, pl.x)) : Math.max(NET_X + PR + 12, Math.min(W - PR - 14, pl.x));
-          pl.vy += 1280 * dt;
-          pl.y += pl.vy * dt;
-          if (pl.y > GROUND) { pl.y = GROUND; pl.vy = 0; }
-        });
+          pl.x = Math.max(PR + 16, Math.min(W - PR - 16, pl.x + pl.vx * dt));
+          if (side === 1) pl.y = Math.max(NET_Y + PR + 14, Math.min(H - PR - 22, pl.y + pl.vy * dt));
+          else pl.y = Math.max(PR + 22, Math.min(NET_Y - PR - 14, pl.y + pl.vy * dt));
+        };
+        movePl(p1, p1Joy.current, 1);
+        movePl(p2, p2Joy.current, 2);
 
-        if (servePause > 0) {
-          servePause -= dt;
-        } else {
-          ball.vy += 640 * dt;
+        if (p1SpikeRef.current && p1.cd <= 0) { p1.swing = 0.2; p1.cd = 0.35; p1SpikeRef.current = false; }
+        if (p2SpikeRef.current && p2.cd <= 0) { p2.swing = 0.2; p2.cd = 0.35; p2SpikeRef.current = false; }
+
+        if (servePause > 0) servePause -= dt;
+        else {
+          ball.vz -= 430 * dt;
           ball.x += ball.vx * dt;
           ball.y += ball.vy * dt;
+          ball.z += ball.vz * dt;
         }
-        if (ball.x < BR + 8) { ball.x = BR + 8; ball.vx = Math.abs(ball.vx) * 0.92 + 12; }
-        if (ball.x > W - BR - 8) { ball.x = W - BR - 8; ball.vx = -Math.abs(ball.vx) * 0.92 - 12; }
-        if (ball.y < BR + 8) { ball.y = BR + 8; ball.vy = Math.abs(ball.vy) * 0.7; }
+        if (ball.x < BR + 16) { ball.x = BR + 16; ball.vx = Math.abs(ball.vx) * 0.88; }
+        if (ball.x > W - BR - 16) { ball.x = W - BR - 16; ball.vx = -Math.abs(ball.vx) * 0.88; }
+        if (ball.y < BR + 16) { ball.y = BR + 16; ball.vy = Math.abs(ball.vy) * 0.72; }
+        if (ball.y > H - BR - 16) { ball.y = H - BR - 16; ball.vy = -Math.abs(ball.vy) * 0.72; }
 
-        if (Math.abs(ball.x - NET_X) < BR + 9 && ball.y > GROUND - NET_H) {
-          if (ball.y < GROUND - NET_H + 14 && ball.vy > 0) {
-            ball.y = GROUND - NET_H - BR;
-            ball.vy = -Math.abs(ball.vy) * 0.78;
-          } else {
-            ball.vx = ball.x < NET_X ? -Math.abs(ball.vx) * 0.85 : Math.abs(ball.vx) * 0.85;
-            ball.x = ball.x < NET_X ? NET_X - BR - 9 : NET_X + BR + 9;
-          }
-          audio.playPaddleHit();
+        // Check net collision if ball too low
+        if (Math.abs(ball.y - NET_Y) < 12 && ball.z < 52) {
+          ball.vy = ball.y < NET_Y ? -Math.abs(ball.vy) * 0.72 : Math.abs(ball.vy) * 0.72;
+          ball.y = ball.y < NET_Y ? NET_Y - 13 : NET_Y + 13;
+          audio.playWoodTap();
         }
 
-        for (const pl of [p1, p2]) {
-          const dx = ball.x - pl.x;
-          const dy = ball.y - (pl.y - 4);
-          const d = Math.hypot(dx, dy);
-          if (d < PR + BR && d > 0.1) {
-            const nx = dx / d;
-            const ny = Math.min(-0.38, dy / d);
-            const nlen = Math.hypot(nx, ny);
-            const unx = nx / nlen;
-            const uny = ny / nlen;
-            ball.x = pl.x + unx * (PR + BR + 2);
-            ball.y = pl.y - 4 + uny * (PR + BR + 2);
-            ball.vx = unx * 430 + pl.vx * 0.32;
-            ball.vy = uny * 520;
-            addSparks(sparks, ball.x, ball.y, YELLOW, 7, 150);
+        // Player volley / spike hit
+        for (const [pl, side] of [[p1, 1], [p2, 2]] as const) {
+          const hitR = pl.swing > 0 ? PR + BR + 26 : PR + BR + 8;
+          const d = Math.hypot(ball.x - pl.x, ball.y - pl.y);
+          if (d < hitR && ball.z < 125 && ((side === 1 && ball.vy > -180) || (side === 2 && ball.vy < 180))) {
+            const isSpike = pl.swing > 0;
+            const dir = side === 1 ? -1 : 1;
+            const steerX = (ball.x - pl.x) * 4.5 + pl.vx * 0.36;
+            ball.vx = Math.max(-280, Math.min(280, steerX));
+            ball.vy = dir * (isSpike ? 390 : 265);
+            ball.vz = isSpike ? 175 : 275;
+            addSparks(sparks, ball.x, ball.y, isSpike ? YELLOW : '#FFFFFF', isSpike ? 14 : 7, 200);
             audio.playPaddleHit();
+            if (isSpike) { shake = 7; banner = 'SPIKE!'; bannerTimer = 0.45; }
           }
         }
 
-        if (ball.y > GROUND - BR) {
-          const scorer: 1 | 2 = ball.x < NET_X ? 2 : 1;
+        // Ground bounce scores point!
+        if (ball.z <= 0) {
+          const scorer: 1 | 2 = ball.y < NET_Y ? 1 : 2;
           if (scorer === 1) scores.p1++; else scores.p2++;
-          shake = 10;
-          banner = scorer === 1 ? 'P1 POINT!' : mode === 'vs_cpu' ? 'CPU POINT!' : 'P2 POINT!';
-          bannerTimer = 0.95;
-          addSparks(sparks, ball.x, GROUND, scorer === 1 ? BLUE : RED, 18, 240);
+          shake = 9;
+          banner = scorer === 1 ? 'BLUE POINT!' : mode === 'vs_cpu' ? 'CPU POINT!' : 'RED POINT!';
+          bannerTimer = 0.9;
+          addSparks(sparks, ball.x, ball.y, scorer === 1 ? BLUE : RED, 18, 240);
           audio.playGoal();
           onScoreChange(scores.p1, scores.p2, `First to ${WIN} Points`);
           if (scores.p1 >= WIN || scores.p2 >= WIN) {
             finished = true;
             audio.playVictory();
-            onGameOver(scores.p1 >= WIN ? 1 : 2, scores.p1 >= WIN ? 'P1 Wins Volleyball!' : mode === 'vs_cpu' ? 'CPU Wins Volleyball!' : 'P2 Wins Volleyball!', scores.p1, scores.p2);
-          } else {
-            serve(scorer);
-          }
+            onGameOver(
+              scores.p1 >= WIN ? 1 : 2,
+              scores.p1 >= WIN ? 'Blue Wins Volleyball!' : mode === 'vs_cpu' ? 'CPU Wins Volleyball!' : 'Red Wins Volleyball!',
+              scores.p1,
+              scores.p2,
+            );
+          } else serve(scorer);
         }
       }
 
-      // Render Beach Court
+      // Render top-down beach volleyball court
       ctx.save();
       if (shake > 0.4) ctx.translate((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake);
-      const sky = ctx.createLinearGradient(0, 0, 0, GROUND);
-      sky.addColorStop(0, '#0284C7');
-      sky.addColorStop(0.65, '#38BDF8');
-      sky.addColorStop(1, '#BAE6FD');
-      ctx.fillStyle = sky;
-      ctx.fillRect(0, 0, W, GROUND);
-
-      // Sun & ocean band
-      ctx.fillStyle = '#FEF08A'; ctx.strokeStyle = INK; ctx.lineWidth = 4;
-      ctx.beginPath(); ctx.arc(W * 0.5, 86, 38, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#0EA5E9';
-      ctx.fillRect(0, GROUND - 26, W, 26);
-
-      // Sand
-      ctx.fillStyle = '#FCD34D'; ctx.fillRect(0, GROUND, W, H - GROUND);
-      ctx.fillStyle = '#F59E0B'; ctx.fillRect(0, GROUND + 18, W, H - GROUND - 18);
+      ctx.fillStyle = '#0284C7'; ctx.fillRect(0, 0, W, H);
+      // Warm sand court
+      ctx.fillStyle = '#FCD34D';
       ctx.strokeStyle = INK; ctx.lineWidth = 5;
-      ctx.beginPath(); ctx.moveTo(0, GROUND); ctx.lineTo(W, GROUND); ctx.stroke();
+      ctx.beginPath(); ctx.roundRect(14, 14, W - 28, H - 28, 22); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = 'rgba(245, 158, 11, 0.28)';
+      ctx.fillRect(16, 16, W - 32, NET_Y - 16);
+      // Boundary lines
+      ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 5;
+      ctx.strokeRect(26, 26, W - 52, H - 52);
 
-      // Ball ground shadow
-      const shS = Math.max(0.35, 1 - (GROUND - ball.y) / 360);
+      // Center Net
       ctx.fillStyle = 'rgba(0,0,0,0.22)';
-      ctx.beginPath(); ctx.ellipse(ball.x, GROUND + 6, 22 * shS, 6 * shS, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillRect(18, NET_Y + 4, W - 36, 10);
+      ctx.fillStyle = '#FFFFFF'; ctx.strokeStyle = INK; ctx.lineWidth = 4;
+      ctx.fillRect(12, NET_Y - 5, W - 24, 10);
+      ctx.strokeRect(12, NET_Y - 5, W - 24, 10);
+      for (let nx = 26; nx < W - 26; nx += 24) {
+        ctx.strokeStyle = '#1E293B'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(nx, NET_Y - 5); ctx.lineTo(nx, NET_Y + 5); ctx.stroke();
+      }
 
-      // Net
-      ctx.fillStyle = '#FFFFFF'; ctx.strokeStyle = INK; ctx.lineWidth = 4.5;
-      ctx.fillRect(NET_X - 7, GROUND - NET_H, 14, NET_H);
-      ctx.strokeRect(NET_X - 7, GROUND - NET_H, 14, NET_H);
-      ctx.fillStyle = YELLOW;
-      ctx.beginPath(); ctx.arc(NET_X, GROUND - NET_H, 10, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-
-      const drawSlime = (pl: { x: number; y: number }, col: string, dk: string, dir: number) => {
-        ctx.fillStyle = 'rgba(0,0,0,0.22)';
-        ctx.beginPath(); ctx.ellipse(pl.x, GROUND + 5, PR * 0.9, 8, 0, 0, Math.PI * 2); ctx.fill();
-        const g = ctx.createRadialGradient(pl.x - 10, pl.y - 20, 4, pl.x, pl.y, PR + 6);
-        g.addColorStop(0, '#FFFFFF'); g.addColorStop(0.25, col); g.addColorStop(1, dk);
-        ctx.fillStyle = g; ctx.strokeStyle = INK; ctx.lineWidth = 4.5;
-        ctx.beginPath(); ctx.arc(pl.x, pl.y, PR, Math.PI, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = '#FFFFFF'; ctx.strokeStyle = INK; ctx.lineWidth = 2.5;
-        ctx.beginPath(); ctx.arc(pl.x + dir * 13, pl.y - 14, 7, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      const drawPlayer = (pl: typeof p1, col: string, dk: string, lookY: number) => {
+        if (pl.swing > 0) {
+          ctx.strokeStyle = YELLOW; ctx.lineWidth = 6;
+          ctx.beginPath(); ctx.arc(pl.x, pl.y, PR + 14, 0, Math.PI * 2); ctx.stroke();
+        }
+        ctx.fillStyle = 'rgba(0,0,0,0.25)';
+        ctx.beginPath(); ctx.arc(pl.x + 2, pl.y + 5, PR, 0, Math.PI * 2); ctx.fill();
+        const g = ctx.createRadialGradient(pl.x - 8, pl.y - 8, 3, pl.x, pl.y, PR);
+        g.addColorStop(0, '#FFFFFF'); g.addColorStop(0.26, col); g.addColorStop(1, dk);
+        ctx.fillStyle = g; ctx.strokeStyle = INK; ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.arc(pl.x, pl.y, PR, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#FFFFFF'; ctx.strokeStyle = INK; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(pl.x - 8, pl.y + lookY * 7, 6, 0, Math.PI * 2); ctx.arc(pl.x + 8, pl.y + lookY * 7, 6, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
         ctx.fillStyle = INK;
-        ctx.beginPath(); ctx.arc(pl.x + dir * 15, pl.y - 14, 3.2, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(pl.x - 8, pl.y + lookY * 9, 2.8, 0, Math.PI * 2); ctx.arc(pl.x + 8, pl.y + lookY * 9, 2.8, 0, Math.PI * 2); ctx.fill();
       };
-      drawSlime(p1, BLUE, BLUE_DK, 1);
-      drawSlime(p2, RED, RED_DK, -1);
+      drawPlayer(p1, BLUE, BLUE_DK, -1);
+      drawPlayer(p2, RED, RED_DK, 1);
+
+      // Ball landing shadow + height-scaled volleyball
+      const hScale = 1 + Math.max(0, ball.z) / 220;
+      const shS = Math.max(0.4, 1 - ball.z / 290);
+      ctx.fillStyle = 'rgba(0,0,0,0.28)';
+      ctx.beginPath(); ctx.ellipse(ball.x, ball.y + 4, BR * shS, BR * 0.72 * shS, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,0.45)'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(ball.x, ball.y, BR + 6, 0, Math.PI * 2); ctx.stroke();
 
       ctx.save();
-      ctx.translate(ball.x, ball.y);
-      ctx.rotate(ball.x * 0.03);
-      ctx.fillStyle = '#FFFFFF'; ctx.strokeStyle = INK; ctx.lineWidth = 4;
+      ctx.translate(ball.x, ball.y - ball.z * 0.34);
+      ctx.scale(hScale, hScale);
+      ctx.rotate(now * 0.004);
+      ctx.fillStyle = '#FFFFFF'; ctx.strokeStyle = INK; ctx.lineWidth = 3.5;
       ctx.beginPath(); ctx.arc(0, 0, BR, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-      ctx.strokeStyle = '#F59E0B'; ctx.lineWidth = 5;
+      ctx.strokeStyle = '#F59E0B'; ctx.lineWidth = 4;
       ctx.beginPath(); ctx.arc(0, 0, BR - 4, 0, Math.PI * 0.65); ctx.stroke();
       ctx.strokeStyle = BLUE;
       ctx.beginPath(); ctx.arc(0, 0, BR - 4, Math.PI, Math.PI * 1.65); ctx.stroke();
@@ -643,10 +686,9 @@ export const Volleyball2P: React.FC<TwoPlayerGameProps> = ({
 
       tickAndDrawSparks(ctx, sparks, dt);
       if (bannerTimer > 0) {
-        ctx.font = '900 44px Fredoka, sans-serif';
-        ctx.textAlign = 'center';
-        ctx.fillStyle = INK; ctx.fillText(banner, W / 2 + 3, 180 + 3);
-        ctx.fillStyle = YELLOW; ctx.fillText(banner, W / 2, 180);
+        ctx.font = '900 40px Fredoka, sans-serif'; ctx.textAlign = 'center';
+        ctx.fillStyle = INK; ctx.fillText(banner, W / 2 + 3, NET_Y + 4);
+        ctx.fillStyle = YELLOW; ctx.fillText(banner, W / 2, NET_Y + 1);
       }
       ctx.restore();
       raf = requestAnimationFrame(loop);
@@ -663,18 +705,47 @@ export const Volleyball2P: React.FC<TwoPlayerGameProps> = ({
   }, [roundKey, mode, audio, onScoreChange, onGameOver]);
 
   return (
-    <div className="w-full h-full flex flex-col items-center justify-center p-2 gap-1.5">
-      <span className="px-4 py-1 rounded-xl bg-sky-300 text-zinc-950 font-display font-bold text-xs border-[2.5px] border-zinc-950 shadow-[0_3px_0_#111]">
-        TAP YOUR HALF TO JUMP & DRAG TO SPIKE!
-      </span>
-      <canvas ref={canvasRef} width={720} height={480} className="max-h-[78vh] max-w-full rounded-3xl touch-none border-4 border-zinc-950 shadow-[0_8px_0_#111]" />
-    </div>
+    <SplitPhoneFrame
+      mode={mode}
+      flipTopPlayer={flipTopPlayer}
+      cpuLabel="CPU OPPONENT · BEACH VOLLEY"
+      topControls={
+        <>
+          <PhoneJoystick color="#FF3B30" label="P2 Move" invertForFlip={flipTopPlayer} onChange={(dx, dy) => { p2Joy.current = { dx, dy }; }} />
+          <button
+            type="button"
+            onPointerDown={(e) => { e.preventDefault(); p2SpikeRef.current = true; }}
+            className="min-w-[96px] py-3.5 px-5 rounded-xl bg-[#FF3B30] text-white border-[3px] border-zinc-950 font-display font-bold text-sm shadow-[0_4px_0_#111] active:translate-y-0.5 touch-none cursor-pointer"
+          >
+            SPIKE!
+          </button>
+        </>
+      }
+      bottomControls={
+        <>
+          <PhoneJoystick color="#29B6F6" label="P1 Move" onChange={(dx, dy) => { p1Joy.current = { dx, dy }; }} />
+          <button
+            type="button"
+            onPointerDown={(e) => { e.preventDefault(); p1SpikeRef.current = true; }}
+            className="min-w-[96px] py-3.5 px-5 rounded-xl bg-[#29B6F6] text-zinc-950 border-[3px] border-zinc-950 font-display font-bold text-sm shadow-[0_4px_0_#111] active:translate-y-0.5 touch-none cursor-pointer"
+          >
+            SPIKE!
+          </button>
+        </>
+      }
+      centerContent={
+        <div className="w-full h-full flex items-center justify-center">
+          <canvas ref={canvasRef} width={480} height={680} className="max-h-full max-w-full aspect-[480/680] rounded-2xl touch-none border-[3px] border-zinc-950 shadow-[0_6px_0_#111]" />
+        </div>
+      }
+    />
   );
 };
 
 // ==================== 13. CARROM 2P (Baseline Slide + Keep Turn on Score!) ====================
 export const Carrom2P: React.FC<TwoPlayerGameProps> = ({
   mode,
+  flipTopPlayer,
   audio,
   roundKey,
   onScoreChange,
@@ -682,6 +753,7 @@ export const Carrom2P: React.FC<TwoPlayerGameProps> = ({
 }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [status, setStatus] = useState('P1 SLIDE & FLICK STRIKER');
+  const [turnUi, setTurnUi] = useState<1 | 2>(1);
   const [slideX, setSlideX] = useState(50);
   const slideRef = useRef(0.5);
   const movingRef = useRef(false);
@@ -728,6 +800,7 @@ export const Carrom2P: React.FC<TwoPlayerGameProps> = ({
     let last = performance.now();
 
     turnRef.current = 1;
+    setTurnUi(1);
     movingRef.current = false;
     slideRef.current = 0.5;
     setSlideX(50);
@@ -871,6 +944,7 @@ export const Carrom2P: React.FC<TwoPlayerGameProps> = ({
             if (!pocketedThisTurn || fouledThisTurn) {
               turn = turn === 1 ? 2 : 1;
               turnRef.current = turn;
+              setTurnUi(turn);
             }
             setStatus(
               fouledThisTurn
@@ -939,61 +1013,79 @@ export const Carrom2P: React.FC<TwoPlayerGameProps> = ({
     };
   }, [roundKey, mode, audio, onScoreChange, onGameOver]);
 
-  return (
-    <div className="w-full h-full flex flex-col items-center justify-center p-2 gap-1.5">
-      <span className="px-4 py-1 rounded-xl bg-amber-300 text-zinc-950 font-display font-bold text-xs border-[2.5px] border-zinc-950 shadow-[0_3px_0_#111]">
-        {status}
+  const renderSlider = (who: 1 | 2) => (
+    <div className={`w-full flex items-center gap-2 px-3 py-1.5 rounded-xl border-2 border-zinc-950 ${turnUi === who ? (who === 1 ? 'bg-sky-900/90' : 'bg-rose-900/90') : 'bg-slate-800/80 opacity-60'}`}>
+      <span className="text-[10px] font-mono font-bold text-amber-300 shrink-0">
+        {who === 1 ? 'P1 AIM' : 'P2 AIM'}
       </span>
-      <canvas ref={canvasRef} width={520} height={520} className="max-h-[70vh] max-w-full rounded-3xl touch-none border-4 border-zinc-950 shadow-[0_8px_0_#111]" />
-      <div className="w-full max-w-xs flex items-center gap-2 bg-amber-950/80 px-3 py-1.5 rounded-2xl border-2 border-zinc-950">
-        <span className="text-[11px] font-mono font-bold text-amber-300 shrink-0">AIM X</span>
-        <input
-          type="range"
-          min={0}
-          max={100}
-          value={slideX}
-          onChange={(e) => {
-            if (movingRef.current || (mode === 'vs_cpu' && turnRef.current === 2)) return;
-            const v = Number(e.target.value);
-            setSlideX(v);
-            slideRef.current = v / 100;
-          }}
-          className="w-full accent-amber-400 cursor-pointer"
-        />
-      </div>
+      <input
+        type="range"
+        min={0}
+        max={100}
+        value={slideX}
+        disabled={turnUi !== who}
+        onChange={(e) => {
+          if (movingRef.current || turnRef.current !== who || (mode === 'vs_cpu' && who === 2)) return;
+          const v = Number(e.target.value);
+          setSlideX(v);
+          slideRef.current = v / 100;
+        }}
+        className="w-full accent-amber-400 cursor-pointer"
+      />
     </div>
+  );
+
+  return (
+    <SplitPhoneFrame
+      mode={mode}
+      flipTopPlayer={flipTopPlayer}
+      cpuLabel={turnUi === 2 ? 'CPU AIMING...' : status}
+      topControls={renderSlider(2)}
+      bottomControls={renderSlider(1)}
+      centerContent={
+        <div className="w-full h-full flex flex-col items-center justify-center gap-1">
+          <span className="px-3 py-0.5 rounded-lg bg-amber-300 text-zinc-950 font-display font-bold text-[11px] border-2 border-zinc-950">
+            {status}
+          </span>
+          <canvas ref={canvasRef} width={520} height={520} className="max-h-[90%] max-w-full aspect-square rounded-2xl touch-none border-[3px] border-zinc-950 shadow-[0_6px_0_#111]" />
+        </div>
+      }
+    />
   );
 };
 
-// ==================== 14. ARCHERY 2P (Real Bow & Flying Arrows Gallery!) ====================
+// ==================== 14. ARCHERY 2P (Vertical Portrait Gallery — Top/Bottom Split Controls!) ====================
 export const Archery2P: React.FC<TwoPlayerGameProps> = ({
   mode,
+  flipTopPlayer,
   audio,
   roundKey,
   onScoreChange,
   onGameOver,
 }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const fireRef = useRef<(who: 1 | 2) => void>(() => {});
   const [status, setStatus] = useState('P1: TAP TO LOOSE ARROW!');
+  const [turnUi, setTurnUi] = useState<1 | 2>(1);
   const SHOTS = 5;
 
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
     const ctx = canvas.getContext('2d')!;
-    const W = 720;
-    const H = 420;
-    const TARGET_X = W - 110;
-    const TARGET_R = 72;
+    const W = 480;
+    const H = 660;
+    const TARGET_Y = 128;
+    const TARGET_R = 76;
 
-    let aimY = H / 2;
+    let aimX = W / 2;
     let aimDir = 1;
-    let targetY = H / 2;
+    let targetX = W / 2;
     let turn: 1 | 2 = 1;
     let shots = { p1: 0, p2: 0 };
     let scores = { p1: 0, p2: 0 };
-    let flying: { x: number; y: number; vx: number; vy: number; who: 1 | 2 } | null = null;
-    const stuck: { dy: number; who: 1 | 2; pts: number }[] = [];
+    let flying: { x: number; y: number; vy: number; who: 1 | 2 } | null = null;
+    const stuck: { dx: number; who: 1 | 2; pts: number }[] = [];
     let sparks: Spark[] = [];
     let popText: { text: string; color: string; life: number } | null = null;
     let finished = false;
@@ -1002,13 +1094,15 @@ export const Archery2P: React.FC<TwoPlayerGameProps> = ({
     let cpuWait = 0.7;
 
     onScoreChange(0, 0, `${SHOTS} Arrows Each`);
-    setStatus('P1: TAP TO LOOSE ARROW!');
+    setTurnUi(1);
+    setStatus('P1: FIRE!');
 
     const loose = (who: 1 | 2) => {
       if (finished || flying || turn !== who) return;
       audio.playDash();
-      flying = { x: 112, y: aimY, vx: 860, vy: 0, who };
+      flying = { x: aimX, y: H - 108, vy: -860, who };
     };
+    fireRef.current = loose;
 
     const onDown = () => {
       if (turn === 1 || (turn === 2 && mode === 'local_2p')) loose(turn);
@@ -1018,31 +1112,31 @@ export const Archery2P: React.FC<TwoPlayerGameProps> = ({
     const loop = (now: number) => {
       const dt = Math.min(0.032, (now - last) / 1000);
       last = now;
-      targetY = H / 2 + Math.sin(now * 0.0021) * 95;
+      targetX = W / 2 + Math.sin(now * 0.0022) * 126;
       if (popText) { popText.life -= dt; if (popText.life <= 0) popText = null; }
 
       if (!flying && !finished) {
-        aimY += aimDir * dt * 270;
-        if (aimY > H - 70) { aimY = H - 70; aimDir = -1; }
-        if (aimY < 70) { aimY = 70; aimDir = 1; }
+        aimX += aimDir * dt * 290;
+        if (aimX > W - 62) { aimX = W - 62; aimDir = -1; }
+        if (aimX < 62) { aimX = 62; aimDir = 1; }
         if (mode === 'vs_cpu' && turn === 2) {
           cpuWait -= dt;
-          if (cpuWait <= 0 && Math.abs(aimY - targetY) < 42) {
-            cpuWait = 0.75;
+          if (cpuWait <= 0 && Math.abs(aimX - targetX) < 38) {
+            cpuWait = 0.7;
             loose(2);
           }
         }
       }
 
       if (flying) {
-        flying.x += flying.vx * dt;
-        if (flying.x >= TARGET_X - 10) {
-          const dy = flying.y - targetY;
-          const dist = Math.abs(dy);
-          const pts = dist < 14 ? 10 : dist < 32 ? 7 : dist < 54 ? 4 : dist < TARGET_R ? 2 : 0;
+        flying.y += flying.vy * dt;
+        if (flying.y <= TARGET_Y + 12) {
+          const dx = flying.x - targetX;
+          const dist = Math.abs(dx);
+          const pts = dist < 15 ? 10 : dist < 34 ? 7 : dist < 56 ? 4 : dist < TARGET_R ? 2 : 0;
           if (pts > 0) {
-            stuck.push({ dy, who: flying.who, pts });
-            addSparks(sparks, TARGET_X, flying.y, pts === 10 ? YELLOW : '#FFFFFF', pts === 10 ? 20 : 10, 220);
+            stuck.push({ dx, who: flying.who, pts });
+            addSparks(sparks, flying.x, TARGET_Y, pts === 10 ? YELLOW : '#FFFFFF', pts === 10 ? 20 : 10, 220);
             audio.playDartStick(pts === 10);
           } else {
             audio.playWoodTap();
@@ -1050,7 +1144,7 @@ export const Archery2P: React.FC<TwoPlayerGameProps> = ({
           popText = {
             text: pts === 10 ? 'BULLSEYE! +10' : pts >= 7 ? `GREAT! +${pts}` : pts > 0 ? `+${pts}` : 'MISS!',
             color: pts === 10 ? YELLOW : pts > 0 ? GREEN : RED,
-            life: 1.0,
+            life: 0.95,
           };
           if (flying.who === 1) { scores.p1 += pts; shots.p1++; }
           else { scores.p2 += pts; shots.p2++; }
@@ -1061,65 +1155,69 @@ export const Archery2P: React.FC<TwoPlayerGameProps> = ({
             finished = true;
             audio.playVictory();
             const w = scores.p1 > scores.p2 ? 1 : scores.p2 > scores.p1 ? 2 : 'draw';
-            onGameOver(w, w === 1 ? 'P1 Wins Archery!' : w === 2 ? (mode === 'vs_cpu' ? 'CPU Wins Archery!' : 'P2 Wins Archery!') : 'Archery Draw!', scores.p1, scores.p2);
+            onGameOver(w, w === 1 ? 'Blue Wins Archery!' : w === 2 ? (mode === 'vs_cpu' ? 'CPU Wins Archery!' : 'Red Wins Archery!') : 'Archery Draw!', scores.p1, scores.p2);
           } else {
             turn = turn === 1 ? 2 : 1;
+            setTurnUi(turn);
             setStatus(turn === 1 ? `P1 ARROW ${shots.p1 + 1}/${SHOTS}` : mode === 'vs_cpu' ? 'CPU AIMING...' : `P2 ARROW ${shots.p2 + 1}/${SHOTS}`);
           }
         }
       }
 
-      // Render Meadow Range
-      const sky = ctx.createLinearGradient(0, 0, 0, H);
-      sky.addColorStop(0, '#0284C7'); sky.addColorStop(0.7, '#7DD3FC'); sky.addColorStop(1, '#22C55E');
-      ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
-      ctx.fillStyle = '#4ADE80'; ctx.fillRect(0, H - 56, W, 56);
-      ctx.strokeStyle = INK; ctx.lineWidth = 4;
-      ctx.beginPath(); ctx.moveTo(0, H - 56); ctx.lineTo(W, H - 56); ctx.stroke();
+      // Render Vertical Archery Range
+      const bg = ctx.createLinearGradient(0, 0, 0, H);
+      bg.addColorStop(0, '#0284C7'); bg.addColorStop(0.28, '#38BDF8'); bg.addColorStop(0.32, '#22C55E'); bg.addColorStop(1, '#16A34A');
+      ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
 
-      // Target stand + rings
-      ctx.fillStyle = '#78350F'; ctx.fillRect(TARGET_X - 8, targetY, 16, H - targetY);
-      const rings: [number, string][] = [[TARGET_R, '#FFFFFF'], [54, '#38BDF8'], [34, '#EF4444'], [15, '#FACC15']];
+      // Distance lane stripes
+      ctx.fillStyle = 'rgba(255,255,255,0.12)';
+      for (let ly = 210; ly < H - 80; ly += 80) ctx.fillRect(0, ly, W, 38);
+
+      // Target rail
+      ctx.strokeStyle = '#78350F'; ctx.lineWidth = 10;
+      ctx.beginPath(); ctx.moveTo(28, TARGET_Y); ctx.lineTo(W - 28, TARGET_Y); ctx.stroke();
+
+      // Target Rings (front-facing vertical target!)
+      const rings: [number, string][] = [[TARGET_R, '#FFFFFF'], [56, '#38BDF8'], [36, '#EF4444'], [16, '#FACC15']];
       for (const [rr, col] of rings) {
         ctx.fillStyle = col; ctx.strokeStyle = INK; ctx.lineWidth = 3;
-        ctx.beginPath(); ctx.ellipse(TARGET_X, targetY, 18, rr, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.ellipse(targetX, TARGET_Y, rr, 24, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
       }
 
       // Stuck arrows
       for (const s of stuck) {
-        const ax = TARGET_X - 10;
-        const ay = targetY + s.dy;
+        const ax = targetX + s.dx;
+        const ay = TARGET_Y + 8;
         ctx.strokeStyle = '#78350F'; ctx.lineWidth = 5;
-        ctx.beginPath(); ctx.moveTo(ax - 52, ay); ctx.lineTo(ax, ay); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(ax, ay + 48); ctx.stroke();
         ctx.fillStyle = s.who === 1 ? BLUE : RED;
-        ctx.beginPath(); ctx.moveTo(ax - 54, ay); ctx.lineTo(ax - 68, ay - 7); ctx.lineTo(ax - 68, ay + 7); ctx.closePath(); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(ax, ay + 48); ctx.lineTo(ax - 7, ay + 62); ctx.lineTo(ax + 7, ay + 62); ctx.closePath(); ctx.fill();
       }
 
-      // Bow + Dotted Aim Guide
-      ctx.save(); ctx.translate(78, aimY);
-      ctx.strokeStyle = 'rgba(255,255,255,0.55)'; ctx.lineWidth = 3; ctx.setLineDash([8, 8]);
-      ctx.beginPath(); ctx.moveTo(34, 0); ctx.lineTo(TARGET_X - 96, 0); ctx.stroke(); ctx.setLineDash([]);
+      // Aim line + Bow at bottom
+      ctx.save(); ctx.translate(aimX, H - 72);
+      ctx.strokeStyle = 'rgba(255,255,255,0.6)'; ctx.lineWidth = 3; ctx.setLineDash([8, 8]);
+      ctx.beginPath(); ctx.moveTo(0, -40); ctx.lineTo(0, -(H - TARGET_Y - 102)); ctx.stroke(); ctx.setLineDash([]);
       ctx.strokeStyle = '#78350F'; ctx.lineWidth = 9;
-      ctx.beginPath(); ctx.arc(-20, 0, 52, -Math.PI * 0.42, Math.PI * 0.42); ctx.stroke();
+      ctx.beginPath(); ctx.arc(0, 16, 52, Math.PI * 1.08, Math.PI * 1.92); ctx.stroke();
       ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 2.5;
-      ctx.beginPath(); ctx.moveTo(-6, -48); ctx.lineTo(-6, 48); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(-48, 4); ctx.lineTo(48, 4); ctx.stroke();
       ctx.fillStyle = turn === 1 ? BLUE : RED; ctx.strokeStyle = INK; ctx.lineWidth = 3;
-      ctx.beginPath(); ctx.roundRect(-24, -12, 34, 24, 8); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.roundRect(-14, -22, 28, 36, 8); ctx.fill(); ctx.stroke();
       ctx.restore();
 
-      // Flying arrow
       if (flying) {
         ctx.strokeStyle = '#78350F'; ctx.lineWidth = 6;
-        ctx.beginPath(); ctx.moveTo(flying.x - 54, flying.y); ctx.lineTo(flying.x, flying.y); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(flying.x, flying.y); ctx.lineTo(flying.x, flying.y + 52); ctx.stroke();
         ctx.fillStyle = flying.who === 1 ? BLUE : RED;
-        ctx.beginPath(); ctx.moveTo(flying.x - 54, flying.y); ctx.lineTo(flying.x - 68, flying.y - 8); ctx.lineTo(flying.x - 68, flying.y + 8); ctx.closePath(); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(flying.x, flying.y + 52); ctx.lineTo(flying.x - 8, flying.y + 68); ctx.lineTo(flying.x + 8, flying.y + 68); ctx.closePath(); ctx.fill();
       }
 
       tickAndDrawSparks(ctx, sparks, dt);
       if (popText) {
-        ctx.font = '900 42px Fredoka, sans-serif'; ctx.textAlign = 'center';
-        ctx.fillStyle = INK; ctx.fillText(popText.text, W / 2 + 3, 76 + 3);
-        ctx.fillStyle = popText.color; ctx.fillText(popText.text, W / 2, 76);
+        ctx.font = '900 40px Fredoka, sans-serif'; ctx.textAlign = 'center';
+        ctx.fillStyle = INK; ctx.fillText(popText.text, W / 2 + 3, H * 0.45 + 3);
+        ctx.fillStyle = popText.color; ctx.fillText(popText.text, W / 2, H * 0.45);
       }
       raf = requestAnimationFrame(loop);
     };
@@ -1131,12 +1229,36 @@ export const Archery2P: React.FC<TwoPlayerGameProps> = ({
   }, [roundKey, mode, audio, onScoreChange, onGameOver]);
 
   return (
-    <div className="w-full h-full flex flex-col items-center justify-center p-2 gap-1.5">
-      <span className="px-4 py-1 rounded-xl bg-emerald-300 text-zinc-950 font-display font-bold text-xs border-[2.5px] border-zinc-950 shadow-[0_3px_0_#111]">
-        {status} · TAP ANYWHERE TO SHOOT!
-      </span>
-      <canvas ref={canvasRef} width={720} height={420} className="max-h-[78vh] max-w-full rounded-3xl touch-none border-4 border-zinc-950 shadow-[0_8px_0_#111] cursor-crosshair" />
-    </div>
+    <SplitPhoneFrame
+      mode={mode}
+      flipTopPlayer={flipTopPlayer}
+      cpuLabel={turnUi === 2 ? 'CPU AIMING...' : status}
+      topControls={
+        <button
+          type="button"
+          disabled={turnUi !== 2}
+          onPointerDown={(e) => { e.preventDefault(); fireRef.current(2); }}
+          className={`w-full py-3 rounded-xl font-display font-bold text-base border-[3px] border-zinc-950 shadow-[0_4px_0_#111] touch-none cursor-pointer ${turnUi === 2 ? 'bg-[#FF3B30] text-white active:translate-y-0.5' : 'bg-slate-700 text-slate-400 opacity-50'}`}
+        >
+          {turnUi === 2 ? `RED SHOOT! (${status})` : 'WAIT FOR BLUE...'}
+        </button>
+      }
+      bottomControls={
+        <button
+          type="button"
+          disabled={turnUi !== 1}
+          onPointerDown={(e) => { e.preventDefault(); fireRef.current(1); }}
+          className={`w-full py-3 rounded-xl font-display font-bold text-base border-[3px] border-zinc-950 shadow-[0_4px_0_#111] touch-none cursor-pointer ${turnUi === 1 ? 'bg-[#29B6F6] text-zinc-950 active:translate-y-0.5' : 'bg-slate-700 text-slate-400 opacity-50'}`}
+        >
+          {turnUi === 1 ? `BLUE SHOOT! (${status})` : 'WAIT FOR RED...'}
+        </button>
+      }
+      centerContent={
+        <div className="w-full h-full flex items-center justify-center">
+          <canvas ref={canvasRef} width={480} height={660} className="max-h-full max-w-full aspect-[480/660] rounded-2xl touch-none border-[3px] border-zinc-950 shadow-[0_6px_0_#111] cursor-crosshair" />
+        </div>
+      }
+    />
   );
 };
 

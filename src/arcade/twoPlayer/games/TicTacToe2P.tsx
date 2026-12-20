@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { TwoPlayerGameProps } from '../TwoPlayerProps';
+import { SplitPhoneFrame } from '../components/SplitPhoneFrame';
 
 type Cell = 0 | 1 | 2;
 type Variant = 'fade' | 'classic3' | 'classic4';
@@ -52,6 +53,7 @@ function pickBotSquare(board: Cell[], size: number): number {
 
 export const TicTacToe2P: React.FC<TwoPlayerGameProps> = ({
   mode,
+  flipTopPlayer,
   audio,
   roundKey,
   onScoreChange,
@@ -175,53 +177,57 @@ export const TicTacToe2P: React.FC<TwoPlayerGameProps> = ({
       : -1;
 
   return (
-    <div className="w-full h-full flex flex-col items-center justify-center gap-3 p-3">
-      {/* Mode & Turn Strip */}
-      <div className="flex flex-wrap items-center justify-center gap-2">
-        <div className="inline-flex p-1 rounded-xl bg-white border-2 border-zinc-900 shadow-[0_3px_0_#18181b]">
-          {(
-            [
-              ['fade', 'Infinity 3×3'],
-              ['classic3', 'Classic 3×3'],
-              ['classic4', 'Pro 4×4'],
-            ] as const
-          ).map(([v, label]) => (
-            <button
-              key={v}
-              onClick={() => {
-                setVariant(v);
-                resetBoardOnly(v, 1);
-              }}
-              className={`px-2.5 py-1 rounded-lg text-[11px] font-black cursor-pointer transition-colors ${
-                variant === v ? 'bg-zinc-900 text-white' : 'text-zinc-600 hover:text-zinc-900'
-              }`}
-            >
-              {label}
-            </button>
-          ))}
+    <SplitPhoneFrame
+      mode={mode}
+      flipTopPlayer={flipTopPlayer}
+      cpuLabel={turn === 2 ? 'CPU THINKING...' : 'CPU WAITING'}
+      topControls={
+        <div className={`w-full text-center px-3 py-1.5 rounded-xl border-2 border-zinc-950 font-display font-bold text-xs ${turn === 2 ? 'bg-rose-500 text-white' : 'bg-slate-800 text-slate-400'}`}>
+          {turn === 2 ? roundMsg : 'RED (O) · WAIT'}
         </div>
-
-        <div
-          className={`px-4 py-1.5 rounded-xl border-2 border-zinc-900 font-display font-bold text-xs sm:text-sm shadow-[0_3px_0_#18181b] ${
-            turn === 1 ? 'bg-sky-400 text-zinc-950' : 'bg-rose-400 text-white'
-          }`}
-        >
-          {roundMsg}
+      }
+      bottomControls={
+        <div className={`w-full text-center px-3 py-1.5 rounded-xl border-2 border-zinc-950 font-display font-bold text-xs ${turn === 1 ? 'bg-sky-400 text-zinc-950' : 'bg-slate-800 text-slate-400'}`}>
+          {turn === 1 ? roundMsg : 'BLUE (X) · WAIT'}
         </div>
-      </div>
+      }
+      centerContent={
+        <div className="w-full h-full flex flex-col items-center justify-center gap-2">
+          <div className="inline-flex p-0.5 rounded-xl bg-white border-2 border-zinc-900 shadow-[0_2px_0_#18181b]">
+            {(
+              [
+                ['fade', 'Infinity 3×3'],
+                ['classic3', 'Classic 3×3'],
+                ['classic4', 'Pro 4×4'],
+              ] as const
+            ).map(([v, label]) => (
+              <button
+                key={v}
+                onClick={() => {
+                  setVariant(v);
+                  resetBoardOnly(v, 1);
+                }}
+                className={`px-2 py-0.5 rounded-lg text-[10px] font-black cursor-pointer transition-colors ${
+                  variant === v ? 'bg-zinc-900 text-white' : 'text-zinc-600 hover:text-zinc-900'
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
 
-      {variant === 'fade' && (
-        <div className="text-[11px] font-bold text-zinc-600 bg-amber-100/90 border border-amber-400 px-3 py-0.5 rounded-full">
-          Only 3 marks stay on the board — faded piece vanishes next!
-        </div>
-      )}
+          {variant === 'fade' && (
+            <div className="text-[10px] font-bold text-zinc-900 bg-amber-200 border border-amber-500 px-2.5 py-0.5 rounded-full">
+              Max 3 marks — faded mark vanishes next!
+            </div>
+          )}
 
-      {/* Tactile Board */}
-      <div
-        className={`w-full max-w-[380px] aspect-square p-3 sm:p-4 rounded-3xl bg-white border-[4px] border-zinc-950 shadow-[0_7px_0_#111111] grid gap-2.5 sm:gap-3 ${
-          gridSize === 3 ? 'grid-cols-3' : 'grid-cols-4'
-        }`}
-      >
+          {/* Tactile Board */}
+          <div
+            className={`w-full max-w-[360px] aspect-square p-2.5 sm:p-3.5 rounded-3xl bg-white border-[4px] border-zinc-950 shadow-[0_6px_0_#111111] grid gap-2 sm:gap-2.5 ${
+              gridSize === 3 ? 'grid-cols-3' : 'grid-cols-4'
+            }`}
+          >
         {board.map((cell, idx) => {
           const isWinCell = winLine?.includes(idx);
           const isExpiring = expiringIdx === idx;
@@ -268,7 +274,9 @@ export const TicTacToe2P: React.FC<TwoPlayerGameProps> = ({
             </button>
           );
         })}
-      </div>
-    </div>
+          </div>
+        </div>
+      }
+    />
   );
 };

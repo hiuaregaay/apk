@@ -47,6 +47,18 @@ body,
   font-variant-numeric: tabular-nums;
 }
 
+.icon-card-opt {
+  content-visibility: auto;
+  contain-intrinsic-size: 160px 205px;
+}
+
+.gloss-icon-sheen {
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.34) 0%, rgba(255, 255, 255, 0.08) 38%, rgba(0, 0, 0, 0) 56%, rgba(0, 0, 0, 0.24) 100%),
+    radial-gradient(circle at 28% 18%, rgba(255, 255, 255, 0.32) 0%, rgba(255, 255, 255, 0) 48%);
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.55), inset 0 -6px 0 rgba(0, 0, 0, 0.28);
+}
+
 @keyframes floatSlow {
   0%, 100% {
     transform: translateY(0px);

@@ -50,7 +50,7 @@ export const KnifeHit2P: React.FC<TwoPlayerGameProps> = ({
     const CY = H / 2;
     const LOG_R = 74;
     const WIN_SCORE = 12;
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.15);
     canvas.width = W * dpr;
     canvas.height = H * dpr;
 

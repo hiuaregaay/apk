@@ -58,7 +58,18 @@ export const CHARACTERS: { id: CharacterId; name: string; trait: string }[] = [
   { id: 'turbo_mech', name: 'Turbo Mech', trait: 'Dual Thrusters' },
 ];
 
-export const GAMES_CATALOG: GameCatalogEntry[] = [
+function mixPartyOrder<T>(items: T[], seed: number): T[] {
+  const arr = [...items];
+  let s = seed >>> 0;
+  for (let i = arr.length - 1; i > 0; i--) {
+    s = (Math.imul(1664525, s) + 1013904223) >>> 0;
+    const j = s % (i + 1);
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+const RAW_GAMES_CATALOG: GameCatalogEntry[] = [
   {
     id: 'chaos_arena',
     title: 'Chaos Arena',
@@ -621,3 +632,5 @@ export const GAMES_CATALOG: GameCatalogEntry[] = [
   },
   ...PARTY_BONUS_GAMES,
 ];
+
+export const GAMES_CATALOG: GameCatalogEntry[] = mixPartyOrder(RAW_GAMES_CATALOG, 0x40b19e25);

@@ -573,11 +573,22 @@ export const Chess2P: React.FC<TwoPlayerGameProps> = ({
     const mount = mountRef.current;
     if (!mount) return;
 
-    const handle = createArcadeThree(mount, 0x131d2e, 0x131d2e);
+    const handle = createArcadeThree(mount, 0x131d2e, 0x131d2e, { maxDpr: 1.5 });
     const { scene, renderer } = handle;
 
     const camera = new THREE.PerspectiveCamera(42, Math.max(1, mount.clientWidth) / Math.max(1, mount.clientHeight), 0.1, 60);
-    camera.position.set(...CAM_POSITIONS['3d']);
+    const getScaledCam = (preset: CamPreset, aspect: number): [number, number, number] => {
+      const base = CAM_POSITIONS[preset];
+      const baseDist = Math.hypot(base[0], base[1], base[2]);
+      const halfTan = Math.tan(THREE.MathUtils.degToRad(42) * 0.5);
+      const minDist = (9.2 * 0.5) / (halfTan * Math.max(0.36, aspect));
+      const widthScale = baseDist > 0 ? Math.max(1.0, minDist / baseDist) : 1.0;
+      const portraitScale = aspect < 0.9 ? Math.min(2.35, 1.05 / Math.max(0.42, aspect)) : 1.0;
+      const scale = Math.max(widthScale, portraitScale);
+      return [base[0] * scale, base[1] * scale, base[2] * scale];
+    };
+    const initCam = getScaledCam('3d', camera.aspect);
+    camera.position.set(...initCam);
     camera.lookAt(0, 0.2, 0);
 
     addStudioLightRig(scene, {
@@ -618,10 +629,10 @@ export const Chess2P: React.FC<TwoPlayerGameProps> = ({
     scene.add(brassTrim);
 
     // 64 individual clickable squares
-    const lightMat = new THREE.MeshPhysicalMaterial({ color: 0xfaf3e3, roughness: 0.22, clearcoat: 0.6 });
-    const darkMat = new THREE.MeshPhysicalMaterial({ color: 0x3b2c5e, roughness: 0.24, clearcoat: 0.65 });
-    const lastLightMat = new THREE.MeshPhysicalMaterial({ color: 0xfef08a, roughness: 0.24, clearcoat: 0.6 });
-    const lastDarkMat = new THREE.MeshPhysicalMaterial({ color: 0x059669, roughness: 0.24, clearcoat: 0.6 });
+    const lightMat = new THREE.MeshStandardMaterial({ color: 0xfaf3e3, roughness: 0.24, metalness: 0.06 });
+    const darkMat = new THREE.MeshStandardMaterial({ color: 0x3b2c5e, roughness: 0.26, metalness: 0.1 });
+    const lastLightMat = new THREE.MeshStandardMaterial({ color: 0xfef08a, roughness: 0.24, metalness: 0.08 });
+    const lastDarkMat = new THREE.MeshStandardMaterial({ color: 0x059669, roughness: 0.24, metalness: 0.08 });
 
     const squareMeshes: THREE.Mesh[][] = [];
     const clickTargets: THREE.Object3D[] = [];
@@ -659,21 +670,17 @@ export const Chess2P: React.FC<TwoPlayerGameProps> = ({
     const capRingMat = new THREE.MeshStandardMaterial({ color: 0xff3b30, emissive: 0xdc2626, emissiveIntensity: 0.75 });
 
     // Piece materials
-    const whitePieceMat = new THREE.MeshPhysicalMaterial({
+    const whitePieceMat = new THREE.MeshStandardMaterial({
       color: 0xf8fafc,
       roughness: 0.18,
-      metalness: 0.06,
-      clearcoat: 0.92,
-      clearcoatRoughness: 0.1,
+      metalness: 0.1,
     });
     const whiteAccentMat = new THREE.MeshStandardMaterial({ color: 0x0ea5e9, roughness: 0.24, metalness: 0.65 });
 
-    const blackPieceMat = new THREE.MeshPhysicalMaterial({
+    const blackPieceMat = new THREE.MeshStandardMaterial({
       color: 0x1f2937,
       roughness: 0.18,
-      metalness: 0.22,
-      clearcoat: 0.95,
-      clearcoatRoughness: 0.08,
+      metalness: 0.24,
     });
     const blackAccentMat = new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.24, metalness: 0.7 });
 
@@ -814,12 +821,12 @@ export const Chess2P: React.FC<TwoPlayerGameProps> = ({
         }
       }
 
-      // Smooth damped camera preset glide
-      const targetPos = CAM_POSITIONS[preset];
+      // Smooth damped camera preset glide with portrait horizontal width fit
+      const targetPos = getScaledCam(preset, camera.aspect);
       camera.position.x = THREE.MathUtils.damp(camera.position.x, targetPos[0], 5.5, dt);
       camera.position.y = THREE.MathUtils.damp(camera.position.y, targetPos[1], 5.5, dt);
       camera.position.z = THREE.MathUtils.damp(camera.position.z, targetPos[2], 5.5, dt);
-      camera.lookAt(0, 0.25, 0);
+      camera.lookAt(0, 0.15, 0);
     }, camera);
 
     return () => {
@@ -852,10 +859,11 @@ export const Chess2P: React.FC<TwoPlayerGameProps> = ({
         </span>
       </div>
 
-      {/* Bottom Dock: Captured + Camera View Switcher */}
-      <div className="absolute bottom-3 left-1/2 -translate-x-1/2 w-[min(460px,94%)] flex items-center justify-between gap-2 px-3 py-1.5 rounded-2xl bg-slate-900/92 border-[3px] border-zinc-950 shadow-[0_5px_0_#111111]">
-        <div className="flex items-center gap-1 min-h-[20px] flex-wrap text-base text-white">
-          <span className="text-[11px] font-display font-bold text-sky-400 mr-1">BLUE</span>
+      {/* Bottom Dock: Blue Status + Captured + Camera View Switcher */}
+      <div className="absolute bottom-2.5 left-1/2 -translate-x-1/2 w-[min(480px,95%)] flex items-center justify-between gap-2 px-3 py-1.5 rounded-2xl bg-slate-900/92 border-[3px] border-zinc-950 shadow-[0_5px_0_#111111]">
+        <div className="flex items-center gap-1.5 min-h-[20px] flex-wrap text-sm text-white">
+          <span className="text-[11px] font-display font-bold text-sky-400">BLUE</span>
+          {turn === 'w' && <span className="px-1.5 py-0.5 rounded bg-sky-400 text-zinc-950 text-[10px] font-display font-bold">{status}</span>}
           {capturedByW.map((p, i) => (
             <span key={i} className="leading-none">{PIECE_UNICODE[p.color][p.kind]}</span>
           ))}

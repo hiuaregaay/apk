@@ -1,4 +1,12 @@
-const CACHE_NAME = 'duelbox-arcade-v1';
+const CACHE_NAME = 'duelbox-arcade-v2';
+
+const POKEMON_IDS = [
+  1, 4, 6, 7, 9, 12, 18, 25, 26, 35, 39, 52, 54, 58, 59, 65, 68, 79, 94, 104,
+  113, 129, 130, 131, 133, 134, 135, 136, 143, 149, 150, 151, 152, 155, 158,
+  175, 196, 197, 212, 248, 249, 250, 252, 255, 257, 258, 282, 302, 359, 384,
+  393, 445, 448, 493, 658, 700, 722, 778, 813, 887,
+];
+
 const CORE_ASSETS = [
   '/',
   '/index.html',
@@ -7,6 +15,7 @@ const CORE_ASSETS = [
   '/pwa-192x192.png',
   '/pwa-512x512.png',
   '/apple-touch-icon.png',
+  ...POKEMON_IDS.map((id) => `/assets/pokemon/${id}.png`),
 ];
 
 self.addEventListener('install', (event) => {

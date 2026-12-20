@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { TwoPlayerGameProps } from '../../TwoPlayerProps';
+import { SplitPhoneFrame } from '../../components/SplitPhoneFrame';
 
 // ==================== 1. CHECKERS 2P ====================
 type ChPiece = 0 | 1 | 2 | 3 | 4; // 1=P1, 2=P2, 3=P1K, 4=P2K
@@ -73,6 +74,7 @@ const countCheckers = (b: ChPiece[][]) => {
 
 export const Checkers2P: React.FC<TwoPlayerGameProps> = ({
   mode,
+  flipTopPlayer,
   audio,
   roundKey,
   onScoreChange,
@@ -249,17 +251,24 @@ export const Checkers2P: React.FC<TwoPlayerGameProps> = ({
   };
 
   return (
-    <div className="w-full h-full flex flex-col items-center justify-center p-2 gap-2.5">
-      <div
-        className={`px-4 py-1.5 rounded-2xl font-display font-bold text-xs sm:text-sm tracking-wide border-[3px] border-zinc-950 shadow-[0_3px_0_#111111] ${
-          turn === 1 ? 'bg-[#29B6F6] text-zinc-950' : 'bg-[#FF3B30] text-white'
-        }`}
-      >
-        {msg}
-      </div>
-
-      <div className="aspect-square h-[min(78%,470px)] max-w-full rounded-3xl border-[5px] border-zinc-950 shadow-[0_8px_0_#111111] p-2 bg-gradient-to-b from-amber-700 to-amber-950">
-        <div className="w-full h-full grid grid-cols-8 grid-rows-8 rounded-2xl overflow-hidden border-[3px] border-zinc-950">
+    <SplitPhoneFrame
+      mode={mode}
+      flipTopPlayer={flipTopPlayer}
+      cpuLabel={turn === 2 ? 'CPU THINKING...' : 'CPU WAITING'}
+      topControls={
+        <div className={`w-full text-center px-3 py-1.5 rounded-xl border-2 border-zinc-950 font-display font-bold text-xs ${turn === 2 ? 'bg-[#FF3B30] text-white' : 'bg-slate-800 text-slate-400'}`}>
+          {turn === 2 ? msg : 'RED · WAIT FOR BLUE'}
+        </div>
+      }
+      bottomControls={
+        <div className={`w-full text-center px-3 py-1.5 rounded-xl border-2 border-zinc-950 font-display font-bold text-xs ${turn === 1 ? 'bg-[#29B6F6] text-zinc-950' : 'bg-slate-800 text-slate-400'}`}>
+          {turn === 1 ? msg : 'BLUE · WAIT FOR RED'}
+        </div>
+      }
+      centerContent={
+        <div className="w-full h-full flex items-center justify-center">
+          <div className="aspect-square max-h-full max-w-full w-[min(100%,460px)] rounded-3xl border-[4px] border-zinc-950 shadow-[0_6px_0_#111111] p-1.5 bg-gradient-to-b from-amber-700 to-amber-950">
+            <div className="w-full h-full grid grid-cols-8 grid-rows-8 rounded-2xl overflow-hidden border-[3px] border-zinc-950">
           {board.map((row, r) =>
             row.map((cell, c) => {
               const dark = (r + c) % 2 === 1;
@@ -321,9 +330,11 @@ export const Checkers2P: React.FC<TwoPlayerGameProps> = ({
               );
             }),
           )}
+            </div>
+          </div>
         </div>
-      </div>
-    </div>
+      }
+    />
   );
 };
 
@@ -347,6 +358,7 @@ const REV_WEIGHTS = [
 
 export const Reversi2P: React.FC<TwoPlayerGameProps> = ({
   mode,
+  flipTopPlayer,
   audio,
   roundKey,
   onScoreChange,
@@ -477,21 +489,24 @@ export const Reversi2P: React.FC<TwoPlayerGameProps> = ({
   const { p1, p2 } = count(board);
 
   return (
-    <div className="w-full h-full flex flex-col items-center justify-center p-2 gap-2.5">
-      <div className="flex items-center gap-2">
-        <div
-          className={`px-4 py-1.5 rounded-2xl font-display font-bold text-xs sm:text-sm border-[3px] border-zinc-950 shadow-[0_3px_0_#111111] ${
-            turn === 1 ? 'bg-[#29B6F6] text-zinc-950' : 'bg-[#FF3B30] text-white'
-          }`}
-        >
-          {passNotice ?? (turn === 1 ? 'BLUE TURN · Tap a dot' : mode === 'vs_cpu' ? 'CPU (RED) THINKING...' : 'RED TURN · Tap a dot')}
+    <SplitPhoneFrame
+      mode={mode}
+      flipTopPlayer={flipTopPlayer}
+      cpuLabel={turn === 2 ? `CPU (${p2})` : `RED ${p2} · BLUE ${p1}`}
+      topControls={
+        <div className={`w-full text-center px-3 py-1.5 rounded-xl border-2 border-zinc-950 font-display font-bold text-xs ${turn === 2 ? 'bg-[#FF3B30] text-white' : 'bg-slate-800 text-slate-400'}`}>
+          {turn === 2 ? (passNotice ?? `RED TURN · ${p2} vs ${p1}`) : `RED (${p2}) · WAIT`}
         </div>
-        <span className="px-3 py-1.5 rounded-2xl bg-emerald-950 text-amber-300 font-mono text-xs font-bold border-2 border-zinc-950">
-          {p1} : {p2}
-        </span>
-      </div>
-      <div className="aspect-square h-[min(78%,460px)] max-w-full rounded-3xl border-[5px] border-zinc-950 shadow-[0_8px_0_#111111] p-2 bg-gradient-to-b from-emerald-800 to-emerald-950">
-        <div className="w-full h-full grid grid-cols-8 grid-rows-8 gap-1 bg-emerald-950 p-1 rounded-2xl">
+      }
+      bottomControls={
+        <div className={`w-full text-center px-3 py-1.5 rounded-xl border-2 border-zinc-950 font-display font-bold text-xs ${turn === 1 ? 'bg-[#29B6F6] text-zinc-950' : 'bg-slate-800 text-slate-400'}`}>
+          {turn === 1 ? (passNotice ?? `BLUE TURN · ${p1} vs ${p2}`) : `BLUE (${p1}) · WAIT`}
+        </div>
+      }
+      centerContent={
+        <div className="w-full h-full flex items-center justify-center">
+          <div className="aspect-square max-h-full max-w-full w-[min(100%,450px)] rounded-3xl border-[4px] border-zinc-950 shadow-[0_6px_0_#111111] p-1.5 bg-gradient-to-b from-emerald-800 to-emerald-950">
+            <div className="w-full h-full grid grid-cols-8 grid-rows-8 gap-1 bg-emerald-950 p-1 rounded-2xl">
           {board.map((row, r) =>
             row.map((cell, c) => {
               const mv = valid.find((v) => v.r === r && v.c === c);
@@ -527,9 +542,11 @@ export const Reversi2P: React.FC<TwoPlayerGameProps> = ({
               );
             }),
           )}
+            </div>
+          </div>
         </div>
-      </div>
-    </div>
+      }
+    />
   );
 };
 
@@ -547,6 +564,7 @@ const MEM_ICONS = [
 
 export const MemoryMatch2P: React.FC<TwoPlayerGameProps> = ({
   mode,
+  flipTopPlayer,
   audio,
   roundKey,
   onScoreChange,
@@ -668,15 +686,23 @@ export const MemoryMatch2P: React.FC<TwoPlayerGameProps> = ({
   }, [mode, turn, busy, deck, flipped, flipCard]);
 
   return (
-    <div className="w-full h-full flex flex-col items-center justify-center p-2 gap-2.5">
-      <div
-        className={`px-4 py-1.5 rounded-2xl font-display font-bold text-xs sm:text-sm border-[3px] border-zinc-950 shadow-[0_3px_0_#111111] ${
-          turn === 1 ? 'bg-[#29B6F6] text-zinc-950' : 'bg-[#FF3B30] text-white'
-        }`}
-      >
-        {banner}
-      </div>
-      <div className="aspect-square h-[min(78%,440px)] max-w-full grid grid-cols-4 gap-2.5 p-3 rounded-3xl bg-gradient-to-b from-violet-800 to-purple-950 border-[5px] border-zinc-950 shadow-[0_8px_0_#111111]">
+    <SplitPhoneFrame
+      mode={mode}
+      flipTopPlayer={flipTopPlayer}
+      cpuLabel={turn === 2 ? 'CPU PICKING...' : `SCORE ${scores.p1} - ${scores.p2}`}
+      topControls={
+        <div className={`w-full text-center px-3 py-1.5 rounded-xl border-2 border-zinc-950 font-display font-bold text-xs ${turn === 2 ? 'bg-[#FF3B30] text-white' : 'bg-slate-800 text-slate-400'}`}>
+          {turn === 2 ? banner : `RED (${scores.p2}) · WAIT`}
+        </div>
+      }
+      bottomControls={
+        <div className={`w-full text-center px-3 py-1.5 rounded-xl border-2 border-zinc-950 font-display font-bold text-xs ${turn === 1 ? 'bg-[#29B6F6] text-zinc-950' : 'bg-slate-800 text-slate-400'}`}>
+          {turn === 1 ? banner : `BLUE (${scores.p1}) · WAIT`}
+        </div>
+      }
+      centerContent={
+        <div className="w-full h-full flex items-center justify-center">
+          <div className="aspect-square max-h-full max-w-full w-[min(100%,430px)] grid grid-cols-4 gap-2 p-2.5 rounded-3xl bg-gradient-to-b from-violet-800 to-purple-950 border-[4px] border-zinc-950 shadow-[0_6px_0_#111111]">
         {deck.map((c) => {
           const show = c.matchedBy !== 0 || flipped.includes(c.id);
           return (
@@ -705,8 +731,10 @@ export const MemoryMatch2P: React.FC<TwoPlayerGameProps> = ({
             </button>
           );
         })}
-      </div>
-    </div>
+          </div>
+        </div>
+      }
+    />
   );
 };
 
@@ -757,6 +785,7 @@ const TOTAL_SHIP_CELLS = 9;
 
 export const Battleship2P: React.FC<TwoPlayerGameProps> = ({
   mode,
+  flipTopPlayer,
   audio,
   roundKey,
   onScoreChange,
@@ -863,41 +892,46 @@ export const Battleship2P: React.FC<TwoPlayerGameProps> = ({
   const activeOcean = turn === 1 ? p2Ocean : p1Ocean;
 
   return (
-    <div className="w-full h-full flex flex-col items-center justify-center p-2 gap-2.5">
-      <div
-        className={`px-4 py-1.5 rounded-2xl font-display font-bold text-xs sm:text-sm border-[3px] border-zinc-950 shadow-[0_3px_0_#111111] ${
-          turn === 1 ? 'bg-[#29B6F6] text-zinc-950' : 'bg-[#FF3B30] text-white'
-        }`}
-      >
-        {status}
-      </div>
-      <div className="aspect-square h-[min(78%,430px)] max-w-full rounded-3xl bg-gradient-to-br from-sky-600 via-blue-800 to-slate-900 border-[5px] border-zinc-950 shadow-[0_8px_0_#111111] p-2.5 grid grid-cols-6 gap-1.5">
-        {activeOcean.shots.map((row, r) =>
-          row.map((st, c) => (
-            <button
-              key={`${r}-${c}`}
-              onPointerDown={() => {
-                if (mode === 'vs_cpu' && turn === 2) return;
-                fire(turn, r, c);
-              }}
-              className={`rounded-xl border-[2.5px] border-zinc-950 flex items-center justify-center text-xl font-black transition-all active:scale-95 cursor-pointer ${
-                st === 2
-                  ? 'bg-gradient-to-br from-yellow-300 via-orange-500 to-red-700 text-zinc-950 shadow-inner'
-                  : st === 1
-                  ? 'bg-sky-200/40 text-white'
-                  : 'bg-sky-400/35 hover:bg-sky-300/60'
-              }`}
-            >
-              {st === 2 ? '💥' : st === 1 ? '○' : ''}
-            </button>
-          )),
-        )}
-      </div>
-      <div className="flex items-center gap-4 text-xs font-mono font-bold text-white/90">
-        <span>Blue Hits: {countHits(p2Ocean)}/{TOTAL_SHIP_CELLS}</span>
-        <span>·</span>
-        <span>{mode === 'vs_cpu' ? 'CPU' : 'Red'} Hits: {countHits(p1Ocean)}/{TOTAL_SHIP_CELLS}</span>
-      </div>
-    </div>
+    <SplitPhoneFrame
+      mode={mode}
+      flipTopPlayer={flipTopPlayer}
+      cpuLabel={`CPU HITS ${countHits(p1Ocean)}/${TOTAL_SHIP_CELLS}`}
+      topControls={
+        <div className={`w-full text-center px-3 py-1.5 rounded-xl border-2 border-zinc-950 font-display font-bold text-xs ${turn === 2 ? 'bg-[#FF3B30] text-white' : 'bg-slate-800 text-slate-400'}`}>
+          {turn === 2 ? `${status} (${countHits(p1Ocean)}/${TOTAL_SHIP_CELLS})` : `RED HITS: ${countHits(p1Ocean)}/${TOTAL_SHIP_CELLS}`}
+        </div>
+      }
+      bottomControls={
+        <div className={`w-full text-center px-3 py-1.5 rounded-xl border-2 border-zinc-950 font-display font-bold text-xs ${turn === 1 ? 'bg-[#29B6F6] text-zinc-950' : 'bg-slate-800 text-slate-400'}`}>
+          {turn === 1 ? `${status} (${countHits(p2Ocean)}/${TOTAL_SHIP_CELLS})` : `BLUE HITS: ${countHits(p2Ocean)}/${TOTAL_SHIP_CELLS}`}
+        </div>
+      }
+      centerContent={
+        <div className="w-full h-full flex items-center justify-center">
+          <div className="aspect-square max-h-full max-w-full w-[min(100%,420px)] rounded-3xl bg-gradient-to-br from-sky-600 via-blue-800 to-slate-900 border-[4px] border-zinc-950 shadow-[0_6px_0_#111111] p-2 grid grid-cols-6 gap-1.5">
+            {activeOcean.shots.map((row, r) =>
+              row.map((st, c) => (
+                <button
+                  key={`${r}-${c}`}
+                  onPointerDown={() => {
+                    if (mode === 'vs_cpu' && turn === 2) return;
+                    fire(turn, r, c);
+                  }}
+                  className={`rounded-xl border-[2.5px] border-zinc-950 flex items-center justify-center text-xl font-black transition-all active:scale-95 cursor-pointer ${
+                    st === 2
+                      ? 'bg-gradient-to-br from-yellow-300 via-orange-500 to-red-700 text-zinc-950 shadow-inner'
+                      : st === 1
+                      ? 'bg-sky-200/40 text-white'
+                      : 'bg-sky-400/35 hover:bg-sky-300/60'
+                  }`}
+                >
+                  {st === 2 ? '💥' : st === 1 ? '○' : ''}
+                </button>
+              )),
+            )}
+          </div>
+        </div>
+      }
+    />
   );
 };

@@ -15,6 +15,24 @@ export type PatternTheme =
   | 'cyber';
 
 const patternCache = new Map<PatternTheme, HTMLCanvasElement>();
+const ctxPatternCache = new WeakMap<CanvasRenderingContext2D, Map<PatternTheme, CanvasPattern>>();
+
+let shadowStampCanvas: HTMLCanvasElement | null = null;
+function getShadowStamp(): HTMLCanvasElement {
+  if (shadowStampCanvas) return shadowStampCanvas;
+  const c = document.createElement('canvas');
+  c.width = 96;
+  c.height = 96;
+  const sctx = c.getContext('2d')!;
+  const grad = sctx.createRadialGradient(48, 48, 4, 48, 48, 46);
+  grad.addColorStop(0, 'rgba(2, 6, 23, 0.92)');
+  grad.addColorStop(0.6, 'rgba(2, 6, 23, 0.42)');
+  grad.addColorStop(1, 'rgba(2, 6, 23, 0)');
+  sctx.fillStyle = grad;
+  sctx.fillRect(0, 0, 96, 96);
+  shadowStampCanvas = c;
+  return c;
+}
 
 export function getPatternTile(theme: PatternTheme): HTMLCanvasElement {
   const cached = patternCache.get(theme);
@@ -179,7 +197,6 @@ export function getPatternTile(theme: PatternTheme): HTMLCanvasElement {
     ctx.fillRect(0, 0, 64, 64);
     ctx.fillRect(64, 64, 64, 64);
   } else {
-    // stone
     ctx.fillStyle = '#475569';
     ctx.fillRect(0, 0, 128, 128);
     ctx.fillStyle = '#526176';
@@ -203,8 +220,17 @@ export function fillPatternRect(
   w: number,
   h: number,
 ): void {
-  const tile = getPatternTile(theme);
-  const pat = ctx.createPattern(tile, 'repeat');
+  let themeMap = ctxPatternCache.get(ctx);
+  if (!themeMap) {
+    themeMap = new Map();
+    ctxPatternCache.set(ctx, themeMap);
+  }
+  let pat = themeMap.get(theme);
+  if (!pat) {
+    const tile = getPatternTile(theme);
+    pat = ctx.createPattern(tile, 'repeat') ?? undefined;
+    if (pat) themeMap.set(theme, pat);
+  }
   if (pat) {
     ctx.fillStyle = pat;
     ctx.fillRect(x, y, w, h);
@@ -221,18 +247,10 @@ export function drawSoftShadow(
 ): void {
   const sx = Math.max(2, rx);
   const sy = Math.max(2, ry);
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.scale(1, sy / sx);
-  const grad = ctx.createRadialGradient(0, 0, sx * 0.12, 0, 0, sx);
-  grad.addColorStop(0, `rgba(2, 6, 23, ${alpha})`);
-  grad.addColorStop(0.65, `rgba(2, 6, 23, ${alpha * 0.45})`);
-  grad.addColorStop(1, 'rgba(2, 6, 23, 0)');
-  ctx.fillStyle = grad;
-  ctx.beginPath();
-  ctx.arc(0, 0, sx, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.restore();
+  const prevAlpha = ctx.globalAlpha;
+  ctx.globalAlpha = prevAlpha * alpha;
+  ctx.drawImage(getShadowStamp(), x - sx, y - sy, sx * 2, sy * 2);
+  ctx.globalAlpha = prevAlpha;
 }
 
 export function drawBlock25D(
@@ -247,55 +265,43 @@ export function drawBlock25D(
   borderColor = '#0b1120',
   radius = 9,
 ): void {
-  ctx.save();
   // Grounded drop shadow
-  ctx.fillStyle = 'rgba(2, 6, 23, 0.34)';
+  ctx.fillStyle = 'rgba(2, 6, 23, 0.32)';
   ctx.beginPath();
   ctx.roundRect(x + 4, y + depth + 5, w, h, radius);
   ctx.fill();
 
-  // Extruded front face with subtle vertical shading
+  // Extruded front face
   ctx.fillStyle = sideColor;
   ctx.beginPath();
   ctx.roundRect(x, y + depth, w, h, radius);
   ctx.fill();
-  const sideGrad = ctx.createLinearGradient(x, y + h * 0.4, x, y + h + depth);
-  sideGrad.addColorStop(0, 'rgba(255,255,255,0.06)');
-  sideGrad.addColorStop(1, 'rgba(2,6,23,0.28)');
-  ctx.fillStyle = sideGrad;
-  ctx.fill();
-
   ctx.strokeStyle = borderColor;
-  ctx.lineWidth = 2.6;
+  ctx.lineWidth = 2.5;
   ctx.stroke();
 
-  // Top face with 3D overhead lighting sheen
+  // Top face with overhead specular bevel highlight (zero gradient allocation)
   ctx.fillStyle = topColor;
   ctx.beginPath();
   ctx.roundRect(x, y, w, h, radius);
   ctx.fill();
 
-  const topGrad = ctx.createLinearGradient(x, y, x, y + h);
-  topGrad.addColorStop(0, 'rgba(255,255,255,0.28)');
-  topGrad.addColorStop(0.45, 'rgba(255,255,255,0.04)');
-  topGrad.addColorStop(1, 'rgba(2,6,23,0.16)');
-  ctx.fillStyle = topGrad;
+  ctx.fillStyle = 'rgba(255,255,255,0.16)';
+  ctx.beginPath();
+  ctx.roundRect(x + 2, y + 2, Math.max(2, w - 4), Math.max(3, h * 0.38), Math.max(2, radius - 2));
   ctx.fill();
 
-  // Inner specular top bevel highlight
-  ctx.strokeStyle = 'rgba(255,255,255,0.42)';
-  ctx.lineWidth = 2;
+  ctx.strokeStyle = 'rgba(255,255,255,0.36)';
+  ctx.lineWidth = 1.8;
   ctx.beginPath();
   ctx.roundRect(x + 2, y + 2, Math.max(2, w - 4), Math.max(2, h - 4), Math.max(2, radius - 2));
   ctx.stroke();
 
-  // Crisp comic outline
   ctx.strokeStyle = borderColor;
-  ctx.lineWidth = 2.6;
+  ctx.lineWidth = 2.5;
   ctx.beginPath();
   ctx.roundRect(x, y, w, h, radius);
   ctx.stroke();
-  ctx.restore();
 }
 
 export function drawCylinder25D(
@@ -308,10 +314,9 @@ export function drawCylinder25D(
   sideColor: string,
   borderColor = '#0b1120',
 ): void {
-  ctx.save();
   drawSoftShadow(ctx, cx + 2, cy + depth + 4, r * 1.18, r * 0.94, 0.36);
 
-  // Cylinder side wall with directional cylindrical shading
+  // Cylinder side wall
   ctx.fillStyle = sideColor;
   ctx.beginPath();
   ctx.ellipse(cx, cy + depth, r, r * 0.86, 0, 0, Math.PI);
@@ -319,44 +324,32 @@ export function drawCylinder25D(
   ctx.lineTo(cx + r, cy);
   ctx.closePath();
   ctx.fill();
-
-  const cylGrad = ctx.createLinearGradient(cx - r, cy, cx + r, cy);
-  cylGrad.addColorStop(0, 'rgba(255,255,255,0.22)');
-  cylGrad.addColorStop(0.35, 'rgba(255,255,255,0.02)');
-  cylGrad.addColorStop(1, 'rgba(2,6,23,0.34)');
-  ctx.fillStyle = cylGrad;
-  ctx.fill();
-
   ctx.strokeStyle = borderColor;
-  ctx.lineWidth = 2.5;
+  ctx.lineWidth = 2.4;
   ctx.stroke();
 
-  // Top cap with overhead glossy sheen
+  // Top cap with crisp highlight arc (zero gradient allocation)
   ctx.fillStyle = topColor;
   ctx.beginPath();
   ctx.ellipse(cx, cy, r, r * 0.86, 0, 0, Math.PI * 2);
   ctx.fill();
 
-  const capGrad = ctx.createRadialGradient(cx - r * 0.28, cy - r * 0.26, r * 0.1, cx, cy, r * 1.05);
-  capGrad.addColorStop(0, 'rgba(255,255,255,0.34)');
-  capGrad.addColorStop(0.55, 'rgba(255,255,255,0)');
-  capGrad.addColorStop(1, 'rgba(2,6,23,0.16)');
-  ctx.fillStyle = capGrad;
+  ctx.fillStyle = 'rgba(255,255,255,0.22)';
+  ctx.beginPath();
+  ctx.ellipse(cx - r * 0.14, cy - r * 0.18, r * 0.62, r * 0.42, -0.35, 0, Math.PI * 2);
   ctx.fill();
 
-  // Curved rim specular gleam
-  ctx.strokeStyle = 'rgba(255,255,255,0.5)';
-  ctx.lineWidth = 2.2;
+  ctx.strokeStyle = 'rgba(255,255,255,0.48)';
+  ctx.lineWidth = 2;
   ctx.beginPath();
   ctx.ellipse(cx, cy - 1, r * 0.8, r * 0.66, 0, Math.PI * 1.12, Math.PI * 1.88);
   ctx.stroke();
 
   ctx.strokeStyle = borderColor;
-  ctx.lineWidth = 2.6;
+  ctx.lineWidth = 2.5;
   ctx.beginPath();
   ctx.ellipse(cx, cy, r, r * 0.86, 0, 0, Math.PI * 2);
   ctx.stroke();
-  ctx.restore();
 }
 
 export interface Character25DOptions {
@@ -419,7 +412,6 @@ export function drawCharacter25D(
   ctx.ellipse(opts.x, opts.y + r * 0.48, r * 1.02, r * 0.62, 0, 0, Math.PI * 2);
   ctx.stroke();
 
-  // Subtle facing chevron on ground ring
   ctx.fillStyle = opts.color.hex;
   ctx.beginPath();
   ctx.arc(opts.x + fx * (r * 1.08), opts.y + r * 0.48 + fy * (r * 0.65), 3.6, 0, Math.PI * 2);
@@ -429,7 +421,6 @@ export function drawCharacter25D(
   ctx.save();
   ctx.translate(opts.x, drawY);
 
-  // Squash & Stretch
   if (opts.dashing) {
     ctx.rotate(ang);
     ctx.scale(1.22, 0.82);
@@ -444,9 +435,7 @@ export function drawCharacter25D(
   const bodyCol = opts.hitFlash ? '#ffffff' : opts.color.hex;
   const darkCol = opts.hitFlash ? '#e2e8f0' : opts.color.darkHex;
 
-  // 2. Character Silhouette Base (Slime vs Bug vs Expressive Hero)
   if (opts.slimeStyle) {
-    // Cute Jelly Slime blob
     ctx.fillStyle = darkCol;
     ctx.beginPath();
     ctx.ellipse(0, 4, r * 1.05, r * 0.88, 0, 0, Math.PI * 2);
@@ -457,7 +446,6 @@ export function drawCharacter25D(
     ctx.ellipse(0, -1, r * 1.02, r * 0.92, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // Glossy jelly shine
     ctx.fillStyle = 'rgba(255,255,255,0.48)';
     ctx.beginPath();
     ctx.ellipse(-r * 0.34, -r * 0.42, r * 0.28, r * 0.14, -0.5, 0, Math.PI * 2);
@@ -469,7 +457,6 @@ export function drawCharacter25D(
     ctx.ellipse(0, -1, r * 1.02, r * 0.92, 0, 0, Math.PI * 2);
     ctx.stroke();
   } else if (opts.bugStyle) {
-    // Cute 2.5D Beetle/Ladybug wing shell + flutter wings
     const wingFlap = Math.sin(opts.time * 24) * 0.25;
     ctx.save();
     ctx.fillStyle = 'rgba(224,242,254,0.72)';
@@ -497,7 +484,6 @@ export function drawCharacter25D(
     ctx.arc(0, 0, r * 0.94, 0, Math.PI * 2);
     ctx.fill();
 
-    // Beetle spots & seam
     ctx.fillStyle = '#0f172a';
     ctx.beginPath();
     ctx.arc(-r * 0.35, 3, 3.2, 0, Math.PI * 2);
@@ -509,7 +495,6 @@ export function drawCharacter25D(
     ctx.arc(0, 0, r * 0.94, 0, Math.PI * 2);
     ctx.stroke();
   } else {
-    // Animated swinging feet
     const stride = moving ? Math.sin(runPhase) * 5 : 0;
     const perpX = -fy;
     const perpY = fx;
@@ -525,7 +510,6 @@ export function drawCharacter25D(
       ctx.stroke();
     }
 
-    // Hero trait back accessories (Blaze Fox tail / Shadow Ninja scarf / Astro pack)
     if (opts.characterId === 'blaze_fox') {
       const wag = Math.sin(opts.time * 10) * 0.25;
       ctx.save();
@@ -560,63 +544,71 @@ export function drawCharacter25D(
       ctx.restore();
     }
 
-    // Torso cylinder extrusion + glossy 3D-shaded shoulders
+    // Torso cylinder extrusion + glossy highlight (zero gradient allocation)
     ctx.fillStyle = darkCol;
     ctx.beginPath();
     ctx.ellipse(0, 5.5, r * 0.92, r * 0.82, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    const torsoGrad = ctx.createRadialGradient(-r * 0.25, -r * 0.22, r * 0.1, 0, 0, r * 1.05);
-    torsoGrad.addColorStop(0, '#ffffff');
-    torsoGrad.addColorStop(0.24, bodyCol);
-    torsoGrad.addColorStop(1, darkCol);
-    ctx.fillStyle = torsoGrad;
+    ctx.fillStyle = bodyCol;
     ctx.beginPath();
     ctx.ellipse(0, 0, r * 0.92, r * 0.82, 0, 0, Math.PI * 2);
     ctx.fill();
+
+    ctx.fillStyle = 'rgba(255,255,255,0.24)';
+    ctx.beginPath();
+    ctx.ellipse(-r * 0.18, -r * 0.2, r * 0.55, r * 0.38, -0.3, 0, Math.PI * 2);
+    ctx.fill();
+
     ctx.strokeStyle = '#0f172a';
     ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, r * 0.92, r * 0.82, 0, 0, Math.PI * 2);
     ctx.stroke();
 
-    // Swinging Expressive Glossy Hands/Gloves
     const punch = opts.dashing ? 7 : moving ? Math.sin(runPhase) * 4 : 0;
     for (const side of [-1, 1]) {
       const handX = perpX * (r * 0.86 * side) + fx * (r * 0.38 + punch * side);
       const handY = perpY * (r * 0.65 * side) + fy * (r * 0.3 + punch * side);
-      const hg = ctx.createRadialGradient(handX - 2, handY - 2, 1, handX, handY, r * 0.3);
-      hg.addColorStop(0, '#ffffff');
-      hg.addColorStop(1, '#cbd5e1');
-      ctx.fillStyle = hg;
+      ctx.fillStyle = '#e2e8f0';
       ctx.beginPath();
       ctx.arc(handX, handY, r * 0.28, 0, Math.PI * 2);
       ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(handX - 1.5, handY - 1.5, r * 0.14, 0, Math.PI * 2);
+      ctx.fill();
       ctx.strokeStyle = '#0f172a';
       ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.arc(handX, handY, r * 0.28, 0, Math.PI * 2);
       ctx.stroke();
     }
   }
 
-  // 3. Expressive Face & Glossy 3D Character Head Details
   const headY = -r * 0.18;
   const headR = r * 0.68;
   if (!opts.slimeStyle && !opts.bugStyle) {
-    const headGrad = ctx.createRadialGradient(-headR * 0.28, headY - headR * 0.32, headR * 0.08, 0, headY, headR * 1.15);
-    headGrad.addColorStop(0, '#ffffff');
-    headGrad.addColorStop(0.28, bodyCol);
-    headGrad.addColorStop(1, darkCol);
-    ctx.fillStyle = headGrad;
+    ctx.fillStyle = darkCol;
+    ctx.beginPath();
+    ctx.arc(0, headY + 2, headR, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = bodyCol;
     ctx.beginPath();
     ctx.arc(0, headY, headR, 0, Math.PI * 2);
     ctx.fill();
+
+    ctx.fillStyle = 'rgba(255,255,255,0.52)';
+    ctx.beginPath();
+    ctx.ellipse(-headR * 0.28, headY - headR * 0.36, headR * 0.32, headR * 0.16, -0.5, 0, Math.PI * 2);
+    ctx.fill();
+
     ctx.strokeStyle = '#0f172a';
     ctx.lineWidth = 2.8;
-    ctx.stroke();
-
-    // Crisp glossy forehead specular highlight dot
-    ctx.fillStyle = 'rgba(255,255,255,0.58)';
     ctx.beginPath();
-    ctx.ellipse(-headR * 0.3, headY - headR * 0.38, headR * 0.28, headR * 0.14, -0.5, 0, Math.PI * 2);
-    ctx.fill();
+    ctx.arc(0, headY, headR, 0, Math.PI * 2);
+    ctx.stroke();
 
     // Character-specific hats/ears
     if (opts.characterId === 'blaze_fox') {

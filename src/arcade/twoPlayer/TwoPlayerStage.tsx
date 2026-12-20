@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { ArcadeAudio } from '../audio/ArcadeAudio';
 import { CelebrationPodium } from '../components/CelebrationPodium';
+import { FullscreenButton } from '../components/FullscreenInstallControls';
 import { TwoPlayerGameId, TwoPlayerOpponentMode } from '../types';
 import { TWO_PLAYER_GAMES } from './twoPlayerCatalog';
 import { TwoPlayerCoverArt } from './TwoPlayerCoverArt';
@@ -21,28 +22,17 @@ import { AirHockey2P } from './games/AirHockey2P';
 import { Basketball2P } from './games/Basketball2P';
 import { Bowling2P } from './games/Bowling2P';
 import { Chess2P } from './games/Chess2P';
+import { PokeStack2D } from './games/PokeStack2D';
+import { HeroStack2D } from './games/HeroStack2D';
+import { BlockBlast2D } from './games/BlockBlast2D';
+import { BlockDrop2D, DinoSprint2D, FlappyRace2D, FruitSlice2D } from './games/CreativePack2D';
 import { ConnectFour2P } from './games/ConnectFour2P';
-import { Darts2P } from './games/Darts2P';
 import { FingerJoust2P } from './games/FingerJoust2P';
-import { KnifeHit2P } from './games/KnifeHit2P';
-import { MiniGolf2P } from './games/MiniGolf2P';
-import { PenaltyKicks2P } from './games/PenaltyKicks2P';
-import { PingPong2P } from './games/PingPong2P';
-import { PoolDuel2P } from './games/PoolDuel2P';
 import { SlapHands2P } from './games/SlapHands2P';
-import { SnakesDuel2P } from './games/SnakesDuel2P';
-import { SpinnerWar2P } from './games/SpinnerWar2P';
-import { SumoRing2P } from './games/SumoRing2P';
-import { SwordDuel2P } from './games/SwordDuel2P';
-import { TankDuel2P } from './games/TankDuel2P';
 import { TicTacToe2P } from './games/TicTacToe2P';
 import { TugOfWar2P } from './games/TugOfWar2P';
-import {
-  Battleship2P,
-  Checkers2P,
-  MemoryMatch2P,
-  Reversi2P,
-} from './games/bonus/BoardDuelPack';
+import { TowerStack2P } from './games/bonus/ArcadeActionPack';
+import { Battleship2P, Checkers2P, MemoryMatch2P, Reversi2P } from './games/bonus/BoardDuelPack';
 import {
   ColorTap2P,
   MathSprint2P,
@@ -51,20 +41,66 @@ import {
   SimonEcho2P,
   WhackMole2P,
 } from './games/bonus/ReflexDuelPack';
+import { BombSweeper2P, ChainPop2P, PianoClash2P, WordBlitz2P } from './games/bonus/TwoPlayer2DNewPack';
+import { InkFortress2P, OrbitDuel2P, PolarityClash2P, SandTunnels2P, TetherCut2P } from './games/bonus/UniqueDuelsPackA';
+import { CrownBid2P, PaperCut2P, PipePanic2P, PrismChess2P, ShadowHeist2P } from './games/bonus/UniqueDuelsPackB';
+import { BeatSafe2P, FuseRace2P, SeesawDuel2P, SonarSubs2P, WindRegatta2P } from './games/bonus/UniqueDuelsPackC';
+import { AlchemyDuel2P, GrappleClimb2P, HexSpread2P, PortalRally2P, SliceMaster2P } from './games/bonus/UniqueDuelsPackD';
 import {
-  Archery2P,
-  BalloonPop2P,
-  Carrom2P,
-  HockeyFlick2P,
-  Volleyball2P,
-} from './games/bonus/SportsPhysicsPack';
+  BalloonPop3D,
+  BrickBreaker3D,
+  BumperDrag3D,
+  GravityDuel3D,
+  LaserMaze3D,
+  PaintDuel3D,
+  SpaceDuel3D,
+  SwordDuel3D,
+} from './three3d/TwoPlayer3DConvertPackA';
 import {
-  BrickBreaker2P,
-  BumperDrag2P,
-  RoadCross2P,
-  SpaceDuel2P,
-  TowerStack2P,
-} from './games/bonus/ArcadeActionPack';
+  BombVolley3D,
+  RoadCross3D,
+  SnakesDuel3D,
+  TankDuel3D,
+} from './three3d/TwoPlayer3DAction';
+import {
+  CannonAngle3D,
+  HookGrab3D,
+} from './three3d/TwoPlayer3DNewPackC';
+import {
+  Dodgeball3D,
+  IceCurling3D,
+  KartDrift3D,
+  LaserTag3D,
+  SkyTiles3D,
+  TronCycles3D,
+  TurretClash3D,
+} from './three3d/TwoPlayer3DNewPackA';
+import {
+  BoatRace3D,
+  CrownDash3D,
+  MagnetPuck3D,
+  MarbleKnockout3D,
+  MeteorArena3D,
+  PinballDuel3D,
+  PirateCannons3D,
+} from './three3d/TwoPlayer3DNewPackB';
+import {
+  HockeyFlick3D,
+  MiniGolf3D,
+  PenaltyKicks3D,
+  PingPong3D,
+  PoolDuel3D,
+  RocketSoccer3D,
+  Volleyball3D,
+} from './three3d/TwoPlayer3DSportsA';
+import {
+  Archery3D,
+  Carrom3D,
+  KnifeHit3D,
+  NeonDarts3D,
+  SpinnerWar3D,
+  SumoRing3D,
+} from './three3d/TwoPlayer3DSportsB';
 
 interface TwoPlayerStageProps {
   gameId: TwoPlayerGameId;
@@ -161,7 +197,7 @@ export const TwoPlayerStage: React.FC<TwoPlayerStageProps> = ({
 
     switch (game.id) {
       case 'ping_pong':
-        return <PingPong2P {...props} />;
+        return <PingPong3D {...props} />;
       case 'air_hockey':
         return <AirHockey2P {...props} />;
       case 'tug_of_war':
@@ -173,31 +209,31 @@ export const TwoPlayerStage: React.FC<TwoPlayerStageProps> = ({
       case 'connect_four':
         return <ConnectFour2P {...props} />;
       case 'spinner_war':
-        return <SpinnerWar2P {...props} />;
+        return <SpinnerWar3D {...props} />;
       case 'sumo_ring':
-        return <SumoRing2P {...props} />;
+        return <SumoRing3D {...props} />;
       case 'snakes_duel':
-        return <SnakesDuel2P {...props} />;
+        return <SnakesDuel3D {...props} />;
       case 'pool_duel':
-        return <PoolDuel2P {...props} />;
+        return <PoolDuel3D {...props} />;
       case 'penalty_kicks':
-        return <PenaltyKicks2P {...props} />;
+        return <PenaltyKicks3D {...props} />;
       case 'sword_duel':
-        return <SwordDuel2P {...props} />;
+        return <SwordDuel3D {...props} />;
       case 'mini_golf':
-        return <MiniGolf2P {...props} />;
+        return <MiniGolf3D {...props} />;
       case 'knife_hit':
-        return <KnifeHit2P {...props} />;
+        return <KnifeHit3D {...props} />;
       case 'slap_hands':
         return <SlapHands2P {...props} />;
       case 'basketball_2p':
         return <Basketball2P {...props} />;
       case 'tank_duel_2p':
-        return <TankDuel2P {...props} />;
+        return <TankDuel3D {...props} />;
       case 'bowling_2p':
         return <Bowling2P {...props} />;
       case 'neon_darts':
-        return <Darts2P {...props} />;
+        return <NeonDarts3D {...props} />;
       case 'finger_joust':
         return <FingerJoust2P {...props} />;
       case 'checkers_2p':
@@ -221,39 +257,144 @@ export const TwoPlayerStage: React.FC<TwoPlayerStageProps> = ({
       case 'simon_echo_2p':
         return <SimonEcho2P {...props} />;
       case 'hockey_flick_2p':
-        return <HockeyFlick2P {...props} />;
+        return <HockeyFlick3D {...props} />;
       case 'volleyball_2p':
-        return <Volleyball2P {...props} />;
+        return <Volleyball3D {...props} />;
       case 'carrom_2p':
-        return <Carrom2P {...props} />;
+        return <Carrom3D {...props} />;
       case 'archery_2p':
-        return <Archery2P {...props} />;
+        return <Archery3D {...props} />;
       case 'balloon_pop_2p':
-        return <BalloonPop2P {...props} />;
+        return <BalloonPop3D {...props} />;
       case 'brick_breaker_2p':
-        return <BrickBreaker2P {...props} />;
+        return <BrickBreaker3D {...props} />;
       case 'space_duel_2p':
-        return <SpaceDuel2P {...props} />;
+        return <SpaceDuel3D {...props} />;
       case 'road_cross_2p':
-        return <RoadCross2P {...props} />;
+        return <RoadCross3D {...props} />;
       case 'tower_stack_2p':
         return <TowerStack2P {...props} />;
       case 'bumper_drag_2p':
-        return <BumperDrag2P {...props} />;
+        return <BumperDrag3D {...props} />;
+      case 'laser_maze_2p':
+        return <LaserMaze3D {...props} />;
+      case 'gravity_duel_2p':
+        return <GravityDuel3D {...props} />;
+      case 'rocket_soccer_2p':
+        return <RocketSoccer3D {...props} />;
+      case 'bomb_volley_2p':
+        return <BombVolley3D {...props} />;
+      case 'paint_duel_2p':
+        return <PaintDuel3D {...props} />;
+      case 'kart_drift_2p':
+        return <KartDrift3D {...props} />;
+      case 'tron_cycles_2p':
+        return <TronCycles3D {...props} />;
+      case 'dodgeball_2p':
+        return <Dodgeball3D {...props} />;
+      case 'ice_curling_2p':
+        return <IceCurling3D {...props} />;
+      case 'sky_tiles_2p':
+        return <SkyTiles3D {...props} />;
+      case 'turret_clash_2p':
+        return <TurretClash3D {...props} />;
+      case 'laser_tag_2p':
+        return <LaserTag3D {...props} />;
+      case 'crown_dash_2p':
+        return <CrownDash3D {...props} />;
+      case 'pirate_cannons_2p':
+        return <PirateCannons3D {...props} />;
+      case 'meteor_arena_2p':
+        return <MeteorArena3D {...props} />;
+      case 'pinball_duel_2p':
+        return <PinballDuel3D {...props} />;
+      case 'magnet_puck_2p':
+        return <MagnetPuck3D {...props} />;
+      case 'marble_knockout_2p':
+        return <MarbleKnockout3D {...props} />;
+      case 'boat_race_2p':
+        return <BoatRace3D {...props} />;
+      case 'chain_pop_2p':
+        return <ChainPop2P {...props} />;
+      case 'word_blitz_2p':
+        return <WordBlitz2P {...props} />;
+      case 'hook_grab_2p':
+        return <HookGrab3D {...props} />;
+      case 'piano_clash_2p':
+        return <PianoClash2P {...props} />;
+      case 'bomb_sweeper_2p':
+        return <BombSweeper2P {...props} />;
+      case 'cannon_angle_2p':
+        return <CannonAngle3D {...props} />;
+      case 'poke_stack_2p':
+        return <PokeStack2D {...props} />;
+      case 'mlbb_stack_2p':
+        return <HeroStack2D {...props} />;
+      case 'fruit_slice_2p':
+        return <FruitSlice2D {...props} />;
+      case 'dino_sprint_2p':
+        return <DinoSprint2D {...props} />;
+      case 'block_drop_2p':
+        return <BlockDrop2D {...props} />;
+      case 'flappy_race_2p':
+        return <FlappyRace2D {...props} />;
+      case 'block_blast_2p':
+        return <BlockBlast2D {...props} />;
+      case 'shadow_draw_2p':
+        return <InkFortress2P {...props} />;
+      case 'gravity_sling_2p':
+        return <OrbitDuel2P {...props} />;
+      case 'sand_dig_2p':
+        return <SandTunnels2P {...props} />;
+      case 'rope_cut_2p':
+        return <TetherCut2P {...props} />;
+      case 'magnet_maze_2p':
+        return <PolarityClash2P {...props} />;
+      case 'blind_spy_2p':
+        return <ShadowHeist2P {...props} />;
+      case 'laser_prism_2p':
+        return <PrismChess2P {...props} />;
+      case 'pipe_panic_2p':
+        return <PipePanic2P {...props} />;
+      case 'territory_slice_2p':
+        return <PaperCut2P {...props} />;
+      case 'auction_bluff_2p':
+        return <CrownBid2P {...props} />;
+      case 'wind_sail_2p':
+        return <WindRegatta2P {...props} />;
+      case 'balance_scale_2p':
+        return <SeesawDuel2P {...props} />;
+      case 'sonar_sub_2p':
+        return <SonarSubs2P {...props} />;
+      case 'sound_lock_2p':
+        return <BeatSafe2P {...props} />;
+      case 'chain_domino_2p':
+        return <FuseRace2P {...props} />;
+      case 'hex_conquer_2p':
+        return <HexSpread2P {...props} />;
+      case 'portal_pong_2p':
+        return <PortalRally2P {...props} />;
+      case 'clock_slice_2p':
+        return <SliceMaster2P {...props} />;
+      case 'tether_climb_2p':
+        return <GrappleClimb2P {...props} />;
+      case 'color_mix_2p':
+        return <AlchemyDuel2P {...props} />;
     }
   };
 
   return (
     <div className="fixed inset-0 flex flex-col bg-[#222E3C] text-white overflow-hidden pt-safe pb-safe">
-      {/* Clean Minimalist Blue vs Red Split Header */}
-      <header className="shrink-0 bg-[#17202B] text-white border-b-[3px] border-zinc-950 px-2.5 sm:px-6 py-2 flex items-center justify-between gap-2 z-20">
-        <div className="flex items-center gap-2 min-w-0">
+      {/* Clean Minimalist Blue vs Red Split Header — compact for shared portrait phones */}
+      <header className="shrink-0 bg-[#17202B] text-white border-b-[3px] border-zinc-950 px-1.5 sm:px-5 py-1.5 sm:py-2 flex items-center justify-between gap-1 sm:gap-2 z-20">
+        <div className="flex items-center gap-1 sm:gap-2 min-w-0">
           <button
             onClick={() => {
               audio.playUiClick();
               onExit();
             }}
-            className="px-2.5 py-1.5 rounded-xl bg-white hover:bg-amber-200 text-zinc-950 border-[2.5px] border-zinc-950 text-xs font-display font-bold flex items-center gap-1 shadow-[0_3px_0_#111111] active:translate-y-0.5 cursor-pointer shrink-0"
+            className="px-2 sm:px-2.5 py-1 sm:py-1.5 rounded-xl bg-white hover:bg-amber-200 text-zinc-950 border-[2px] sm:border-[2.5px] border-zinc-950 text-xs font-display font-bold flex items-center gap-1 shadow-[0_2px_0_#111111] sm:shadow-[0_3px_0_#111111] active:translate-y-0.5 cursor-pointer shrink-0"
+            aria-label="Back to Menu"
           >
             <ChevronLeft className="w-4 h-4" />
             <span className="hidden sm:inline">Menu</span>
@@ -264,17 +405,17 @@ export const TwoPlayerStage: React.FC<TwoPlayerStageProps> = ({
               <TwoPlayerCoverArt game={game} />
             </div>
             <div className="min-w-0">
-              <div className="flex items-center gap-1.5">
+              <div className="flex items-center gap-1">
                 {cupProgress && (
-                  <span className="px-1.5 py-0.5 rounded-md bg-[#FFC107] text-zinc-950 font-mono text-[10px] font-bold border border-zinc-950 shrink-0">
-                    CUP {cupProgress.current}/{cupProgress.total}
+                  <span className="px-1 py-0.5 rounded-md bg-[#FFC107] text-zinc-950 font-mono text-[9px] sm:text-[10px] font-bold border border-zinc-950 shrink-0">
+                    {cupProgress.current}/{cupProgress.total}
                   </span>
                 )}
-                <h1 className="font-display text-base sm:text-xl font-bold leading-none truncate text-white">
+                <h1 className="font-display text-xs sm:text-xl font-bold leading-none truncate text-white max-w-[82px] xs:max-w-[110px] sm:max-w-none">
                   {game.title}
                 </h1>
               </div>
-              <div className="text-[11px] font-mono text-slate-300 truncate">
+              <div className="hidden sm:block text-[11px] font-mono text-slate-300 truncate">
                 {scores.hint}
               </div>
             </div>
@@ -282,22 +423,22 @@ export const TwoPlayerStage: React.FC<TwoPlayerStageProps> = ({
         </div>
 
         {/* Iconic JindoBlu Blue vs Red Score Pill */}
-        <div className="flex items-center rounded-xl overflow-hidden border-[2.5px] border-zinc-950 shadow-[0_3px_0_#111111] shrink-0">
-          <div className="px-3 py-1 bg-[#29B6F6] text-zinc-950 font-display font-bold text-xs sm:text-sm tabular-nums flex items-center gap-1.5">
-            <span>P1</span>
+        <div className="flex items-center rounded-xl overflow-hidden border-[2px] sm:border-[2.5px] border-zinc-950 shadow-[0_2px_0_#111111] sm:shadow-[0_3px_0_#111111] shrink-0">
+          <div className="px-2 sm:px-3 py-0.5 sm:py-1 bg-[#29B6F6] text-zinc-950 font-display font-bold text-[11px] sm:text-sm tabular-nums flex items-center gap-1 sm:gap-1.5">
+            <span className="hidden sm:inline">P1</span>
             <span className="text-sm sm:text-base">{scores.p1}</span>
           </div>
-          <div className="px-2 py-1 bg-[#111822] text-slate-300 font-display font-bold text-[11px]">
-            VS
+          <div className="px-1.5 sm:px-2 py-0.5 sm:py-1 bg-[#111822] text-slate-300 font-display font-bold text-[10px] sm:text-[11px]">
+            :
           </div>
-          <div className="px-3 py-1 bg-[#FF3B30] text-white font-display font-bold text-xs sm:text-sm tabular-nums flex items-center gap-1.5">
+          <div className="px-2 sm:px-3 py-0.5 sm:py-1 bg-[#FF3B30] text-white font-display font-bold text-[11px] sm:text-sm tabular-nums flex items-center gap-1 sm:gap-1.5">
             <span className="text-sm sm:text-base">{scores.p2}</span>
-            <span>{opponentMode === 'vs_cpu' ? 'CPU' : 'P2'}</span>
+            <span className="hidden sm:inline">{opponentMode === 'vs_cpu' ? 'CPU' : 'P2'}</span>
           </div>
         </div>
 
         {/* Mode, Flip & Utility Actions */}
-        <div className="flex items-center gap-1.5 shrink-0">
+        <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
           <button
             onClick={() => {
               audio.playUiClick();
@@ -306,7 +447,7 @@ export const TwoPlayerStage: React.FC<TwoPlayerStageProps> = ({
               setMatchResult(null);
             }}
             title={opponentMode === 'local_2p' ? 'Switch to vs CPU Bot' : 'Switch to 2P Face-to-Face'}
-            className="px-2.5 py-1.5 rounded-xl bg-white hover:bg-amber-100 text-zinc-950 border-[2.5px] border-zinc-950 text-xs font-display font-bold flex items-center gap-1 shadow-[0_3px_0_#111111] cursor-pointer"
+            className="px-1.5 sm:px-2.5 py-1 sm:py-1.5 rounded-xl bg-white hover:bg-amber-100 text-zinc-950 border-[2px] sm:border-[2.5px] border-zinc-950 text-xs font-display font-bold flex items-center gap-1 shadow-[0_2px_0_#111111] sm:shadow-[0_3px_0_#111111] cursor-pointer"
           >
             {opponentMode === 'local_2p' ? (
               <>
@@ -328,43 +469,57 @@ export const TwoPlayerStage: React.FC<TwoPlayerStageProps> = ({
                 setFlipTop((v) => !v);
               }}
               title="Flip Top Player Controls 180°"
-              className={`p-1.5 rounded-xl border-[2.5px] border-zinc-950 shadow-[0_3px_0_#111111] cursor-pointer ${
+              className={`p-1 sm:p-1.5 rounded-xl border-[2px] sm:border-[2.5px] border-zinc-950 shadow-[0_2px_0_#111111] sm:shadow-[0_3px_0_#111111] cursor-pointer ${
                 flipTop ? 'bg-[#FFC107] text-zinc-950' : 'bg-white text-zinc-950'
               }`}
               aria-label="Flip Top Player Controls"
             >
-              <FlipVertical2 className="w-4 h-4" />
+              <FlipVertical2 className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
             </button>
           )}
 
           <button
             onClick={onToggleMute}
-            className="p-1.5 rounded-xl bg-white hover:bg-zinc-100 text-zinc-950 border-[2.5px] border-zinc-950 shadow-[0_3px_0_#111111] cursor-pointer"
+            className="p-1 sm:p-1.5 rounded-xl bg-white hover:bg-zinc-100 text-zinc-950 border-[2px] sm:border-[2.5px] border-zinc-950 shadow-[0_2px_0_#111111] sm:shadow-[0_3px_0_#111111] cursor-pointer"
             aria-label="Toggle Mute"
           >
-            {muted ? <VolumeX className="w-4 h-4 text-[#FF3B30]" /> : <Volume2 className="w-4 h-4 text-zinc-950" />}
+            {muted ? <VolumeX className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#FF3B30]" /> : <Volume2 className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-zinc-950" />}
           </button>
+
+          <FullscreenButton compact />
 
           <button
             onClick={() => setShowRules(true)}
-            className="p-1.5 rounded-xl bg-white hover:bg-zinc-100 text-zinc-950 border-[2.5px] border-zinc-950 shadow-[0_3px_0_#111111] cursor-pointer"
+            className="p-1 sm:p-1.5 rounded-xl bg-white hover:bg-zinc-100 text-zinc-950 border-[2px] sm:border-[2.5px] border-zinc-950 shadow-[0_2px_0_#111111] sm:shadow-[0_3px_0_#111111] cursor-pointer"
             aria-label="Game Rules"
           >
-            <HelpCircle className="w-4 h-4 text-zinc-950" />
+            <HelpCircle className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-zinc-950" />
           </button>
 
           <button
             onClick={handleRestart}
-            className="p-1.5 rounded-xl bg-[#FFC107] hover:bg-amber-300 text-zinc-950 border-[2.5px] border-zinc-950 shadow-[0_3px_0_#111111] cursor-pointer"
+            className="p-1 sm:p-1.5 rounded-xl bg-[#FFC107] hover:bg-amber-300 text-zinc-950 border-[2px] sm:border-[2.5px] border-zinc-950 shadow-[0_2px_0_#111111] sm:shadow-[0_3px_0_#111111] cursor-pointer"
             aria-label="Restart Match"
           >
-            <RotateCcw className="w-4 h-4 text-zinc-950" />
+            <RotateCcw className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-zinc-950" />
           </button>
         </div>
       </header>
 
       {/* Main Tabletop Game Surface */}
-      <main className="flex-1 min-h-0 relative overflow-hidden flex items-center justify-center p-1 sm:p-3">
+      <main
+        className={`flex-1 min-h-0 relative overflow-hidden flex items-center justify-center ${
+          game.id === 'poke_stack_2p' ||
+          game.id === 'mlbb_stack_2p' ||
+          game.id === 'fruit_slice_2p' ||
+          game.id === 'dino_sprint_2p' ||
+          game.id === 'block_drop_2p' ||
+          game.id === 'flappy_race_2p' ||
+          game.id === 'block_blast_2p'
+            ? 'p-0'
+            : 'p-0.5 sm:p-1.5'
+        }`}
+      >
         {renderGame()}
       </main>
 

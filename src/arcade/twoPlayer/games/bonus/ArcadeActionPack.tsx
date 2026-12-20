@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { TwoPlayerGameProps } from '../../TwoPlayerProps';
+import { SplitPhoneFrame } from '../../components/SplitPhoneFrame';
 
 const INK = '#111111';
 const BLUE = '#29B6F6';
@@ -597,6 +598,7 @@ interface BlockSeg { x: number; w: number; color: string }
 
 export const TowerStack2P: React.FC<TwoPlayerGameProps> = ({
   mode,
+  flipTopPlayer,
   audio,
   roundKey,
   onScoreChange,
@@ -729,31 +731,51 @@ export const TowerStack2P: React.FC<TwoPlayerGameProps> = ({
   };
 
   return (
-    <div className="w-full h-full max-w-lg flex flex-col gap-2.5 p-2.5 relative">
-      {feedback && (
-        <div className="absolute inset-x-0 top-3 text-center z-10 pointer-events-none">
-          <span className="px-4 py-1 rounded-xl bg-amber-300 text-zinc-950 font-display font-bold text-sm border-2 border-zinc-950">{feedback}</span>
+    <SplitPhoneFrame
+      mode={mode}
+      flipTopPlayer={flipTopPlayer}
+      cpuLabel={turn === 2 ? 'CPU STACKING...' : 'CPU WAITING'}
+      topControls={
+        <button
+          type="button"
+          disabled={turn !== 2 || mode === 'vs_cpu'}
+          onPointerDown={() => drop(2)}
+          className={`w-full py-3 rounded-xl font-display font-bold text-base border-[3px] border-zinc-950 shadow-[0_4px_0_#111] touch-none cursor-pointer ${turn === 2 && mode !== 'vs_cpu' ? 'bg-rose-500 text-white active:translate-y-0.5' : 'bg-slate-700 text-slate-400 opacity-50'}`}
+        >
+          {turn === 2 ? 'RED DROP!' : 'WAIT FOR BLUE...'}
+        </button>
+      }
+      bottomControls={
+        <button
+          type="button"
+          disabled={turn !== 1}
+          onPointerDown={() => drop(1)}
+          className={`w-full py-3 rounded-xl font-display font-bold text-base border-[3px] border-zinc-950 shadow-[0_4px_0_#111] touch-none cursor-pointer ${turn === 1 ? 'bg-sky-400 text-zinc-950 active:translate-y-0.5' : 'bg-slate-700 text-slate-400 opacity-50'}`}
+        >
+          {turn === 1 ? 'BLUE DROP!' : 'WAIT FOR RED...'}
+        </button>
+      }
+      centerContent={
+        <div className="w-full h-full max-w-lg flex flex-col gap-2 relative">
+          {feedback && (
+            <div className="absolute inset-x-0 top-2 text-center z-10 pointer-events-none">
+              <span className="px-4 py-1 rounded-xl bg-amber-300 text-zinc-950 font-display font-bold text-xs border-2 border-zinc-950">{feedback}</span>
+            </div>
+          )}
+          <div className="flex-1 flex gap-2.5 min-h-[200px]">
+            {drawCol(1, p1)}
+            {drawCol(2, p2)}
+          </div>
         </div>
-      )}
-      <div className="flex-1 flex gap-3 min-h-[260px]">
-        {drawCol(1, p1)}
-        {drawCol(2, p2)}
-      </div>
-      <div className="grid grid-cols-2 gap-3">
-        <button disabled={turn !== 1} onPointerDown={() => drop(1)} className={`py-4 rounded-2xl font-display font-bold text-lg border-4 border-zinc-950 shadow-[0_5px_0_#111] cursor-pointer ${turn === 1 ? 'bg-sky-400 text-zinc-950 active:translate-y-0.5' : 'bg-slate-600 text-slate-300 opacity-50'}`}>
-          P1 DROP!
-        </button>
-        <button disabled={turn !== 2 || mode === 'vs_cpu'} onPointerDown={() => drop(2)} className={`py-4 rounded-2xl font-display font-bold text-lg border-4 border-zinc-950 shadow-[0_5px_0_#111] cursor-pointer ${turn === 2 && mode !== 'vs_cpu' ? 'bg-rose-500 text-white active:translate-y-0.5' : 'bg-slate-600 text-slate-300 opacity-50'}`}>
-          {mode === 'vs_cpu' ? 'CPU' : 'P2'} DROP!
-        </button>
-      </div>
-    </div>
+      }
+    />
   );
 };
 
 // ==================== 20. BUMPER DRAG 2P ====================
 export const BumperDrag2P: React.FC<TwoPlayerGameProps> = ({
   mode,
+  flipTopPlayer,
   audio,
   roundKey,
   onScoreChange,
@@ -939,11 +961,25 @@ export const BumperDrag2P: React.FC<TwoPlayerGameProps> = ({
   }, [roundKey, mode, audio, onScoreChange, onGameOver]);
 
   return (
-    <div className="w-full h-full flex flex-col items-center justify-center p-2 gap-1.5">
-      <span className="px-4 py-1 rounded-xl bg-amber-300 text-zinc-950 font-display font-bold text-xs border-[2.5px] border-zinc-950 shadow-[0_3px_0_#111]">
-        DRAG OR WASD / ARROWS · SHRINKING ISLAND!
-      </span>
-      <canvas ref={canvasRef} width={520} height={520} className="max-h-[78vh] max-w-full rounded-3xl touch-none border-4 border-zinc-950 shadow-[0_8px_0_#111]" />
-    </div>
+    <SplitPhoneFrame
+      mode={mode}
+      flipTopPlayer={flipTopPlayer}
+      cpuLabel="CPU · SHRINKING ISLAND"
+      topControls={
+        <div className="w-full text-center px-3 py-1 rounded-xl bg-rose-900/90 border-2 border-zinc-950 font-display font-bold text-xs text-rose-100">
+          RED · DRAG TOP HALF TO BUMP
+        </div>
+      }
+      bottomControls={
+        <div className="w-full text-center px-3 py-1 rounded-xl bg-sky-900/90 border-2 border-zinc-950 font-display font-bold text-xs text-sky-100">
+          BLUE · DRAG BOTTOM HALF TO BUMP
+        </div>
+      }
+      centerContent={
+        <div className="w-full h-full flex items-center justify-center">
+          <canvas ref={canvasRef} width={520} height={520} className="max-h-full max-w-full aspect-square rounded-2xl touch-none border-[3px] border-zinc-950 shadow-[0_6px_0_#111]" />
+        </div>
+      }
+    />
   );
 };

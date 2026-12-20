@@ -1,7 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
+import { DualPromptOverlay } from '../components/DualPromptOverlay';
 import { TwoPlayerGameProps } from '../TwoPlayerProps';
-import { addStudioLightRig, createArcadeThree } from '../../three/arcadeThree';
+import { addStudioLightRig, createArcadeThree, createBurstPool } from '../../three/arcadeThree';
 
 const TABLE_W = 5.4;
 const TABLE_L = 8.4;
@@ -19,11 +20,9 @@ function createAirHockeyIceTexture(): THREE.CanvasTexture {
   c.height = 768;
   const ctx = c.getContext('2d')!;
 
-  // Clean frosty arcade surface
   ctx.fillStyle = '#F8FAFC';
   ctx.fillRect(0, 0, c.width, c.height);
 
-  // Subtle air-hole dot matrix
   ctx.fillStyle = 'rgba(148, 163, 184, 0.28)';
   for (let y = 18; y < c.height; y += 22) {
     for (let x = 18; x < c.width; x += 22) {
@@ -33,7 +32,6 @@ function createAirHockeyIceTexture(): THREE.CanvasTexture {
     }
   }
 
-  // Soft glossy diagonal glare
   const grad = ctx.createLinearGradient(0, 0, c.width, c.height);
   grad.addColorStop(0, 'rgba(56, 189, 248, 0.08)');
   grad.addColorStop(0.5, 'rgba(255, 255, 255, 0.22)');
@@ -41,7 +39,6 @@ function createAirHockeyIceTexture(): THREE.CanvasTexture {
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, c.width, c.height);
 
-  // Center line
   ctx.strokeStyle = '#FF3B30';
   ctx.lineWidth = 8;
   ctx.beginPath();
@@ -49,7 +46,6 @@ function createAirHockeyIceTexture(): THREE.CanvasTexture {
   ctx.lineTo(c.width, c.height / 2);
   ctx.stroke();
 
-  // Center faceoff circle
   ctx.beginPath();
   ctx.arc(c.width / 2, c.height / 2, 74, 0, Math.PI * 2);
   ctx.stroke();
@@ -58,7 +54,6 @@ function createAirHockeyIceTexture(): THREE.CanvasTexture {
   ctx.arc(c.width / 2, c.height / 2, 10, 0, Math.PI * 2);
   ctx.fill();
 
-  // Top & Bottom goal crease arcs
   ctx.strokeStyle = '#EF4444';
   ctx.lineWidth = 6;
   ctx.beginPath();
@@ -79,16 +74,17 @@ function buildMalletMesh(colorHex: number, glowHex: number): { group: THREE.Grou
   const g = new THREE.Group();
 
   const bumper = new THREE.Mesh(
-    new THREE.CylinderGeometry(MALLET_R, MALLET_R * 1.04, 0.13, 28),
+    new THREE.CylinderGeometry(MALLET_R, MALLET_R * 1.04, 0.13, 24),
     new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.72, metalness: 0.1 }),
   );
   bumper.position.y = 0.065;
   bumper.castShadow = true;
   g.add(bumper);
 
+  const deckMat = new THREE.MeshStandardMaterial({ color: colorHex, roughness: 0.22, metalness: 0.2 });
   const deck = new THREE.Mesh(
-    new THREE.CylinderGeometry(MALLET_R * 0.9, MALLET_R * 0.96, 0.09, 28),
-    new THREE.MeshPhysicalMaterial({ color: colorHex, roughness: 0.18, metalness: 0.18, clearcoat: 0.95 }),
+    new THREE.CylinderGeometry(MALLET_R * 0.9, MALLET_R * 0.96, 0.09, 24),
+    deckMat,
   );
   deck.position.y = 0.16;
   deck.castShadow = true;
@@ -100,7 +96,7 @@ function buildMalletMesh(colorHex: number, glowHex: number): { group: THREE.Grou
     emissiveIntensity: 0.6,
     roughness: 0.25,
   });
-  const glowRing = new THREE.Mesh(new THREE.TorusGeometry(MALLET_R * 0.88, 0.025, 8, 28), glowMat);
+  const glowRing = new THREE.Mesh(new THREE.TorusGeometry(MALLET_R * 0.88, 0.025, 8, 24), glowMat);
   glowRing.rotation.x = Math.PI / 2;
   glowRing.position.y = 0.21;
   g.add(glowRing);
@@ -114,10 +110,7 @@ function buildMalletMesh(colorHex: number, glowHex: number): { group: THREE.Grou
     new THREE.Vector2(0.08, 0.62),
     new THREE.Vector2(0, 0.62),
   ];
-  const handle = new THREE.Mesh(
-    new THREE.LatheGeometry(handlePts, 20),
-    new THREE.MeshPhysicalMaterial({ color: colorHex, roughness: 0.16, clearcoat: 1.0 }),
-  );
+  const handle = new THREE.Mesh(new THREE.LatheGeometry(handlePts, 16), deckMat);
   handle.castShadow = true;
   g.add(handle);
 
@@ -126,6 +119,7 @@ function buildMalletMesh(colorHex: number, glowHex: number): { group: THREE.Grou
 
 export const AirHockey2P: React.FC<TwoPlayerGameProps> = ({
   mode,
+  flipTopPlayer,
   audio,
   roundKey,
   onScoreChange,
@@ -142,7 +136,6 @@ export const AirHockey2P: React.FC<TwoPlayerGameProps> = ({
     const { scene, renderer } = handle;
 
     const camera = new THREE.PerspectiveCamera(42, Math.max(1, mount.clientWidth) / Math.max(1, mount.clientHeight), 0.1, 60);
-    // Clean elevated broadcast angle so both players see the whole rink clearly
     camera.position.set(0, 10.6, 5.2);
     camera.lookAt(0, 0, 0.15);
 
@@ -156,7 +149,6 @@ export const AirHockey2P: React.FC<TwoPlayerGameProps> = ({
       rimColor: 0x38bdf8,
     });
 
-    // Dark floor backdrop
     const floor = new THREE.Mesh(
       new THREE.PlaneGeometry(36, 36),
       new THREE.MeshStandardMaterial({ color: 0x090f1d, roughness: 0.8 }),
@@ -165,7 +157,6 @@ export const AirHockey2P: React.FC<TwoPlayerGameProps> = ({
     floor.position.y = -0.85;
     scene.add(floor);
 
-    // Table pedestal body
     const cabinet = new THREE.Mesh(
       new THREE.BoxGeometry(TABLE_W + 0.8, 0.8, TABLE_L + 0.8),
       new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.45, metalness: 0.5 }),
@@ -174,17 +165,14 @@ export const AirHockey2P: React.FC<TwoPlayerGameProps> = ({
     cabinet.receiveShadow = true;
     scene.add(cabinet);
 
-    // Ice playfield with air-hole texture
     const iceTex = createAirHockeyIceTexture();
-    iceTex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+    iceTex.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
     const ice = new THREE.Mesh(
       new THREE.PlaneGeometry(TABLE_W, TABLE_L),
-      new THREE.MeshPhysicalMaterial({
+      new THREE.MeshStandardMaterial({
         map: iceTex,
-        roughness: 0.14,
-        metalness: 0.04,
-        clearcoat: 0.92,
-        clearcoatRoughness: 0.08,
+        roughness: 0.18,
+        metalness: 0.08,
       }),
     );
     ice.rotation.x = -Math.PI / 2;
@@ -192,10 +180,8 @@ export const AirHockey2P: React.FC<TwoPlayerGameProps> = ({
     ice.receiveShadow = true;
     scene.add(ice);
 
-    // Invisible raycast plane matching the ice surface
     const rayPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
 
-    // Brushed aluminum side rails
     const railMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.24, metalness: 0.88 });
     const trimBlue = new THREE.MeshStandardMaterial({ color: 0x29b6f6, emissive: 0x0284c7, emissiveIntensity: 0.9, roughness: 0.25 });
     const trimRed = new THREE.MeshStandardMaterial({ color: 0xff3b30, emissive: 0xdc2626, emissiveIntensity: 0.9, roughness: 0.25 });
@@ -215,7 +201,6 @@ export const AirHockey2P: React.FC<TwoPlayerGameProps> = ({
       scene.add(ledRed);
     }
 
-    // End walls with recessed goal cutouts
     const segW = HALF_W - GOAL_HALF;
     for (const zSign of [-1, 1]) {
       for (const xSign of [-1, 1]) {
@@ -224,7 +209,6 @@ export const AirHockey2P: React.FC<TwoPlayerGameProps> = ({
         endSeg.castShadow = true;
         scene.add(endSeg);
       }
-      // Goal back trough glowing strip
       const goalStrip = new THREE.Mesh(
         new THREE.BoxGeometry(GOAL_W, 0.14, 0.18),
         zSign === 1 ? trimBlue : trimRed,
@@ -233,24 +217,22 @@ export const AirHockey2P: React.FC<TwoPlayerGameProps> = ({
       scene.add(goalStrip);
     }
 
-    // Mallets
     const p1Actor = buildMalletMesh(0x0ea5e9, 0x38bdf8);
     const p2Actor = buildMalletMesh(0xef4444, 0xfb7185);
     scene.add(p1Actor.group);
     scene.add(p2Actor.group);
 
-    // Multi-part Puck
     const puckGroup = new THREE.Group();
     const puckBase = new THREE.Mesh(
-      new THREE.CylinderGeometry(PUCK_R, PUCK_R, 0.1, 24),
-      new THREE.MeshPhysicalMaterial({ color: 0x18181b, roughness: 0.22, metalness: 0.35, clearcoat: 0.9 }),
+      new THREE.CylinderGeometry(PUCK_R, PUCK_R, 0.1, 20),
+      new THREE.MeshStandardMaterial({ color: 0x18181b, roughness: 0.25, metalness: 0.35 }),
     );
     puckBase.position.y = 0.05;
     puckBase.castShadow = true;
     puckGroup.add(puckBase);
 
     const puckRing = new THREE.Mesh(
-      new THREE.TorusGeometry(PUCK_R * 0.72, 0.025, 8, 24),
+      new THREE.TorusGeometry(PUCK_R * 0.72, 0.025, 8, 20),
       new THREE.MeshStandardMaterial({ color: 0x22c55e, emissive: 0x16a34a, emissiveIntensity: 0.95, roughness: 0.2 }),
     );
     puckRing.rotation.x = Math.PI / 2;
@@ -258,35 +240,23 @@ export const AirHockey2P: React.FC<TwoPlayerGameProps> = ({
     puckGroup.add(puckRing);
     scene.add(puckGroup);
 
-    // Speed trail spheres
     const trailNodes: THREE.Mesh[] = [];
-    const trailGeo = new THREE.CylinderGeometry(PUCK_R * 0.75, PUCK_R * 0.75, 0.04, 14);
-    for (let i = 0; i < 8; i++) {
+    const trailGeo = new THREE.CylinderGeometry(PUCK_R * 0.75, PUCK_R * 0.75, 0.04, 12);
+    for (let i = 0; i < 6; i++) {
       const m = new THREE.Mesh(
         trailGeo,
-        new THREE.MeshBasicMaterial({ color: 0x22c55e, transparent: true, opacity: (i + 1) / 16 }),
+        new THREE.MeshBasicMaterial({ color: 0x22c55e, transparent: true, opacity: (i + 1) / 14 }),
       );
       m.position.y = 0.03;
       scene.add(m);
       trailNodes.push(m);
     }
 
-    // Impact sparks pool
-    const sparkGeo = new THREE.OctahedronGeometry(0.065, 0);
-    const sparkMat = new THREE.MeshBasicMaterial({ color: 0xfacc15 });
-    const sparks: { mesh: THREE.Mesh; vx: number; vy: number; vz: number; life: number }[] = [];
+    const sparkPool = createBurstPool(scene, 24, 0.065);
     const spawnSparks = (x: number, z: number, count: number) => {
-      for (let i = 0; i < count; i++) {
-        const mesh = new THREE.Mesh(sparkGeo, sparkMat);
-        mesh.position.set(x, 0.16, z);
-        scene.add(mesh);
-        const a = Math.random() * Math.PI * 2;
-        const spd = 2.0 + Math.random() * 4.5;
-        sparks.push({ mesh, vx: Math.cos(a) * spd, vy: 1.5 + Math.random() * 2.5, vz: Math.sin(a) * spd, life: 0.28 });
-      }
+      sparkPool.spawn(x, 0.16, z, 0xfacc15, count, 4.2);
     };
 
-    // Physics state
     const m1 = { x: 0, z: HALF_L - 1.1, vx: 0, vz: 0, pid: -1 };
     const m2 = { x: 0, z: -HALF_L + 1.1, vx: 0, vz: 0, pid: -1 };
     const puck = { x: 0, z: 0, vx: 0, vz: 0 };
@@ -330,7 +300,6 @@ export const AirHockey2P: React.FC<TwoPlayerGameProps> = ({
       m.z = nz;
     };
 
-    // Raycast helpers (reused objects)
     const raycaster = new THREE.Raycaster();
     const ndc = new THREE.Vector2();
     const hitPt = new THREE.Vector3();
@@ -412,7 +381,7 @@ export const AirHockey2P: React.FC<TwoPlayerGameProps> = ({
         }
         audio.playHockeyClack();
         shake = Math.min(0.24, spd > 8 ? 0.16 : 0.08);
-        spawnSparks(puck.x, puck.z, spd > 8 ? 8 : 4);
+        spawnSparks(puck.x, puck.z, spd > 8 ? 7 : 3);
       }
     };
 
@@ -520,7 +489,6 @@ export const AirHockey2P: React.FC<TwoPlayerGameProps> = ({
       m2.vx *= 0.72;
       m2.vz *= 0.72;
 
-      // Sync 3D transforms
       p1Actor.group.position.set(m1.x, 0, m1.z);
       p2Actor.group.position.set(m2.x, 0, m2.z);
       p1Actor.glowMat.emissiveIntensity = m1.pid !== -1 ? 1.8 : 0.65;
@@ -539,26 +507,14 @@ export const AirHockey2P: React.FC<TwoPlayerGameProps> = ({
         }
       }
 
-      for (let i = sparks.length - 1; i >= 0; i--) {
-        const s = sparks[i];
-        s.life -= dt;
-        if (s.life <= 0) {
-          scene.remove(s.mesh);
-          sparks.splice(i, 1);
-          continue;
-        }
-        s.mesh.position.x += s.vx * dt;
-        s.mesh.position.y += s.vy * dt;
-        s.mesh.position.z += s.vz * dt;
-        s.vy -= 9 * dt;
-        s.mesh.scale.setScalar(Math.max(0.1, s.life * 3.5));
-      }
+      sparkPool.update(dt);
 
       shake = Math.max(0, shake - dt * 1.1);
+      const pScale = camera.aspect < 0.85 ? Math.min(1.85, 0.96 / Math.max(0.42, camera.aspect)) : 1.0;
       camera.position.set(
         (Math.random() - 0.5) * shake,
-        10.6 + (Math.random() - 0.5) * shake * 0.5,
-        5.2,
+        10.6 * pScale + (Math.random() - 0.5) * shake * 0.5,
+        5.2 * pScale,
       );
       camera.lookAt(0, 0, 0.15);
     }, camera);
@@ -593,9 +549,11 @@ export const AirHockey2P: React.FC<TwoPlayerGameProps> = ({
         </div>
       )}
 
-      <div className="pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 px-3.5 py-1 rounded-full bg-slate-900/85 border-2 border-zinc-950 text-[11px] font-display font-bold text-slate-200">
-        Drag your striker · WASD / Arrows
-      </div>
+      <DualPromptOverlay
+        mode={mode}
+        flipTopPlayer={flipTopPlayer}
+        text="Drag your striker"
+      />
     </div>
   );
 };

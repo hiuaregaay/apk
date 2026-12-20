@@ -830,22 +830,28 @@ export class StarChaserGame implements ArcadeGameInstance {
     ctx.save();
     this.ctx.camera.applyTransform(ctx, WORLD_W, WORLD_H, vw, vh);
 
-    // Constellation laser links between owned shrines of same player
+    // Constellation laser links between owned shrines of same player (zero shadowBlur lag)
     for (let i = 0; i < this.shrines.length; i++) {
       for (let j = i + 1; j < this.shrines.length; j++) {
         const a = this.shrines[i];
         const b = this.shrines[j];
         if (a.owner >= 0 && a.owner === b.owner) {
-          ctx.save();
-          ctx.strokeStyle = this.ctx.profiles[a.owner].color.hex;
-          ctx.lineWidth = 7;
-          ctx.shadowColor = this.ctx.profiles[a.owner].color.hex;
-          ctx.shadowBlur = 16;
+          const hex = this.ctx.profiles[a.owner].color.hex;
+          ctx.lineCap = 'round';
+          ctx.globalAlpha = 0.28;
+          ctx.strokeStyle = hex;
+          ctx.lineWidth = 16;
           ctx.beginPath();
           ctx.moveTo(a.x, a.y);
           ctx.lineTo(b.x, b.y);
           ctx.stroke();
-          ctx.restore();
+
+          ctx.globalAlpha = 1;
+          ctx.lineWidth = 6;
+          ctx.beginPath();
+          ctx.moveTo(a.x, a.y);
+          ctx.lineTo(b.x, b.y);
+          ctx.stroke();
         }
       }
     }

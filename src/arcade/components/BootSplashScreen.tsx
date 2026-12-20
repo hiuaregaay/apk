@@ -7,7 +7,7 @@ interface BootSplashScreenProps {
 
 const BOOT_TIPS = [
   'Booting DUELBOX Engine...',
-  'Loading 40 2-Player Duels...',
+  'Loading 92 2-Player Duels...',
   'Prepping 40 Party Arenas...',
   'Calibrating Touch Controls...',
   'Ready to Play!',
@@ -156,7 +156,7 @@ export const BootSplashScreen: React.FC<BootSplashScreenProps> = ({ onComplete }
             />
           </div>
           <span className="absolute -bottom-2 -right-2 px-2 py-0.5 rounded-lg bg-[#FFC107] text-zinc-950 border-[2.5px] border-zinc-950 font-mono font-black text-[10px] shadow-[0_2px_0_#111111]">
-            80 GAMES
+            132 GAMES
           </span>
         </div>
 

@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { TwoPlayerGameProps } from '../../TwoPlayerProps';
+import { SplitPhoneFrame } from '../../components/SplitPhoneFrame';
 
 // ==================== 5. QUICK DRAW (REACTION DUEL) ====================
 export const ReactionDuel2P: React.FC<TwoPlayerGameProps> = ({
@@ -642,6 +643,7 @@ const PAD_COLS = [
 
 export const SimonEcho2P: React.FC<TwoPlayerGameProps> = ({
   mode,
+  flipTopPlayer,
   audio,
   roundKey,
   onScoreChange,
@@ -744,34 +746,40 @@ export const SimonEcho2P: React.FC<TwoPlayerGameProps> = ({
   }, [mode, showing, turn, inputIdx, seq, tapPad]);
 
   return (
-    <div className="w-full h-full flex flex-col items-center justify-center p-2 gap-3">
-      <div
-        className={`px-5 py-1.5 rounded-2xl font-display font-bold text-sm border-[3px] border-zinc-950 shadow-[0_3px_0_#111111] ${
-          showing
-            ? 'bg-amber-300 text-zinc-950'
-            : turn === 1
-            ? 'bg-[#29B6F6] text-zinc-950'
-            : 'bg-[#FF3B30] text-white'
-        }`}
-      >
-        {showing ? '👀 WATCH PATTERN!' : `${turn === 1 ? 'BLUE' : mode === 'vs_cpu' ? 'CPU' : 'RED'} REPEAT (${inputIdx}/${seq.length})`}
-      </div>
-      <div className="aspect-square h-[min(76%,400px)] max-w-full rounded-[36px] bg-zinc-900 border-[5px] border-zinc-950 shadow-[0_8px_0_#111111] p-4 grid grid-cols-2 gap-4">
-        {PAD_COLS.map((cls, i) => (
-          <button
-            key={i}
-            onPointerDown={() => {
-              if (mode === 'vs_cpu' && turn === 2) return;
-              tapPad(i);
-            }}
-            className={`rounded-3xl border-[4px] border-zinc-950 transition-all cursor-pointer ${cls} ${
-              lit === i
-                ? 'brightness-125 scale-105 shadow-[0_0_28px_rgba(255,255,255,0.9)]'
-                : 'opacity-80 shadow-[0_5px_0_#111111]'
-            }`}
-          />
-        ))}
-      </div>
-    </div>
+    <SplitPhoneFrame
+      mode={mode}
+      flipTopPlayer={flipTopPlayer}
+      cpuLabel={showing ? 'WATCH PATTERN!' : turn === 2 ? 'CPU REPEATING...' : 'CPU WAITING'}
+      topControls={
+        <div className={`w-full text-center px-3 py-1.5 rounded-xl border-2 border-zinc-950 font-display font-bold text-xs ${showing ? 'bg-amber-300 text-zinc-950' : turn === 2 ? 'bg-[#FF3B30] text-white' : 'bg-slate-800 text-slate-400'}`}>
+          {showing ? '👀 WATCH PATTERN!' : turn === 2 ? `RED REPEAT (${inputIdx}/${seq.length})` : 'RED · WAIT FOR BLUE'}
+        </div>
+      }
+      bottomControls={
+        <div className={`w-full text-center px-3 py-1.5 rounded-xl border-2 border-zinc-950 font-display font-bold text-xs ${showing ? 'bg-amber-300 text-zinc-950' : turn === 1 ? 'bg-[#29B6F6] text-zinc-950' : 'bg-slate-800 text-slate-400'}`}>
+          {showing ? '👀 WATCH PATTERN!' : turn === 1 ? `BLUE REPEAT (${inputIdx}/${seq.length})` : 'BLUE · WAIT FOR RED'}
+        </div>
+      }
+      centerContent={
+        <div className="w-full h-full flex items-center justify-center">
+          <div className="aspect-square max-h-full max-w-full w-[min(100%,390px)] rounded-[32px] bg-zinc-900 border-[4px] border-zinc-950 shadow-[0_6px_0_#111111] p-3.5 grid grid-cols-2 gap-3.5">
+            {PAD_COLS.map((cls, i) => (
+              <button
+                key={i}
+                onPointerDown={() => {
+                  if (mode === 'vs_cpu' && turn === 2) return;
+                  tapPad(i);
+                }}
+                className={`rounded-3xl border-[4px] border-zinc-950 transition-all cursor-pointer ${cls} ${
+                  lit === i
+                    ? 'brightness-125 scale-105 shadow-[0_0_28px_rgba(255,255,255,0.9)]'
+                    : 'opacity-80 shadow-[0_5px_0_#111111]'
+                }`}
+              />
+            ))}
+          </div>
+        </div>
+      }
+    />
   );
 };

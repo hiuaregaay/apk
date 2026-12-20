@@ -1,8 +1,40 @@
 import React from 'react';
 import airHockeyIcon from '../../assets/images/icon_air_hockey_1797612424621.jpg';
+import bombPanicIcon from '../../assets/images/icon_bomb_panic_1797612425637.jpg';
+import chaosArenaIcon from '../../assets/images/icon_chaos_arena_1797612426073.jpg';
 import chessIcon from '../../assets/images/icon_chess_1797612425941.jpg';
 import pingPongIcon from '../../assets/images/icon_ping_pong_1797612424584.jpg';
 import tugOfWarIcon from '../../assets/images/icon_tug_of_war_1797612424055.jpg';
+import pokeStackIcon from '../../assets/images/icon_poke_stack_1797775306337.jpg';
+import blockBlastIcon from '../../assets/images/icon_block_blast_1797775308618.jpg';
+import heroStackIcon from '../../assets/images/icon_hero_stack_1797775308527.jpg';
+import fruitSliceIcon from '../../assets/images/icon_fruit_slice_1797775309735.jpg';
+import dinoSprintIcon from '../../assets/images/icon_dino_sprint_1797775310247.jpg';
+import flappyRaceIcon from '../../assets/images/icon_flappy_race_1797775309444.jpg';
+import gameBombPanicImg from '../../assets/images/game_bomb_panic_1797494922280.jpg';
+import gameColorRushImg from '../../assets/images/game_color_rush_1797494923240.jpg';
+import gameGravityChaosImg from '../../assets/images/game_gravity_chaos_1797494921860.jpg';
+import gameTinyTankImg from '../../assets/images/game_tiny_tank_tactics_1797500668720.jpg';
+import inkFortressIcon from '../../assets/images/icon_ink_fortress_1797776046210.jpg';
+import orbitDuelIcon from '../../assets/images/icon_orbit_duel_1797776044586.jpg';
+import sandTunnelsIcon from '../../assets/images/icon_sand_tunnels_1797776046995.jpg';
+import tetherCutIcon from '../../assets/images/icon_tether_cut_1797776045803.jpg';
+import polarityClashIcon from '../../assets/images/icon_polarity_clash_1797776046013.jpg';
+import shadowHeistIcon from '../../assets/images/icon_shadow_heist_1797776045120.jpg';
+import prismChessIcon from '../../assets/images/icon_prism_chess_1797776047059.jpg';
+import pipePanicIcon from '../../assets/images/icon_pipe_panic_1797776047270.jpg';
+import paperCutIcon from '../../assets/images/icon_paper_cut_1797776045875.jpg';
+import crownBidIcon from '../../assets/images/icon_crown_bid_1797776048736.jpg';
+import windRegattaIcon from '../../assets/images/icon_wind_regatta_1797776066284.jpg';
+import seesawDuelIcon from '../../assets/images/icon_seesaw_duel_1797776067515.jpg';
+import sonarSubsIcon from '../../assets/images/icon_sonar_subs_1797776068042.jpg';
+import beatSafeIcon from '../../assets/images/icon_beat_safe_1797776068277.jpg';
+import fuseRaceIcon from '../../assets/images/icon_fuse_race_1797776066212.jpg';
+import hexSpreadIcon from '../../assets/images/icon_hex_spread_1797776068005.jpg';
+import portalRallyIcon from '../../assets/images/icon_portal_rally_1797776069785.jpg';
+import sliceMasterIcon from '../../assets/images/icon_slice_master_1797776071471.jpg';
+import grappleClimbIcon from '../../assets/images/icon_grapple_climb_1797776069004.jpg';
+import alchemyDuelIcon from '../../assets/images/icon_alchemy_duel_1797776068419.jpg';
 import { TwoPlayerCatalogEntry } from '../types';
 import { TwoPlayerBonusArt } from './TwoPlayerBonusArt';
 
@@ -46,48 +78,46 @@ const Star: React.FC<{ cx: number; cy: number; r?: number; rot?: number }> = ({
   );
 };
 
-export const TwoPlayerCoverArt: React.FC<TwoPlayerCoverArtProps> = ({ game, className = '' }) => {
-  if (game.id === 'ping_pong') {
-    return (
-      <img
-        src={pingPongIcon}
-        alt="Ping Pong"
-        referrerPolicy="no-referrer"
-        className={`w-full h-full object-cover ${className}`}
-      />
-    );
-  }
-  if (game.id === 'air_hockey') {
-    return (
-      <img
-        src={airHockeyIcon}
-        alt="Air Hockey"
-        referrerPolicy="no-referrer"
-        className={`w-full h-full object-cover scale-[1.14] ${className}`}
-      />
-    );
-  }
-  if (game.id === 'tug_of_war') {
-    return (
-      <img
-        src={tugOfWarIcon}
-        alt="Tug of War"
-        referrerPolicy="no-referrer"
-        className={`w-full h-full object-cover ${className}`}
-      />
-    );
-  }
-  if (game.id === 'chess') {
-    return (
-      <img
-        src={chessIcon}
-        alt="Chess"
-        referrerPolicy="no-referrer"
-        className={`w-full h-full object-cover ${className}`}
-      />
-    );
-  }
+const RASTER_TWO_PLAYER_MAP: Partial<Record<TwoPlayerCatalogEntry['id'], { src: string; scale?: string }>> = {
+  ping_pong: { src: pingPongIcon },
+  air_hockey: { src: airHockeyIcon, scale: 'scale-[1.14]' },
+  tug_of_war: { src: tugOfWarIcon },
+  chess: { src: chessIcon },
+  poke_stack_2p: { src: pokeStackIcon, scale: 'scale-[1.08]' },
+  block_blast_2p: { src: blockBlastIcon, scale: 'scale-[1.08]' },
+  mlbb_stack_2p: { src: heroStackIcon, scale: 'scale-[1.08]' },
+  fruit_slice_2p: { src: fruitSliceIcon, scale: 'scale-[1.08]' },
+  dino_sprint_2p: { src: dinoSprintIcon, scale: 'scale-[1.1]' },
+  flappy_race_2p: { src: flappyRaceIcon, scale: 'scale-[1.1]' },
+  tank_duel_2p: { src: gameTinyTankImg, scale: 'scale-[1.06]' },
+  color_tap_2p: { src: gameColorRushImg, scale: 'scale-[1.06]' },
+  bomb_volley_2p: { src: gameBombPanicImg, scale: 'scale-[1.06]' },
+  bomb_sweeper_2p: { src: bombPanicIcon, scale: 'scale-[1.32]' },
+  gravity_duel_2p: { src: gameGravityChaosImg, scale: 'scale-[1.06]' },
+  crown_dash_2p: { src: chaosArenaIcon, scale: 'scale-[1.12]' },
+  shadow_draw_2p: { src: inkFortressIcon, scale: 'scale-[1.2]' },
+  gravity_sling_2p: { src: orbitDuelIcon, scale: 'scale-[1.16]' },
+  sand_dig_2p: { src: sandTunnelsIcon, scale: 'scale-[1.14]' },
+  rope_cut_2p: { src: tetherCutIcon, scale: 'scale-[1.16]' },
+  magnet_maze_2p: { src: polarityClashIcon, scale: 'scale-[1.16]' },
+  blind_spy_2p: { src: shadowHeistIcon, scale: 'scale-[1.2]' },
+  laser_prism_2p: { src: prismChessIcon, scale: 'scale-[1.16]' },
+  pipe_panic_2p: { src: pipePanicIcon, scale: 'scale-[1.16]' },
+  territory_slice_2p: { src: paperCutIcon, scale: 'scale-[1.22]' },
+  auction_bluff_2p: { src: crownBidIcon, scale: 'scale-[1.16]' },
+  wind_sail_2p: { src: windRegattaIcon, scale: 'scale-[1.06]' },
+  balance_scale_2p: { src: seesawDuelIcon, scale: 'scale-[1.06]' },
+  sonar_sub_2p: { src: sonarSubsIcon, scale: 'scale-[1.16]' },
+  sound_lock_2p: { src: beatSafeIcon, scale: 'scale-[1.16]' },
+  chain_domino_2p: { src: fuseRaceIcon, scale: 'scale-[1.08]' },
+  hex_conquer_2p: { src: hexSpreadIcon, scale: 'scale-[1.16]' },
+  portal_pong_2p: { src: portalRallyIcon, scale: 'scale-[1.22]' },
+  clock_slice_2p: { src: sliceMasterIcon, scale: 'scale-[1.06]' },
+  tether_climb_2p: { src: grappleClimbIcon, scale: 'scale-[1.16]' },
+  color_mix_2p: { src: alchemyDuelIcon, scale: 'scale-[1.16]' },
+};
 
+const VectorTwoPlayerArt: React.FC<{ game: TwoPlayerCatalogEntry; className?: string }> = ({ game, className = '' }) => {
   switch (game.id) {
     case 'tic_tac_toe':
       return (
@@ -489,7 +519,145 @@ export const TwoPlayerCoverArt: React.FC<TwoPlayerCoverArtProps> = ({ game, clas
         </svg>
       );
 
+    case 'poke_stack_2p':
+      return (
+        <svg viewBox="0 0 120 120" className={`w-full h-full ${className}`}>
+          <rect width="120" height="120" fill="#6484FF" />
+          <rect x="14" y="92" width="92" height="12" rx="4" fill="#74D61E" stroke={INK} strokeWidth="4" />
+          <ellipse cx="40" cy="80" rx="16" ry="12" fill={GREEN} stroke={INK} strokeWidth="4" />
+          <circle cx="35" cy="78" r="2.2" fill={INK} />
+          <circle cx="43" cy="78" r="2.2" fill={INK} />
+          <ellipse cx="78" cy="79" rx="17" ry="13" fill="#F97316" stroke={INK} strokeWidth="4" />
+          <circle cx="74" cy="77" r="2.2" fill={INK} />
+          <circle cx="82" cy="77" r="2.2" fill={INK} />
+          <circle cx="60" cy="54" r="18" fill={YELLOW} stroke={INK} strokeWidth="4.5" />
+          <polygon points="45,42 40,24 53,36" fill={YELLOW} stroke={INK} strokeWidth="3.5" strokeLinejoin="round" />
+          <polygon points="75,42 80,24 67,36" fill={YELLOW} stroke={INK} strokeWidth="3.5" strokeLinejoin="round" />
+          <circle cx="54" cy="52" r="2.8" fill={INK} />
+          <circle cx="66" cy="52" r="2.8" fill={INK} />
+          <circle cx="50" cy="58" r="3.5" fill={RED} />
+          <circle cx="70" cy="58" r="3.5" fill={RED} />
+          <Star cx={94} cy={26} r={11} />
+        </svg>
+      );
+
+    case 'mlbb_stack_2p':
+      return (
+        <svg viewBox="0 0 120 120" className={`w-full h-full ${className}`}>
+          <rect width="120" height="120" fill="#1D4ED8" />
+          <rect x="14" y="92" width="92" height="12" rx="4" fill="#F59E0B" stroke={INK} strokeWidth="4" />
+          <rect x="24" y="64" width="32" height="28" rx="7" fill="#3B82F6" stroke={INK} strokeWidth="4" />
+          <rect x="64" y="62" width="32" height="30" rx="7" fill="#9333EA" stroke={INK} strokeWidth="4" />
+          <polygon points="60,20 82,42 74,64 46,64 38,42" fill="#F97316" stroke={INK} strokeWidth="4.5" strokeLinejoin="round" />
+          <circle cx="52" cy="46" r="3" fill={WHITE} />
+          <circle cx="68" cy="46" r="3" fill={WHITE} />
+          <Star cx={94} cy={24} r={11} />
+        </svg>
+      );
+
+    case 'fruit_slice_2p':
+      return (
+        <svg viewBox="0 0 120 120" className={`w-full h-full ${className}`}>
+          <rect width="120" height="120" fill="#5C3A21" />
+          <path d="M22 68 A32 32 0 0 1 82 44 Z" fill={GREEN} stroke={INK} strokeWidth="4.5" />
+          <path d="M30 64 A24 24 0 0 1 76 46 Z" fill="#F43F5E" />
+          <path d="M38 82 A32 32 0 0 0 98 58 Z" fill={GREEN} stroke={INK} strokeWidth="4.5" />
+          <path d="M46 78 A24 24 0 0 0 92 60 Z" fill="#F43F5E" />
+          <line x1="16" y1="92" x2="104" y2="28" stroke="#38BDF8" strokeWidth="7" strokeLinecap="round" />
+          <Star cx={92} cy={88} r={10} />
+        </svg>
+      );
+
+    case 'dino_sprint_2p':
+      return (
+        <svg viewBox="0 0 120 120" className={`w-full h-full ${className}`}>
+          <rect width="120" height="120" fill="#FEF3C7" />
+          <rect x="0" y="92" width="120" height="28" fill="#92400E" stroke={INK} strokeWidth="4" />
+          <rect x="20" y="54" width="28" height="38" rx="6" fill={BLUE} stroke={INK} strokeWidth="4" />
+          <rect x="34" y="42" width="24" height="18" rx="5" fill={BLUE} stroke={INK} strokeWidth="4" />
+          <circle cx="49" cy="49" r="3" fill={WHITE} />
+          <rect x="78" y="60" width="16" height="32" rx="5" fill={GREEN} stroke={INK} strokeWidth="4" />
+          <rect x="68" y="68" width="12" height="10" rx="4" fill={GREEN} stroke={INK} strokeWidth="3.5" />
+          <rect x="92" y="65" width="12" height="10" rx="4" fill={GREEN} stroke={INK} strokeWidth="3.5" />
+          <Star cx={88} cy={28} r={10} />
+        </svg>
+      );
+
+    case 'block_drop_2p':
+      return (
+        <svg viewBox="0 0 120 120" className={`w-full h-full ${className}`}>
+          <rect width="120" height="120" fill="#1E1B4B" />
+          <rect x="22" y="76" width="24" height="24" rx="4" fill={BLUE} stroke={INK} strokeWidth="4" />
+          <rect x="48" y="76" width="24" height="24" rx="4" fill={YELLOW} stroke={INK} strokeWidth="4" />
+          <rect x="74" y="76" width="24" height="24" rx="4" fill={GREEN} stroke={INK} strokeWidth="4" />
+          <rect x="48" y="50" width="24" height="24" rx="4" fill="#A855F7" stroke={INK} strokeWidth="4" />
+          <rect x="22" y="24" width="24" height="24" rx="4" fill={RED} stroke={INK} strokeWidth="4" />
+          <rect x="48" y="24" width="24" height="24" rx="4" fill={RED} stroke={INK} strokeWidth="4" />
+          <rect x="74" y="24" width="24" height="24" rx="4" fill={ORANGE} stroke={INK} strokeWidth="4" />
+        </svg>
+      );
+
+    case 'flappy_race_2p':
+      return (
+        <svg viewBox="0 0 120 120" className={`w-full h-full ${className}`}>
+          <rect width="120" height="120" fill="#38BDF8" />
+          <rect x="72" y="0" width="28" height="40" fill={GREEN} stroke={INK} strokeWidth="4" />
+          <rect x="68" y="34" width="36" height="12" rx="3" fill={GREEN} stroke={INK} strokeWidth="4" />
+          <rect x="72" y="82" width="28" height="40" fill={GREEN} stroke={INK} strokeWidth="4" />
+          <rect x="68" y="76" width="36" height="12" rx="3" fill={GREEN} stroke={INK} strokeWidth="4" />
+          <circle cx="40" cy="60" r="18" fill={YELLOW} stroke={INK} strokeWidth="4.5" />
+          <circle cx="47" cy="54" r="5.5" fill={WHITE} stroke={INK} strokeWidth="3" />
+          <circle cx="49" cy="54" r="2.2" fill={INK} />
+          <polygon points="56,60 68,64 56,69" fill={ORANGE} stroke={INK} strokeWidth="3" strokeLinejoin="round" />
+        </svg>
+      );
+
+    case 'block_blast_2p':
+      return (
+        <svg viewBox="0 0 120 120" className={`w-full h-full ${className}`}>
+          <rect width="120" height="120" fill="#2C3E8C" />
+          <rect x="12" y="12" width="96" height="96" rx="16" fill="#162044" stroke={INK} strokeWidth="5" />
+          {/* 4x4 miniature jewel blocks */}
+          <rect x="22" y="22" width="21" height="21" rx="5" fill="#38BDF8" stroke={INK} strokeWidth="3.5" />
+          <rect x="46" y="22" width="21" height="21" rx="5" fill="#38BDF8" stroke={INK} strokeWidth="3.5" />
+          <rect x="70" y="22" width="21" height="21" rx="5" fill="#233262" />
+          <rect x="22" y="46" width="21" height="21" rx="5" fill="#FACC15" stroke={INK} strokeWidth="3.5" />
+          <rect x="46" y="46" width="21" height="21" rx="5" fill="#FACC15" stroke={INK} strokeWidth="3.5" />
+          <rect x="70" y="46" width="21" height="21" rx="5" fill="#FACC15" stroke={INK} strokeWidth="3.5" />
+          <rect x="22" y="70" width="21" height="21" rx="5" fill="#233262" />
+          <rect x="46" y="70" width="21" height="21" rx="5" fill="#FB7185" stroke={INK} strokeWidth="3.5" />
+          <rect x="70" y="70" width="21" height="21" rx="5" fill="#4ADE80" stroke={INK} strokeWidth="3.5" />
+          <rect x="93" y="46" width="12" height="21" rx="4" fill="#FEF08A" opacity="0.85" />
+          <Star cx={92} cy={28} r={12} />
+        </svg>
+      );
+
     default:
       return <TwoPlayerBonusArt id={game.id} className={className} />;
   }
+};
+
+export const TwoPlayerCoverArt: React.FC<TwoPlayerCoverArtProps> = ({ game, className = '' }) => {
+  const raster = RASTER_TWO_PLAYER_MAP[game.id];
+  if (raster) {
+    return (
+      <div className={`relative w-full h-full overflow-hidden ${className}`}>
+        <img
+          src={raster.src}
+          alt={game.title}
+          loading="lazy"
+          decoding="async"
+          referrerPolicy="no-referrer"
+          className={`w-full h-full object-cover ${raster.scale ?? ''}`}
+        />
+      </div>
+    );
+  }
+
+  return (
+    <div className={`relative w-full h-full overflow-hidden ${className}`}>
+      <VectorTwoPlayerArt game={game} />
+      <div className="pointer-events-none absolute inset-0 gloss-icon-sheen" />
+    </div>
+  );
 };

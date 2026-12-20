@@ -138,7 +138,7 @@ export const MiniGolf2P: React.FC<TwoPlayerGameProps> = ({
     const BALL_R = 13;
     const CUP_R = 20;
     const WIN_HOLES = 3;
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.15);
     canvas.width = W * dpr;
     canvas.height = H * dpr;
 

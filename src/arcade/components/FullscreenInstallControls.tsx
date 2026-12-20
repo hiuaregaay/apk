@@ -53,7 +53,7 @@ export const PWAInstallButton: React.FC = () => {
           <span className="hidden sm:inline">Add App</span>
         </button>
         {showGuide && (
-          <div className="fixed inset-0 z-[95] bg-[#0F172A]/80 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="fixed inset-0 z-[95] bg-[#0F172A]/80 flex items-center justify-center p-4">
             <div className="w-full max-w-sm bg-white text-zinc-950 border-[4px] border-zinc-950 rounded-3xl overflow-hidden shadow-[0_8px_0_#111111] animate-pop-in">
               <div className="px-5 py-3.5 bg-[#29B6F6] border-b-[3px] border-zinc-950 flex items-center justify-between">
                 <h3 className="font-display font-bold text-lg">Install DUELBOX</h3>

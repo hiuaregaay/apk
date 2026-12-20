@@ -467,6 +467,18 @@ export class ArcadeAudio {
     this.tone(340, 95, 0.28, 'triangle', 0.22);
   }
 
+  public playScore(): void {
+    this.playCoin();
+  }
+
+  public playBounce(): void {
+    this.playPaddleHit();
+  }
+
+  public playShoot(): void {
+    this.playLaser();
+  }
+
   public playPowerup(): void {
     if (!this.ctx || !this.sfxGain) return;
     const now = this.ctx.currentTime;

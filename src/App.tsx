@@ -120,7 +120,7 @@ export default function App() {
       audio.playPowerup();
       const label = count === 2 ? (opponent === 'vs_cpu' ? '1P VS BOT' : '2P DUELS') : `${count}P PARTY ARENAS`;
       const accent = count === 2 ? '#29B6F6' : count === 3 ? '#22C55E' : '#FFC107';
-      runTransition(label, count === 2 ? '40 Tabletop & Touch Games' : '40 Shared-Screen Arenas', accent, () => {
+      runTransition(label, count === 2 ? '92 Tabletop & Touch Games' : '40 Shared-Screen Arenas', accent, () => {
         setPlayerCount(count);
         if (opponent) setTwoPlayerOpponent(opponent);
         setScreen('hub');
@@ -534,11 +534,8 @@ export default function App() {
                   <div className="font-bold text-zinc-950">
                     2-Player Duels ({TWO_PLAYER_GAMES.length} Games)
                   </div>
-                  <p className="text-xs text-zinc-600 mt-0.5">
-                    Ping Pong · Air Hockey · Tug of War · Chess · Tic Tac Toe · Connect Four ·
-                    Spinner War · Sumo Ring · Snakes Duel · Pool / Billiards · Penalty Kicks ·
-                    Sword Duel · Mini Golf · Knife Hit · Slap Hands · Basketball 2P · Tank Duel ·
-                    Bowling Alley · Neon Darts · Finger Joust
+                  <p className="text-xs text-zinc-600 mt-0.5 line-clamp-4">
+                    {TWO_PLAYER_GAMES.map((g) => g.title).join(' · ')}
                   </p>
                 </div>
               </div>
@@ -547,10 +544,9 @@ export default function App() {
                   <strong className="text-zinc-900">
                     3–4 Player Party Arenas ({GAMES_CATALOG.length} Games):
                   </strong>{' '}
-                  Chaos Arena, Bomb Panic, Color Rush, Gravity Chaos, Treasure Trouble, Slimeball
-                  Scramble, Pizza Panic, Crystal Heist, Bug Bash, Magnet Mayhem, Lava Laps, Ghost
-                  Grab, Tiny Tank Tactics, Wacky Workshop, Hot Potato, Crown Capture, Meteor
-                  Dodge, Coin Rush, and Laser Tag.
+                  <span className="line-clamp-3">
+                    {GAMES_CATALOG.map((g) => g.title).join(', ')}.
+                  </span>
                 </p>
                 <p>
                   <strong className="text-zinc-900">Party Cup Mode:</strong> Plays 7 unique random

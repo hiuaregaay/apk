@@ -407,33 +407,33 @@ export class LaserFloorGame implements ArcadeGameInstance {
       }
     }
 
-    // Sweeping laser gates with crisp safe gap openings
+    // Sweeping laser gates with crisp safe gap openings (zero shadowBlur lag)
     for (const g of this.gates) {
-      ctx.save();
-      ctx.strokeStyle = '#EF4444';
-      ctx.lineWidth = 9;
-      ctx.shadowColor = '#EF4444';
-      ctx.shadowBlur = 14;
-      if (g.axis === 'h') {
-        const leftEnd = Math.max(CX - 365, g.gapCenter - g.gapSize / 2);
-        const rightStart = Math.min(CX + 365, g.gapCenter + g.gapSize / 2);
+      const drawLaser = (color: string, width: number) => {
+        ctx.strokeStyle = color;
+        ctx.lineWidth = width;
         ctx.beginPath();
-        ctx.moveTo(CX - 365, g.pos);
-        ctx.lineTo(leftEnd, g.pos);
-        ctx.moveTo(rightStart, g.pos);
-        ctx.lineTo(CX + 365, g.pos);
+        if (g.axis === 'h') {
+          const leftEnd = Math.max(CX - 365, g.gapCenter - g.gapSize / 2);
+          const rightStart = Math.min(CX + 365, g.gapCenter + g.gapSize / 2);
+          ctx.moveTo(CX - 365, g.pos);
+          ctx.lineTo(leftEnd, g.pos);
+          ctx.moveTo(rightStart, g.pos);
+          ctx.lineTo(CX + 365, g.pos);
+        } else {
+          const topEnd = Math.max(CY - 205, g.gapCenter - g.gapSize / 2);
+          const botStart = Math.min(CY + 205, g.gapCenter + g.gapSize / 2);
+          ctx.moveTo(g.pos, CY - 205);
+          ctx.lineTo(g.pos, topEnd);
+          ctx.moveTo(g.pos, botStart);
+          ctx.lineTo(g.pos, CY + 205);
+        }
         ctx.stroke();
-      } else {
-        const topEnd = Math.max(CY - 205, g.gapCenter - g.gapSize / 2);
-        const botStart = Math.min(CY + 205, g.gapCenter + g.gapSize / 2);
-        ctx.beginPath();
-        ctx.moveTo(g.pos, CY - 205);
-        ctx.lineTo(g.pos, topEnd);
-        ctx.moveTo(g.pos, botStart);
-        ctx.lineTo(g.pos, CY + 205);
-        ctx.stroke();
-      }
-      ctx.restore();
+      };
+      ctx.lineCap = 'round';
+      drawLaser('rgba(239, 68, 68, 0.32)', 18);
+      drawLaser('#EF4444', 8);
+      drawLaser('#FCA5A5', 3);
     }
 
     for (const p of [...this.players].sort((a, b) => a.y - b.y)) {

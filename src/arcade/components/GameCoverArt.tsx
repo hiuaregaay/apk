@@ -1,6 +1,15 @@
 import React from 'react';
 import bombPanicIcon from '../../assets/images/icon_bomb_panic_1797612425637.jpg';
 import chaosArenaIcon from '../../assets/images/icon_chaos_arena_1797612426073.jpg';
+import bugBashImg from '../../assets/images/game_bug_bash_1797500668679.jpg';
+import colorRushImg from '../../assets/images/game_color_rush_1797494923240.jpg';
+import crystalHeistImg from '../../assets/images/game_crystal_heist_1797500667508.jpg';
+import gravityChaosImg from '../../assets/images/game_gravity_chaos_1797494921860.jpg';
+import lavaLapsImg from '../../assets/images/game_lava_laps_1797500667868.jpg';
+import pizzaPanicImg from '../../assets/images/game_pizza_panic_1797500667113.jpg';
+import slimeballImg from '../../assets/images/game_slimeball_scramble_1797500666658.jpg';
+import tinyTankImg from '../../assets/images/game_tiny_tank_tactics_1797500668720.jpg';
+import treasureTroubleImg from '../../assets/images/game_treasure_trouble_1797494925438.jpg';
 import { GameCatalogEntry } from '../types';
 import { PartyBonusArt } from './PartyBonusArt';
 
@@ -489,34 +498,40 @@ const VectorCoverArt: React.FC<{ game: GameCatalogEntry }> = ({ game }) => {
   }
 };
 
+const RASTER_PARTY_MAP: Partial<Record<GameCatalogEntry['id'], { src: string; scale?: string }>> = {
+  chaos_arena: { src: chaosArenaIcon, scale: 'scale-[1.12]' },
+  bomb_panic: { src: bombPanicIcon, scale: 'scale-[1.36]' },
+  bug_bash: { src: bugBashImg, scale: 'scale-[1.06]' },
+  color_rush: { src: colorRushImg, scale: 'scale-[1.06]' },
+  crystal_heist: { src: crystalHeistImg, scale: 'scale-[1.06]' },
+  gravity_chaos: { src: gravityChaosImg, scale: 'scale-[1.06]' },
+  lava_laps: { src: lavaLapsImg, scale: 'scale-[1.06]' },
+  pizza_panic: { src: pizzaPanicImg, scale: 'scale-[1.06]' },
+  slimeball_scramble: { src: slimeballImg, scale: 'scale-[1.06]' },
+  tiny_tank_tactics: { src: tinyTankImg, scale: 'scale-[1.06]' },
+  treasure_trouble: { src: treasureTroubleImg, scale: 'scale-[1.06]' },
+};
+
 export const GameCoverArt: React.FC<GameCoverArtProps> = ({ game, className = '' }) => {
-  if (game.id === 'chaos_arena') {
+  const raster = RASTER_PARTY_MAP[game.id];
+  if (raster) {
     return (
-      <div className={`w-full h-full overflow-hidden ${className}`}>
+      <div className={`relative w-full h-full overflow-hidden ${className}`}>
         <img
-          src={chaosArenaIcon}
-          alt="Chaos Arena"
+          src={raster.src}
+          alt={game.title}
+          loading="lazy"
+          decoding="async"
           referrerPolicy="no-referrer"
-          className="w-full h-full object-cover scale-[1.12]"
-        />
-      </div>
-    );
-  }
-  if (game.id === 'bomb_panic') {
-    return (
-      <div className={`w-full h-full overflow-hidden ${className}`}>
-        <img
-          src={bombPanicIcon}
-          alt="Bomb Panic"
-          referrerPolicy="no-referrer"
-          className="w-full h-full object-cover scale-[1.36]"
+          className={`w-full h-full object-cover ${raster.scale ?? ''}`}
         />
       </div>
     );
   }
   return (
-    <div className={`w-full h-full overflow-hidden ${className}`}>
+    <div className={`relative w-full h-full overflow-hidden ${className}`}>
       <VectorCoverArt game={game} />
+      <div className="pointer-events-none absolute inset-0 gloss-icon-sheen" />
     </div>
   );
 };

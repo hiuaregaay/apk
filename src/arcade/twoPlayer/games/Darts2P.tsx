@@ -40,7 +40,7 @@ export const Darts2P: React.FC<TwoPlayerGameProps> = ({
 
     const W = 440;
     const H = 600;
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.15);
     canvas.width = W * dpr;
     canvas.height = H * dpr;
 
@@ -654,6 +654,15 @@ export const Darts2P: React.FC<TwoPlayerGameProps> = ({
 
   return (
     <div className="relative w-full h-full flex items-center justify-center">
+      {mode === 'local_2p' && (
+        <div
+          className={`pointer-events-none absolute top-2 left-1/2 -translate-x-1/2 px-3 py-1 rounded-xl bg-rose-500/95 border-2 border-zinc-950 font-display font-bold text-[11px] text-white shadow-[0_2px_0_#111] ${
+            flipTopPlayer ? 'rotate-180' : ''
+          }`}
+        >
+          P2 RED · TAP TO THROW ON YOUR TURN
+        </div>
+      )}
       <canvas
         ref={canvasRef}
         onPointerDown={(e) => {

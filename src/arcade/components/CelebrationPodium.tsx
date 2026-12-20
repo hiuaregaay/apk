@@ -173,7 +173,7 @@ export const CelebrationPodium: React.FC<CelebrationPodiumProps> = ({
   }
 
   return (
-    <div className="fixed inset-0 z-50 bg-[#0F172A]/85 backdrop-blur-sm flex items-center justify-center p-4 overflow-hidden">
+    <div className="fixed inset-0 z-50 bg-[#0F172A]/85 flex items-center justify-center p-4 overflow-hidden">
       {/* Rotating Golden Sunburst Rays */}
       <div className="absolute inset-0 flex items-center justify-center pointer-events-none overflow-hidden">
         <div className="w-[160vmax] h-[160vmax] sunburst-rays animate-sunburst opacity-80" />
