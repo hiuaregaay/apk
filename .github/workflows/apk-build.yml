@@ -18,13 +18,12 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '24'
+          node-version: '20'
           cache: 'npm'
 
       - name: Install Dependencies & Build Web Assets
         run: |
           npm install
-          npm install @capacitor/core @capacitor/cli @capacitor/android
           npm run build
 
       - name: Set up JDK 17
@@ -36,10 +35,14 @@ jobs:
       - name: Setup Android SDK
         uses: android-actions/setup-android@v3
 
-      - name: Install Capacitor Android Platform & Build APK
+      - name: Initialize Capacitor Android Project
         run: |
-          npx cap add android || true
-          npx cap sync android
+          npx @capacitor/cli init "DUELBOX" "com.duelbox.arcade" --web-dir dist || true
+          npx @capacitor/cli add android || true
+          npx @capacitor/cli sync android
+
+      - name: Build Android APK with Gradle
+        run: |
           cd android
           chmod +x gradlew
           ./gradlew assembleDebug
