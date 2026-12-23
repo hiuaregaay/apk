@@ -310,3 +310,117 @@ export interface ArcadeHudSnapshot {
   orders?: string[];
   waveLabel?: string;
 }
+
+export type BoardMapId =
+  | 'sunny_island'
+  | 'volcano_lava'
+  | 'frosty_winter'
+  | 'grand_archipelago';
+
+export type AdventureWinMode = 'trophy_hunt' | 'race_to_end';
+
+export type BoardTileKind = 'normal' | 'coin_bonus' | 'hazard' | 'warp' | 'finish' | 'shop';
+
+export interface BoardNode {
+  id: string;
+  x: number;
+  y: number;
+  kind: BoardTileKind;
+  nextNodeIds: string[];
+  label?: string;
+  coinDelta?: number;
+  knockbackSteps?: number;
+  warpToNodeId?: string;
+  shopCost?: number;
+  shopBoostSteps?: number;
+  trophyCandidate?: boolean;
+  raceProgress?: number; // 0..100+ track progress along Race to the End
+}
+
+export type AdventureTurnPhase =
+  | 'SETUP'
+  | 'TURN_ORDER_ROLL'
+  | 'TURN_START'
+  | 'ROLLING'
+  | 'MOVING'
+  | 'JUNCTION_CHOICE'
+  | 'TILE_EVENT'
+  | 'ROUND_MINIGAME'
+  | 'VICTORY';
+
+export type EquipmentCategory = 'headgear' | 'aura' | 'weapon';
+export type HeadgearId =
+  | 'none'
+  | 'crown'
+  | 'pirate_hat'
+  | 'viking_helmet'
+  | 'halo'
+  | 'ninja_band'
+  | 'wizard_hat';
+export type AuraId =
+  | 'none'
+  | 'angel_wings'
+  | 'jet_pack'
+  | 'flame_aura'
+  | 'hero_cape'
+  | 'dual_jet_wings';
+export type WeaponId =
+  | 'none'
+  | 'rocket_launcher'
+  | 'grenade_launcher'
+  | 'plasma_cannon'
+  | 'blaster_gun'
+  | 'laser_pistol'
+  | 'boomerang';
+export type EquipmentItemId = Exclude<HeadgearId | AuraId | WeaponId, 'none'>;
+
+export interface PlayerEquipmentLoadout {
+  headgear: HeadgearId;
+  aura: AuraId;
+  weapon: WeaponId;
+}
+
+export interface BoardPlayerState {
+  playerIndex: number;
+  isBot: boolean;
+  color: string;
+  currentNodeId: string;
+  coins: number;
+  trophies: number;
+  rollsCount: number;
+  miniGameWins: number;
+  tilesMoved: number;
+  lastPlacement?: number;
+  turnOrderRoll?: number;
+  headgear?: HeadgearId;
+  aura?: AuraId;
+  weapon?: WeaponId;
+}
+
+export interface AdventureCoinPayout {
+  playerIndex: number;
+  placement: number;
+  coinsAwarded: number;
+}
+
+export interface AdventureMatchState {
+  id: string;
+  mapId: BoardMapId;
+  winMode: AdventureWinMode;
+  playerCount: 2 | 3 | 4;
+  targetTrophies: 3 | 5 | 8;
+  players: BoardPlayerState[];
+  /** Sorted playerIndex array from Highest -> Lowest turn-order roll */
+  turnOrder: number[];
+  /** Cursor index within turnOrder (0..playerCount-1) */
+  turnOrderIndex: number;
+  roundNumber: number;
+  phase: AdventureTurnPhase;
+  trophyNodeId: string;
+  usedMiniGameIds: GameId[];
+  activeMiniGameId?: GameId;
+  lastMiniGamePayouts?: AdventureCoinPayout[];
+  winnerIndex?: number;
+  updatedAt: number;
+}
+

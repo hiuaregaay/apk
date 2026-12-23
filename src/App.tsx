@@ -1,21 +1,33 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Award, Gamepad2, X } from 'lucide-react';
+import { Award, Gamepad2, Home, RotateCcw, X } from 'lucide-react';
 import { ArcadeAudio } from './arcade/audio/ArcadeAudio';
+import { AdventureBoardStage } from './arcade/components/AdventureBoardStage';
+import { AdventureSetupConfig, AdventureSetupModal } from './arcade/components/AdventureSetupModal';
 import { ArcadeLauncher } from './arcade/components/ArcadeLauncher';
 import { ArcadeSettingsModal } from './arcade/components/ArcadeSettingsModal';
 import { BootSplashScreen } from './arcade/components/BootSplashScreen';
+import { CelebrationPodium, PodiumRewardEntry } from './arcade/components/CelebrationPodium';
 import { OfflineIndicator } from './arcade/components/FullscreenInstallControls';
 import { GameStage } from './arcade/components/GameStage';
 import { GameTransitionCurtain, TransitionPayload } from './arcade/components/GameTransitionCurtain';
 import { MatchSetupModal } from './arcade/components/MatchSetupModal';
 import { PartyCupModal } from './arcade/components/PartyCupModal';
 import { StartMenu } from './arcade/components/StartMenu';
+import { ADVENTURE_BOARDS, getRaceProgressPct, pickNextTrophyNodeId } from './arcade/data/adventureBoards';
+import { pickTieredAdventureReward } from './arcade/data/equipmentCatalog';
 import { GAMES_CATALOG, PLAYER_COLORS } from './arcade/data/gamesCatalog';
 import {
+  clearAdventureMatch,
+  loadAdventureMatch,
   loadArcadeSettings,
   loadPlayerCharacters,
+  loadPlayerLoadouts,
+  loadUnlockedEquipment,
+  saveAdventureMatch,
   saveArcadeSettings,
   savePlayerCharacters,
+  savePlayerLoadouts,
+  saveUnlockedEquipment,
 } from './arcade/storage';
 import { JadeSightStage } from './arcade/solo/jadeSight/JadeSightStage';
 import { SkylineTowerStage } from './arcade/solo/games/SkylineTowerStage';
@@ -27,10 +39,15 @@ import { SOLO_GAMES, SoloGameId } from './arcade/solo/soloCatalog';
 import { TWO_PLAYER_GAMES } from './arcade/twoPlayer/twoPlayerCatalog';
 import { TwoPlayerStage } from './arcade/twoPlayer/TwoPlayerStage';
 import {
+  AdventureCoinPayout,
+  AdventureMatchState,
   ArcadeSettings,
+  BoardPlayerState,
   CharacterId,
+  EquipmentItemId,
   GameId,
   MatchSettings,
+  PlayerEquipmentLoadout,
   PlayerProfile,
   RoundResult,
   TournamentState,
@@ -56,6 +73,17 @@ const ALL_GAME_IDS: (GameId | TwoPlayerGameId)[] = [
   ...GAMES_CATALOG.map((g) => g.id),
 ];
 
+function computeAdventurePlayerSortKey(state: AdventureMatchState, p: BoardPlayerState): number {
+  if (state.winMode === 'race_to_end') {
+    if (state.winnerIndex === p.playerIndex) {
+      return 1000000 + p.coins;
+    }
+    const pct = getRaceProgressPct(state.mapId, p.currentNodeId);
+    return pct * 1000 + p.coins;
+  }
+  return p.trophies * 10000 + p.coins;
+}
+
 export default function App() {
   const audioRef = useRef<ArcadeAudio | null>(null);
   if (!audioRef.current) {
@@ -79,6 +107,16 @@ export default function App() {
   const [setupGameId, setSetupGameId] = useState<GameId | null>(null);
   const [activeMatch, setActiveMatch] = useState<MatchSettings | null>(null);
   const [tournament, setTournament] = useState<TournamentState | null>(null);
+
+  const [savedAdventure, setSavedAdventure] = useState<AdventureMatchState | null>(() => loadAdventureMatch());
+  const [showAdventureSetup, setShowAdventureSetup] = useState(false);
+  const [adventureMatch, setAdventureMatch] = useState<AdventureMatchState | null>(null);
+  const [adventureMiniGameMatch, setAdventureMiniGameMatch] = useState<MatchSettings | null>(null);
+  const [unlockedGear, setUnlockedGear] = useState<EquipmentItemId[]>(() => loadUnlockedEquipment());
+  const [playerLoadouts, setPlayerLoadouts] = useState<PlayerEquipmentLoadout[]>(() =>
+    loadPlayerLoadouts(),
+  );
+  const [adventureRewards, setAdventureRewards] = useState<PodiumRewardEntry[]>([]);
 
   const [showSettings, setShowSettings] = useState(false);
   const [showCredits, setShowCredits] = useState(false);
@@ -131,6 +169,11 @@ export default function App() {
     audio.unlock();
     handleUpdateSettings({ ...arcadeSettings, muted: !arcadeSettings.muted });
   }, [audio, arcadeSettings, handleUpdateSettings]);
+
+  const handleUpdateLoadouts = useCallback((next: PlayerEquipmentLoadout[]) => {
+    setPlayerLoadouts(next);
+    savePlayerLoadouts(next);
+  }, []);
 
   const handleEnterSolo = useCallback(() => {
     audio.unlock();
@@ -459,9 +502,347 @@ export default function App() {
     [audio, runTransition],
   );
 
+  const handleOpenAdventure = useCallback(() => {
+    audio.unlock();
+    audio.playUiClick();
+    setShowAdventureSetup(true);
+  }, [audio]);
+
+  const handleStartNewAdventure = useCallback(
+    (config: AdventureSetupConfig) => {
+      audio.unlock();
+      audio.playPowerup();
+      const board = ADVENTURE_BOARDS[config.mapId];
+      const trophyNodeId = pickNextTrophyNodeId(config.mapId, board.startNodeId);
+      const players: BoardPlayerState[] = Array.from({ length: config.playerCount }, (_, i) => ({
+        playerIndex: i,
+        isBot: Boolean(config.botFlags[i]),
+        color: PLAYER_COLORS[i].hex,
+        currentNodeId: board.startNodeId,
+        coins: 10,
+        trophies: 0,
+        rollsCount: 0,
+        miniGameWins: 0,
+        tilesMoved: 0,
+        headgear: config.loadouts[i]?.headgear ?? 'none',
+        aura: config.loadouts[i]?.aura ?? 'none',
+        weapon: config.loadouts[i]?.weapon ?? 'none',
+      }));
+      const initialOrder = Array.from({ length: config.playerCount }, (_, i) => i);
+      const newState: AdventureMatchState = {
+        id: `adv_${Date.now()}`,
+        mapId: config.mapId,
+        winMode: config.winMode,
+        playerCount: config.playerCount,
+        targetTrophies: config.targetTrophies,
+        players,
+        turnOrder: initialOrder,
+        turnOrderIndex: 0,
+        roundNumber: 1,
+        phase: 'TURN_ORDER_ROLL',
+        trophyNodeId,
+        usedMiniGameIds: [],
+        updatedAt: Date.now(),
+      };
+      setAdventureRewards([]);
+      saveAdventureMatch(newState);
+      setSavedAdventure(newState);
+      setShowAdventureSetup(false);
+      runTransition(
+        board.name.toUpperCase(),
+        config.winMode === 'race_to_end'
+          ? `${config.playerCount}P Race to Finish · Spin Turn Order!`
+          : `${config.playerCount}P Trophy Hunt · Goal: ${config.targetTrophies} Trophies`,
+        board.accentHex,
+        () => {
+          setActiveSoloGameId(null);
+          setActiveMatch(null);
+          setActiveTwoPlayerGameId(null);
+          setTournament(null);
+          setAdventureMiniGameMatch(null);
+          setAdventureMatch(newState);
+        },
+        360,
+      );
+    },
+    [audio, runTransition],
+  );
+
+  const handleResumeAdventure = useCallback(() => {
+    audio.unlock();
+    const existing = savedAdventure ?? loadAdventureMatch();
+    if (!existing) {
+      handleOpenAdventure();
+      return;
+    }
+    audio.playPowerup();
+    const safePhase =
+      existing.phase === 'TURN_ORDER_ROLL'
+        ? 'TURN_ORDER_ROLL'
+        : existing.phase === 'JUNCTION_CHOICE'
+          ? 'JUNCTION_CHOICE'
+          : 'TURN_START';
+    const resumed: AdventureMatchState = {
+      ...existing,
+      phase: safePhase,
+      activeMiniGameId: undefined,
+      updatedAt: Date.now(),
+    };
+    const board = ADVENTURE_BOARDS[resumed.mapId];
+    setAdventureRewards([]);
+    saveAdventureMatch(resumed);
+    setSavedAdventure(resumed);
+    setShowAdventureSetup(false);
+    runTransition(
+      `RESUME ${board.name.toUpperCase()}`,
+      `Round ${resumed.roundNumber} · ${resumed.playerCount} Players`,
+      board.accentHex,
+      () => {
+        setActiveSoloGameId(null);
+        setActiveMatch(null);
+        setActiveTwoPlayerGameId(null);
+        setTournament(null);
+        setAdventureMiniGameMatch(null);
+        setAdventureMatch(resumed);
+      },
+      320,
+    );
+  }, [audio, savedAdventure, handleOpenAdventure, runTransition]);
+
+  const handleUpdateAdventureMatch = useCallback((next: AdventureMatchState) => {
+    setAdventureMatch(next);
+    if (next.phase === 'VICTORY') {
+      clearAdventureMatch();
+      setSavedAdventure(null);
+    } else {
+      saveAdventureMatch(next);
+      setSavedAdventure(next);
+    }
+  }, []);
+
+  const handleTriggerAdventureMiniGame = useCallback(
+    (stateForMiniGame: AdventureMatchState) => {
+      audio.unlock();
+      audio.playPowerup();
+      const competitiveCatalog = GAMES_CATALOG.filter((g) => !g.coopOnly);
+      const sourceList = competitiveCatalog.length > 0 ? competitiveCatalog : GAMES_CATALOG;
+      const unused = sourceList.filter((g) => !stateForMiniGame.usedMiniGameIds.includes(g.id));
+      const pool = unused.length > 0 ? unused : sourceList;
+      const picked = pool[Math.floor(Math.random() * pool.length)] ?? GAMES_CATALOG[0];
+      const nextUsed =
+        unused.length > 0
+          ? [...stateForMiniGame.usedMiniGameIds, picked.id]
+          : [picked.id];
+
+      const updatedState: AdventureMatchState = {
+        ...stateForMiniGame,
+        phase: 'ROUND_MINIGAME',
+        activeMiniGameId: picked.id,
+        usedMiniGameIds: nextUsed,
+        updatedAt: Date.now(),
+      };
+      saveAdventureMatch(updatedState);
+      setSavedAdventure(updatedState);
+
+      runTransition(
+        picked.title.toUpperCase(),
+        `Adventure Round ${stateForMiniGame.roundNumber} · Win Coins! (+10 / +6 / +3 / +1)`,
+        picked.accentColor,
+        () => {
+          setAdventureMatch(updatedState);
+          setAdventureMiniGameMatch({
+            gameId: picked.id,
+            playerCount: stateForMiniGame.playerCount,
+            roundsToWin: 1,
+            roundDuration: picked.defaultDuration,
+            scoreLimit: 5,
+            difficulty: 'normal',
+            arenaIndex: Math.floor(Math.random() * picked.arenas.length),
+          });
+        },
+        400,
+      );
+    },
+    [audio, runTransition],
+  );
+
+  const handleAdventureMiniGameComplete = useCallback(
+    (result: RoundResult) => {
+      if (!adventureMatch) return;
+      const COIN_BY_PLACE: Record<number, number> = { 1: 10, 2: 6, 3: 3, 4: 1 };
+      const entryMap = new Map(result.entries.map((e) => [e.playerIndex, e]));
+      const payouts: AdventureCoinPayout[] = adventureMatch.players.map((p) => {
+        const entry = entryMap.get(p.playerIndex);
+        const place = entry?.placement ?? 4;
+        const coinsAwarded = COIN_BY_PLACE[place] ?? 1;
+        return {
+          playerIndex: p.playerIndex,
+          placement: place,
+          coinsAwarded,
+        };
+      });
+      const payoutByIdx = new Map(payouts.map((pay) => [pay.playerIndex, pay]));
+
+      const updatedPlayers = adventureMatch.players.map((p) => {
+        const pay = payoutByIdx.get(p.playerIndex);
+        const wonMini = result.winnerIndices.includes(p.playerIndex);
+        return {
+          ...p,
+          coins: p.coins + (pay?.coinsAwarded ?? 1),
+          lastPlacement: pay?.placement ?? 4,
+          miniGameWins: p.miniGameWins + (wonMini ? 1 : 0),
+        };
+      });
+
+      const nextRoundState: AdventureMatchState = {
+        ...adventureMatch,
+        players: updatedPlayers,
+        roundNumber: adventureMatch.roundNumber + 1,
+        turnOrderIndex: 0,
+        phase: 'TURN_START',
+        activeMiniGameId: undefined,
+        lastMiniGamePayouts: payouts,
+        updatedAt: Date.now(),
+      };
+      saveAdventureMatch(nextRoundState);
+      setSavedAdventure(nextRoundState);
+      audio.setTheme('lobby', false);
+
+      const board = ADVENTURE_BOARDS[nextRoundState.mapId];
+      runTransition(
+        board.name.toUpperCase(),
+        `Round ${nextRoundState.roundNumber} · Coins Added!`,
+        '#FFCC00',
+        () => {
+          setAdventureMiniGameMatch(null);
+          setAdventureMatch(nextRoundState);
+        },
+        320,
+      );
+    },
+    [adventureMatch, audio, runTransition],
+  );
+
+  const handleFinishAdventureVictory = useCallback(
+    (finalState: AdventureMatchState) => {
+      audio.playCupFanfare();
+      clearAdventureMatch();
+      setSavedAdventure(null);
+      setAdventureMiniGameMatch(null);
+
+      const sorted = [...finalState.players].sort(
+        (a, b) =>
+          computeAdventurePlayerSortKey(finalState, b) -
+          computeAdventurePlayerSortKey(finalState, a),
+      );
+      const topScore = sorted[0] ? computeAdventurePlayerSortKey(finalState, sorted[0]) : 0;
+      const firstPlacePlayers = sorted.filter(
+        (p) => computeAdventurePlayerSortKey(finalState, p) === topScore,
+      );
+      const remainingPlayers = sorted.filter(
+        (p) => computeAdventurePlayerSortKey(finalState, p) < topScore,
+      );
+      const secondScore = remainingPlayers[0]
+        ? computeAdventurePlayerSortKey(finalState, remainingPlayers[0])
+        : -1;
+      const secondPlacePlayers =
+        remainingPlayers.length > 0
+          ? remainingPlayers.filter(
+              (p) => computeAdventurePlayerSortKey(finalState, p) === secondScore,
+            )
+          : [];
+
+      let nextUnlocked = [...unlockedGear];
+      const grantedRewards: PodiumRewardEntry[] = [];
+
+      const firstHumans = firstPlacePlayers.filter((p) => !p.isBot);
+      if (firstHumans.length > 0) {
+        const r1 = pickTieredAdventureReward(1, nextUnlocked);
+        if (r1.isNew && !nextUnlocked.includes(r1.item.id)) {
+          nextUnlocked = [...nextUnlocked, r1.item.id];
+        }
+        grantedRewards.push({
+          place: 1,
+          item: r1.item,
+          isNew: r1.isNew,
+          recipientLabel: firstHumans.map((w) => PLAYER_COLORS[w.playerIndex].label).join(' & '),
+        });
+      }
+
+      const secondHumans = secondPlacePlayers.filter((p) => !p.isBot);
+      if (secondHumans.length > 0) {
+        const r2 = pickTieredAdventureReward(2, nextUnlocked);
+        if (r2.isNew && !nextUnlocked.includes(r2.item.id)) {
+          nextUnlocked = [...nextUnlocked, r2.item.id];
+        }
+        grantedRewards.push({
+          place: 2,
+          item: r2.item,
+          isNew: r2.isNew,
+          recipientLabel: secondHumans.map((w) => PLAYER_COLORS[w.playerIndex].label).join(' & '),
+        });
+      }
+
+      if (nextUnlocked.length !== unlockedGear.length) {
+        setUnlockedGear(nextUnlocked);
+        saveUnlockedEquipment(nextUnlocked);
+      }
+      setAdventureRewards(grantedRewards);
+
+      setAdventureMatch({
+        ...finalState,
+        phase: 'VICTORY',
+        updatedAt: Date.now(),
+      });
+    },
+    [audio, unlockedGear],
+  );
+
+  const handleExitAndSaveAdventure = useCallback(
+    (currentState: AdventureMatchState) => {
+      audio.playUiClick();
+      audio.setTheme('lobby', false);
+      const safePhase =
+        currentState.phase === 'TURN_ORDER_ROLL'
+          ? 'TURN_ORDER_ROLL'
+          : currentState.phase === 'JUNCTION_CHOICE'
+            ? 'JUNCTION_CHOICE'
+            : 'TURN_START';
+      const toSave: AdventureMatchState = {
+        ...currentState,
+        phase: safePhase,
+        activeMiniGameId: undefined,
+        updatedAt: Date.now(),
+      };
+      saveAdventureMatch(toSave);
+      setSavedAdventure(toSave);
+      runTransition(
+        'BOARD SAVED',
+        'Resume anytime from Adventure Mode',
+        '#34C759',
+        () => {
+          setAdventureMiniGameMatch(null);
+          setAdventureMatch(null);
+        },
+        240,
+      );
+    },
+    [audio, runTransition],
+  );
+
   const handleExitToLauncher = useCallback(() => {
     audio.playUiClick();
     audio.setTheme('lobby', false);
+    if (adventureMatch && adventureMatch.phase !== 'VICTORY') {
+      const toSave: AdventureMatchState = {
+        ...adventureMatch,
+        phase: 'TURN_START',
+        activeMiniGameId: undefined,
+        updatedAt: Date.now(),
+      };
+      saveAdventureMatch(toSave);
+      setSavedAdventure(toSave);
+    }
     runTransition(
       'DUELBOX',
       'Back to Arcade Hub',
@@ -470,19 +851,31 @@ export default function App() {
         setActiveMatch(null);
         setActiveTwoPlayerGameId(null);
         setTournament(null);
+        setAdventureMiniGameMatch(null);
+        setAdventureMatch(null);
       },
       220,
     );
-  }, [audio, runTransition]);
+  }, [adventureMatch, audio, runTransition]);
+
+  const savedAdventureLabel = useMemo(() => {
+    if (!savedAdventure) return undefined;
+    const board = ADVENTURE_BOARDS[savedAdventure.mapId];
+    return `${board.name} · Rd ${savedAdventure.roundNumber} · ${savedAdventure.playerCount}P`;
+  }, [savedAdventure]);
 
   const profiles: PlayerProfile[] = useMemo(() => {
-    const count = activeMatch ? activeMatch.playerCount : playerCount;
+    const count = adventureMiniGameMatch
+      ? adventureMiniGameMatch.playerCount
+      : activeMatch
+        ? activeMatch.playerCount
+        : playerCount;
     return Array.from({ length: count }).map((_, idx) => ({
       index: idx,
       characterId: playerChars[idx] ?? 'volt_knight',
       color: PLAYER_COLORS[idx],
     }));
-  }, [activeMatch, playerCount, playerChars]);
+  }, [adventureMiniGameMatch, activeMatch, playerCount, playerChars]);
 
   const setupGame = setupGameId ? GAMES_CATALOG.find((g) => g.id === setupGameId) ?? null : null;
   const cupProgress =
@@ -490,15 +883,27 @@ export default function App() {
       ? { current: tournament.currentIndex + 1, total: tournament.queue.length }
       : undefined;
 
+  const isHomeIdle =
+    !activeSoloGameId &&
+    !activeMatch &&
+    !activeTwoPlayerGameId &&
+    !tournament &&
+    !adventureMatch &&
+    !adventureMiniGameMatch;
+
   return (
     <div className="relative w-full h-full bg-[#182230] text-white overflow-hidden select-none">
       {/* Starting Menu Title Screen */}
-      {!activeSoloGameId && !activeMatch && !activeTwoPlayerGameId && !tournament && screen === 'menu' && (
+      {isHomeIdle && screen === 'menu' && (
         <StartMenu
           muted={arcadeSettings.muted}
           twoPlayerCount={TWO_PLAYER_GAMES.length}
           partyGameCount={GAMES_CATALOG.length}
           soloGameCount={SOLO_GAMES.length}
+          hasSavedAdventure={Boolean(savedAdventure)}
+          savedAdventureLabel={savedAdventureLabel}
+          onOpenAdventure={handleOpenAdventure}
+          onResumeAdventure={handleResumeAdventure}
           onToggleMute={handleToggleMute}
           onOpenSettings={() => {
             audio.unlock();
@@ -512,7 +917,7 @@ export default function App() {
       )}
 
       {/* 1P Solo, 2P Challenge & 3P/4P Party Hub */}
-      {!activeSoloGameId && !activeMatch && !activeTwoPlayerGameId && !tournament && screen === 'hub' && (
+      {isHomeIdle && screen === 'hub' && (
         <ArcadeLauncher
           soloMode={soloMode}
           onEnterSoloMode={() => {
@@ -535,6 +940,10 @@ export default function App() {
             setTwoPlayerOpponent(mode);
           }}
           arcadeSettings={arcadeSettings}
+          hasSavedAdventure={Boolean(savedAdventure)}
+          savedAdventureLabel={savedAdventureLabel}
+          onOpenAdventure={handleOpenAdventure}
+          onResumeAdventure={handleResumeAdventure}
           onToggleMute={handleToggleMute}
           onSelectTwoPlayerGame={handleSelectTwoPlayerGame}
           onSelectPartyGame={handleSelectPartyGame}
@@ -660,6 +1069,9 @@ export default function App() {
           initialPlayerCount={playerCount}
           initialChars={playerChars}
           tabletopFlip={arcadeSettings.tabletopFlipTopPlayers}
+          unlockedGear={unlockedGear}
+          playerLoadouts={playerLoadouts}
+          onUpdateLoadouts={handleUpdateLoadouts}
           onStartMatch={handleStartMatch}
           onBack={() => {
             audio.playUiClick();
@@ -683,6 +1095,144 @@ export default function App() {
             setShowSettings(true);
           }}
           onExitToLauncher={handleExitToLauncher}
+        />
+      )}
+
+      {/* Adventure Mode Mini-Game Round Stage */}
+      {adventureMatch && adventureMiniGameMatch && (
+        <GameStage
+          match={adventureMiniGameMatch}
+          profiles={profiles}
+          arcadeSettings={arcadeSettings}
+          audio={audio}
+          adventureProgress={{
+            round: adventureMatch.roundNumber,
+            mapName: ADVENTURE_BOARDS[adventureMatch.mapId].name,
+            botIndices: adventureMatch.players
+              .filter((p) => p.isBot)
+              .map((p) => p.playerIndex),
+          }}
+          onAdventureGameComplete={handleAdventureMiniGameComplete}
+          onToggleMute={handleToggleMute}
+          onOpenSettings={() => {
+            audio.playUiClick();
+            setShowSettings(true);
+          }}
+          onExitToLauncher={handleExitToLauncher}
+        />
+      )}
+
+      {/* Adventure Mode Interactive Board Stage */}
+      {adventureMatch && adventureMatch.phase !== 'VICTORY' && !adventureMiniGameMatch && (
+        <AdventureBoardStage
+          match={adventureMatch}
+          muted={arcadeSettings.muted}
+          tabletopFlip={arcadeSettings.tabletopFlipTopPlayers}
+          audio={audio}
+          onUpdateMatch={handleUpdateAdventureMatch}
+          onTriggerMiniGame={handleTriggerAdventureMiniGame}
+          onFinishVictory={handleFinishAdventureVictory}
+          onToggleMute={handleToggleMute}
+          onExitAndSave={handleExitAndSaveAdventure}
+        />
+      )}
+
+      {/* Adventure Mode Grand Finale Podium (Ranked by Race Finish or Trophies + Coins) */}
+      {adventureMatch && adventureMatch.phase === 'VICTORY' && !adventureMiniGameMatch && (() => {
+        const isRaceMode = adventureMatch.winMode === 'race_to_end';
+        const sorted = [...adventureMatch.players].sort(
+          (a, b) =>
+            computeAdventurePlayerSortKey(adventureMatch, b) -
+            computeAdventurePlayerSortKey(adventureMatch, a),
+        );
+        const topScore = computeAdventurePlayerSortKey(adventureMatch, sorted[0]);
+        const winners = sorted.filter(
+          (p) => computeAdventurePlayerSortKey(adventureMatch, p) === topScore,
+        );
+        const board = ADVENTURE_BOARDS[adventureMatch.mapId];
+        return (
+          <CelebrationPodium
+            isGrandFinale
+            badgeText={`${board.name} · ${isRaceMode ? 'Finish Line!' : 'Adventure Finale'}`}
+            title={
+              winners.length === 1
+                ? `${PLAYER_COLORS[winners[0].playerIndex].label}${winners[0].isBot ? ' (BOT)' : ''} ${isRaceMode ? 'Wins the Race!' : 'Wins the Board!'}`
+                : 'Tie Champions Crowned!'
+            }
+            subtitle={
+              isRaceMode
+                ? `Completed in ${adventureMatch.roundNumber} rounds · Ranked by Track Progress & Coins`
+                : `Completed in ${adventureMatch.roundNumber} rounds · Ranked by Trophies & Coins`
+            }
+            standings={adventureMatch.players.map((p) => {
+              const sortKey = computeAdventurePlayerSortKey(adventureMatch, p);
+              const pct =
+                adventureMatch.winnerIndex === p.playerIndex
+                  ? 100
+                  : getRaceProgressPct(adventureMatch.mapId, p.currentNodeId);
+              return {
+                playerIndex: p.playerIndex,
+                label: `${PLAYER_COLORS[p.playerIndex].label}${p.isBot ? ' BOT' : ''}`,
+                hex: p.color,
+                score: isRaceMode ? pct : p.trophies,
+                scoreUnit: isRaceMode ? '% Track' : p.trophies === 1 ? 'Trophy' : 'Trophies',
+                secondaryText: `${p.coins} Coins`,
+                sortKey,
+                isBot: p.isBot,
+                headgear: p.headgear,
+                aura: p.aura,
+                weapon: p.weapon,
+                isWinner: sortKey === topScore,
+              };
+            })}
+            rewardEquipments={adventureRewards}
+            actions={
+              <div className="flex flex-wrap gap-2.5">
+                <button
+                  onClick={() => {
+                    audio.playUiClick();
+                    setAdventureRewards([]);
+                    setAdventureMatch(null);
+                    setShowAdventureSetup(true);
+                  }}
+                  className="flex-1 min-h-[48px] py-3 rounded-2xl bg-[#34C759] hover:bg-emerald-400 text-[#1a1a2e] font-display font-bold text-base border-[3.5px] border-[#1a1a2e] shadow-[0_5px_0_#1a1a2e] active:translate-y-1 cursor-pointer flex items-center justify-center gap-2"
+                >
+                  <RotateCcw className="w-5 h-5" />
+                  <span>New Adventure</span>
+                </button>
+                <button
+                  onClick={() => {
+                    audio.playUiClick();
+                    audio.setTheme('lobby', false);
+                    setAdventureRewards([]);
+                    setAdventureMatch(null);
+                  }}
+                  className="px-5 min-h-[48px] py-3 rounded-2xl bg-white hover:bg-zinc-100 text-[#1a1a2e] font-display font-bold text-sm border-[3px] border-[#1a1a2e] shadow-[0_4px_0_#1a1a2e] active:translate-y-1 cursor-pointer flex items-center justify-center gap-2"
+                >
+                  <Home className="w-4 h-4" />
+                  <span>Arcade Menu</span>
+                </button>
+              </div>
+            }
+          />
+        );
+      })()}
+
+      {/* Adventure Setup Modal */}
+      {showAdventureSetup && (
+        <AdventureSetupModal
+          audio={audio}
+          hasSavedAdventure={Boolean(savedAdventure)}
+          savedSummary={savedAdventureLabel}
+          unlockedGear={unlockedGear}
+          playerLoadouts={playerLoadouts}
+          onUpdateLoadouts={handleUpdateLoadouts}
+          onResumeSaved={handleResumeAdventure}
+          onStartAdventure={handleStartNewAdventure}
+          onBack={() => {
+            audio.playUiClick();
+            setShowAdventureSetup(false);
+          }}
         />
       )}
 

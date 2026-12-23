@@ -1,10 +1,13 @@
 import React, { useMemo, useState } from 'react';
 import {
   Bot,
+  Compass,
   Crosshair,
+  Dices,
   HelpCircle,
   Home,
   Play,
+  RotateCcw,
   Settings,
   Shuffle,
   Trophy,
@@ -32,6 +35,7 @@ import {
 } from '../types';
 import { GameCoverArt } from './GameCoverArt';
 import { FullscreenButton } from './FullscreenInstallControls';
+import { StickmanIcon } from './StickmanBadge';
 
 interface ArcadeLauncherProps {
   soloMode: boolean;
@@ -42,6 +46,10 @@ interface ArcadeLauncherProps {
   twoPlayerOpponent: TwoPlayerOpponentMode;
   onChangeTwoPlayerOpponent: (mode: TwoPlayerOpponentMode) => void;
   arcadeSettings: ArcadeSettings;
+  hasSavedAdventure?: boolean;
+  savedAdventureLabel?: string;
+  onOpenAdventure: () => void;
+  onResumeAdventure: () => void;
   onToggleMute: () => void;
   onSelectTwoPlayerGame: (gameId: TwoPlayerGameId) => void;
   onSelectPartyGame: (gameId: GameId) => void;
@@ -59,7 +67,7 @@ const DUEL_CATEGORIES: TwoPlayerCategory[] = [
   'Reflex & Duel',
 ];
 
-const BADGE_NUM_COLORS = ['#FF3B30', '#29B6F6', '#22C55E', '#FFC107'];
+const BADGE_NUM_COLORS = ['#FF3B30', '#007AFF', '#34C759', '#FFCC00'];
 
 export const ArcadeLauncher: React.FC<ArcadeLauncherProps> = ({
   soloMode,
@@ -70,6 +78,10 @@ export const ArcadeLauncher: React.FC<ArcadeLauncherProps> = ({
   twoPlayerOpponent,
   onChangeTwoPlayerOpponent,
   arcadeSettings,
+  hasSavedAdventure = false,
+  savedAdventureLabel,
+  onOpenAdventure,
+  onResumeAdventure,
   onToggleMute,
   onSelectTwoPlayerGame,
   onSelectPartyGame,
@@ -101,16 +113,16 @@ export const ArcadeLauncher: React.FC<ArcadeLauncherProps> = ({
   return (
     <div
       className={`fixed inset-0 overflow-y-auto pb-safe text-white transition-colors duration-300 ${
-        soloMode ? 'bg-[#121614]' : isTwoPlayerMode ? 'bg-[#263240]' : 'bg-[#1D2E3F]'
+        soloMode ? 'bg-[#121614]' : isTwoPlayerMode ? 'bg-[#1F2D40]' : 'bg-[#1A283A]'
       }`}
     >
-      {/* Bold Comic-Arcade 3-Zone Top Bar */}
-      <header className="sticky top-0 z-20 bg-[#1B2430] text-white border-b-[4px] border-zinc-950 pt-safe px-3 sm:px-8 py-2.5 flex items-center justify-between gap-2 sm:gap-4">
-        {/* Zone 1: Home Button + "1 2 3 4" Emblem */}
+      {/* Bold Stickman Party 3-Zone Top Bar */}
+      <header className="sticky top-0 z-20 bg-[#1B2430] text-white border-b-[4px] border-[#1a1a2e] shadow-[0_4px_0_rgba(26,26,46,0.6)] pt-safe px-3 sm:px-8 py-2.5 flex items-center justify-between gap-2 sm:gap-4">
+        {/* Zone 1: Home Button + "1 2 3 4" Stickman Emblem */}
         <div className="flex items-center gap-2 shrink-0">
           <button
             onClick={onBackToMenu}
-            className="p-2 rounded-xl bg-white hover:bg-amber-200 text-zinc-950 border-[2.5px] border-zinc-950 shadow-[0_3px_0_#111111] active:translate-y-0.5 cursor-pointer"
+            className="p-2.5 min-w-[42px] min-h-[42px] flex items-center justify-center rounded-2xl bg-white hover:bg-amber-200 text-[#1a1a2e] border-[3px] border-[#1a1a2e] shadow-[0_4px_0_#1a1a2e] active:translate-y-1 transition-transform cursor-pointer"
             aria-label="Back to Start Menu"
             title="Start Menu"
           >
@@ -120,23 +132,26 @@ export const ArcadeLauncher: React.FC<ArcadeLauncherProps> = ({
             {[1, 2, 3, 4].map((n, idx) => (
               <span
                 key={n}
-                className={`w-6 h-6 sm:w-7 sm:h-7 rounded-md border-[2.5px] border-zinc-950 font-display font-bold text-xs sm:text-sm flex items-center justify-center shadow-[0_2px_0_#111111] transition-opacity ${
-                  n <= (soloMode ? 1 : playerCount) ? 'opacity-100 text-zinc-950' : 'opacity-35 text-zinc-950'
+                className={`w-7 h-7 rounded-lg border-[2.5px] border-[#1a1a2e] font-display font-bold text-sm flex items-center justify-center shadow-[0_3px_0_#1a1a2e] transition-opacity ${
+                  n <= (soloMode ? 1 : playerCount) ? 'opacity-100' : 'opacity-35'
                 }`}
-                style={{ backgroundColor: BADGE_NUM_COLORS[idx] }}
+                style={{
+                  backgroundColor: BADGE_NUM_COLORS[idx],
+                  color: idx === 3 ? '#1a1a2e' : '#FFFFFF',
+                }}
               >
                 {n}
               </span>
             ))}
           </div>
-          <span className="hidden md:inline font-display text-xl font-bold tracking-wide text-white whitespace-nowrap drop-shadow-[0_2px_0_#111111]">
+          <span className="hidden md:inline font-display text-xl font-bold tracking-wide text-white whitespace-nowrap comic-text-shadow">
             DUELBOX
           </span>
         </div>
 
         {/* Zone 2: Player Count Switcher (1P | 2P | 3P | 4P) */}
         <div
-          className="flex items-center gap-1 p-1 bg-[#111822] border-[2.5px] border-zinc-950 rounded-2xl shadow-[0_3px_0_#0B0F17] shrink-0"
+          className="flex items-center gap-1 p-1 bg-[#111822] border-[3px] border-[#1a1a2e] rounded-2xl shadow-[0_4px_0_#0B0F17] shrink-0"
           role="tablist"
           aria-label="Select number of players"
         >
@@ -146,7 +161,7 @@ export const ArcadeLauncher: React.FC<ArcadeLauncherProps> = ({
             onClick={onEnterSoloMode}
             className={`px-3 sm:px-4 py-1.5 rounded-xl font-display font-bold text-xs sm:text-sm whitespace-nowrap shrink-0 cursor-pointer transition-all ${
               soloMode
-                ? 'bg-[#22C55E] text-zinc-950 border-2 border-zinc-950 shadow-[0_2px_0_#111111]'
+                ? 'bg-[#34C759] text-[#1a1a2e] border-2 border-[#1a1a2e] shadow-[0_2px_0_#1a1a2e]'
                 : 'text-slate-300 hover:text-white border-2 border-transparent'
             }`}
           >
@@ -163,8 +178,8 @@ export const ArcadeLauncher: React.FC<ArcadeLauncherProps> = ({
                 className={`px-3 sm:px-4 py-1.5 rounded-xl font-display font-bold text-xs sm:text-sm whitespace-nowrap shrink-0 cursor-pointer transition-all ${
                   active
                     ? cnt === 2
-                      ? 'bg-[#29B6F6] text-zinc-950 border-2 border-zinc-950 shadow-[0_2px_0_#111111]'
-                      : 'bg-[#FFC107] text-zinc-950 border-2 border-zinc-950 shadow-[0_2px_0_#111111]'
+                      ? 'bg-[#007AFF] text-white border-2 border-[#1a1a2e] shadow-[0_2px_0_#1a1a2e]'
+                      : 'bg-[#FFCC00] text-[#1a1a2e] border-2 border-[#1a1a2e] shadow-[0_2px_0_#1a1a2e]'
                     : 'text-slate-300 hover:text-white border-2 border-transparent'
                 }`}
               >
@@ -174,39 +189,51 @@ export const ArcadeLauncher: React.FC<ArcadeLauncherProps> = ({
           })}
         </div>
 
-        {/* Zone 3: Sound & Real Party Cup */}
+        {/* Zone 3: Adventure Shortcut, Party Cup & Sound */}
         <div className="flex items-center gap-1.5 shrink-0">
           {!soloMode && (
-            <button
-              onClick={() =>
-                onStartPartyCup(playerCount, isTwoPlayerMode ? twoPlayerOpponent : undefined)
-              }
-              className="px-2.5 sm:px-3.5 py-2 rounded-xl bg-[#FFC107] hover:bg-amber-300 text-zinc-950 border-[2.5px] border-zinc-950 text-xs font-display font-bold flex items-center gap-1.5 shadow-[0_3px_0_#111111] active:translate-y-0.5 whitespace-nowrap shrink-0 cursor-pointer"
-              title="Start 7-Game Random Party Cup Tournament"
-            >
-              <Trophy className="w-4 h-4 text-zinc-950" />
-              <span className="hidden sm:inline">Party Cup</span>
-            </button>
+            <>
+              <button
+                onClick={hasSavedAdventure ? onResumeAdventure : onOpenAdventure}
+                className="px-2.5 sm:px-3.5 py-2 min-h-[40px] rounded-2xl bg-[#FF3B30] hover:bg-rose-500 text-white border-[3px] border-[#1a1a2e] text-xs font-display font-bold flex items-center gap-1.5 shadow-[0_4px_0_#1a1a2e] active:translate-y-1 transition-transform whitespace-nowrap shrink-0 cursor-pointer"
+                title={hasSavedAdventure ? 'Resume Saved Adventure Board' : 'Start Board Adventure'}
+              >
+                <Compass className="w-4 h-4" />
+                <span className="hidden md:inline">
+                  {hasSavedAdventure ? 'Resume Board' : 'Adventure'}
+                </span>
+              </button>
+              <button
+                onClick={() =>
+                  onStartPartyCup(playerCount, isTwoPlayerMode ? twoPlayerOpponent : undefined)
+                }
+                className="px-2.5 sm:px-3.5 py-2 min-h-[40px] rounded-2xl bg-[#FFCC00] hover:bg-amber-300 text-[#1a1a2e] border-[3px] border-[#1a1a2e] text-xs font-display font-bold flex items-center gap-1.5 shadow-[0_4px_0_#1a1a2e] active:translate-y-1 transition-transform whitespace-nowrap shrink-0 cursor-pointer"
+                title="Start 7-Game Random Party Cup Tournament"
+              >
+                <Trophy className="w-4 h-4 text-[#1a1a2e]" />
+                <span className="hidden sm:inline">Party Cup</span>
+              </button>
+            </>
           )}
           <button
             onClick={onToggleMute}
-            className="p-2 rounded-xl bg-white hover:bg-amber-100 text-zinc-950 border-[2.5px] border-zinc-950 shadow-[0_3px_0_#111111] active:translate-y-0.5 cursor-pointer"
+            className="p-2 min-w-[40px] min-h-[40px] flex items-center justify-center rounded-2xl bg-white hover:bg-amber-100 text-[#1a1a2e] border-[3px] border-[#1a1a2e] shadow-[0_4px_0_#1a1a2e] active:translate-y-1 transition-transform cursor-pointer"
             aria-label="Toggle Sound"
           >
             {arcadeSettings.muted ? (
               <VolumeX className="w-4 h-4 text-[#FF3B30]" />
             ) : (
-              <Volume2 className="w-4 h-4 text-zinc-950" />
+              <Volume2 className="w-4 h-4 text-[#1a1a2e]" />
             )}
           </button>
           <FullscreenButton compact />
           <button
             onClick={onOpenSettings}
-            className="px-2.5 sm:px-3.5 py-2 rounded-xl bg-[#FFC107] hover:bg-amber-300 text-zinc-950 border-[2.5px] border-zinc-950 text-xs font-display font-bold flex items-center gap-1.5 shadow-[0_3px_0_#111111] active:translate-y-0.5 whitespace-nowrap shrink-0 cursor-pointer"
+            className="px-2.5 sm:px-3.5 py-2 min-h-[40px] rounded-2xl bg-[#FFCC00] hover:bg-amber-300 text-[#1a1a2e] border-[3px] border-[#1a1a2e] text-xs font-display font-bold flex items-center gap-1.5 shadow-[0_4px_0_#1a1a2e] active:translate-y-1 transition-transform whitespace-nowrap shrink-0 cursor-pointer"
             aria-label="Settings"
           >
             <Settings className="w-4 h-4" />
-            <span className="hidden sm:inline">Controls</span>
+            <span className="hidden lg:inline">Controls</span>
           </button>
         </div>
       </header>
@@ -316,25 +343,65 @@ export const ArcadeLauncher: React.FC<ArcadeLauncherProps> = ({
         ) : isTwoPlayerMode ? (
           /* ===================== 2-PLAYER GAMES: THE CHALLENGE HUB ===================== */
           <>
-            {/* Signature JindoBlu "2 PLAYER GAMES / the CHALLENGE" Header & Mode Split */}
-            <section className="rounded-3xl bg-[#1E2936] border-[3px] border-[#111822] shadow-[0_6px_0_#111822] p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5">
+            {/* Prominent Stickman Party ADVENTURE Mode Banner */}
+            <section className="relative overflow-hidden rounded-3xl border-[4px] border-[#1a1a2e] bg-gradient-to-r from-[#FF3B30] via-[#FF9500] to-[#FFCC00] shadow-[0_6px_0_#1a1a2e] p-4 sm:p-5 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+              <div className="flex items-center gap-3.5">
+                <div className="w-14 h-14 rounded-2xl bg-white border-[3.5px] border-[#1a1a2e] shadow-[0_4px_0_#1a1a2e] flex items-center justify-center shrink-0">
+                  <Dices className="w-7 h-7 text-[#FF3B30]" />
+                </div>
+                <div>
+                  <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#1a1a2e] text-[#FFCC00] text-[10px] font-display font-bold uppercase tracking-wider">
+                    <span>Stickman Board Game · 2–4P + AI Bots</span>
+                  </div>
+                  <h2 className="font-display text-2xl sm:text-3xl font-bold text-white comic-text-shadow leading-none mt-1">
+                    ADVENTURE MODE
+                  </h2>
+                  <p className="text-xs sm:text-sm font-bold text-[#1a1a2e] mt-0.5">
+                    3 maps · Branching junctions · Moving Trophy Pedestals · Mini-game coin payouts!
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+                {hasSavedAdventure && (
+                  <button
+                    onClick={onResumeAdventure}
+                    className="px-4 py-3 min-h-[46px] rounded-2xl bg-[#007AFF] hover:bg-sky-500 text-white font-display font-bold text-sm border-[3px] border-[#1a1a2e] shadow-[0_5px_0_#1a1a2e] active:translate-y-1 transition-transform flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <RotateCcw className="w-4 h-4" />
+                    <span>RESUME{savedAdventureLabel ? ` · ${savedAdventureLabel}` : ''}</span>
+                  </button>
+                )}
+                <button
+                  onClick={onOpenAdventure}
+                  className="relative overflow-hidden px-5 py-3 min-h-[46px] rounded-2xl bg-[#34C759] hover:bg-emerald-400 text-[#1a1a2e] font-display font-bold text-base border-[3px] border-[#1a1a2e] shadow-[0_5px_0_#1a1a2e] active:translate-y-1 transition-transform flex items-center gap-2 cursor-pointer"
+                >
+                  <span className="absolute inset-0 gloss-icon-sheen pointer-events-none" />
+                  <Play className="w-4 h-4 fill-current relative z-10" />
+                  <span className="relative z-10">{hasSavedAdventure ? 'NEW ADVENTURE' : 'PLAY ADVENTURE'}</span>
+                </button>
+              </div>
+            </section>
+
+            {/* Signature Stickman Party 2-Player Header & Mode Split */}
+            <section className="rounded-3xl bg-[#1E2936] border-[4px] border-[#1a1a2e] shadow-[0_6px_0_#1a1a2e] p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5">
               {/* Official Logo Lockup */}
               <div className="flex flex-col items-start gap-2">
                 <div className="inline-flex flex-col items-start">
                   <div className="flex items-center gap-2.5">
-                    <span className="px-3 py-0.5 rounded-xl bg-white border-[3px] border-zinc-950 font-display text-3xl sm:text-4xl font-bold text-zinc-950 shadow-[0_3px_0_#111111] leading-tight">
+                    <span className="px-3 py-0.5 rounded-2xl bg-white border-[3px] border-[#1a1a2e] font-display text-3xl sm:text-4xl font-bold text-[#1a1a2e] shadow-[0_4px_0_#1a1a2e] leading-tight">
                       2
                     </span>
-                    <h1 className="font-display text-3xl sm:text-4xl font-bold text-white tracking-tight leading-none">
+                    <h1 className="font-display text-3xl sm:text-4xl font-bold text-white comic-text-shadow tracking-tight leading-none">
                       PLAYER GAMES
                     </h1>
                   </div>
-                  <div className="w-full h-2.5 mt-2 rounded-full overflow-hidden flex border-2 border-zinc-950">
-                    <div className="w-1/2 bg-[#29B6F6]" />
+                  <div className="w-full h-3 mt-2 rounded-full overflow-hidden flex border-[2.5px] border-[#1a1a2e]">
                     <div className="w-1/2 bg-[#FF3B30]" />
+                    <div className="w-1/2 bg-[#007AFF]" />
                   </div>
                   <div className="mt-1.5 flex items-center gap-2.5">
-                    <span className="px-3 py-0.5 rounded-md bg-[#111822] border border-slate-600 text-white font-display font-bold text-xs tracking-wider uppercase">
+                    <span className="px-3 py-0.5 rounded-full bg-[#1a1a2e] border border-slate-600 text-white font-display font-bold text-xs tracking-wider uppercase">
                       the CHALLENGE
                     </span>
                     <span className="text-xs font-medium text-slate-300">
@@ -346,14 +413,14 @@ export const ArcadeLauncher: React.FC<ArcadeLauncherProps> = ({
                 </div>
               </div>
 
-              {/* Clean Blue vs Red 2P/1P Toggle + Quick Random Duel */}
+              {/* Clean Red vs Blue 2P/1P Toggle + Quick Random Duel */}
               <div className="flex flex-wrap items-center gap-3">
-                <div className="flex items-center p-1 bg-[#111822] border-[2.5px] border-zinc-950 rounded-2xl shadow-[0_4px_0_#0B0F17]">
+                <div className="flex items-center p-1 bg-[#111822] border-[3px] border-[#1a1a2e] rounded-2xl shadow-[0_4px_0_#0B0F17]">
                   <button
                     onClick={() => onChangeTwoPlayerOpponent('local_2p')}
-                    className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-display font-bold flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors ${
+                    className={`px-4 py-2 min-h-[42px] rounded-xl text-xs sm:text-sm font-display font-bold flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors ${
                       twoPlayerOpponent === 'local_2p'
-                        ? 'bg-[#29B6F6] text-zinc-950 border-2 border-zinc-950 shadow-[0_2px_0_#111111]'
+                        ? 'bg-[#FF3B30] text-white border-2 border-[#1a1a2e] shadow-[0_2px_0_#1a1a2e]'
                         : 'text-slate-300 hover:text-white border-2 border-transparent'
                     }`}
                   >
@@ -362,9 +429,9 @@ export const ArcadeLauncher: React.FC<ArcadeLauncherProps> = ({
                   </button>
                   <button
                     onClick={() => onChangeTwoPlayerOpponent('vs_cpu')}
-                    className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-display font-bold flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors ${
+                    className={`px-4 py-2 min-h-[42px] rounded-xl text-xs sm:text-sm font-display font-bold flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors ${
                       twoPlayerOpponent === 'vs_cpu'
-                        ? 'bg-[#FF3B30] text-white border-2 border-zinc-950 shadow-[0_2px_0_#111111]'
+                        ? 'bg-[#007AFF] text-white border-2 border-[#1a1a2e] shadow-[0_2px_0_#1a1a2e]'
                         : 'text-slate-300 hover:text-white border-2 border-transparent'
                     }`}
                   >
@@ -385,17 +452,17 @@ export const ArcadeLauncher: React.FC<ArcadeLauncherProps> = ({
                         TWO_PLAYER_GAMES[Math.floor(Math.random() * TWO_PLAYER_GAMES.length)];
                       onSelectTwoPlayerGame(pick.id);
                     }}
-                    className="px-5 py-2.5 rounded-2xl bg-[#FFC107] hover:bg-amber-300 text-zinc-950 font-display font-bold text-sm sm:text-base border-[3px] border-zinc-950 shadow-[0_4px_0_#111111] active:translate-y-0.5 transition-all flex items-center gap-2 cursor-pointer whitespace-nowrap"
+                    className="px-5 py-2.5 min-h-[44px] rounded-2xl bg-[#FFCC00] hover:bg-amber-300 text-[#1a1a2e] font-display font-bold text-sm sm:text-base border-[3px] border-[#1a1a2e] shadow-[0_5px_0_#1a1a2e] active:translate-y-1 transition-all flex items-center gap-2 cursor-pointer whitespace-nowrap"
                   >
                     <Shuffle className="w-4 h-4" />
                     <span>Random</span>
                   </button>
                   <button
                     onClick={() => onStartPartyCup(2, twoPlayerOpponent)}
-                    className="px-4 py-2.5 rounded-2xl bg-[#29B6F6] hover:bg-sky-300 text-zinc-950 font-display font-bold text-sm sm:text-base border-[3px] border-zinc-950 shadow-[0_4px_0_#111111] active:translate-y-0.5 transition-all flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                    className="px-4 py-2.5 min-h-[44px] rounded-2xl bg-[#34C759] hover:bg-emerald-400 text-[#1a1a2e] font-display font-bold text-sm sm:text-base border-[3px] border-[#1a1a2e] shadow-[0_5px_0_#1a1a2e] active:translate-y-1 transition-all flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
                     title="2P Party Cup: 7 Random Duels Tournament"
                   >
-                    <Trophy className="w-4 h-4 text-zinc-950" />
+                    <Trophy className="w-4 h-4 text-[#1a1a2e]" />
                     <span>2P Cup (7 Games)</span>
                   </button>
                 </div>
@@ -561,8 +628,48 @@ export const ArcadeLauncher: React.FC<ArcadeLauncherProps> = ({
         ) : (
           /* ===================== 3P / 4P PARTY ARENA HUB ===================== */
           <>
-            {/* Signature JindoBlu Multi-Player Party Header & Mode Split (Matching 2P structural layout) */}
-            <section className="rounded-3xl bg-[#1E2936] border-[3px] border-[#111822] shadow-[0_6px_0_#111822] p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5">
+            {/* Prominent Stickman Party ADVENTURE Mode Banner */}
+            <section className="relative overflow-hidden rounded-3xl border-[4px] border-[#1a1a2e] bg-gradient-to-r from-[#FF3B30] via-[#FF9500] to-[#FFCC00] shadow-[0_6px_0_#1a1a2e] p-4 sm:p-5 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+              <div className="flex items-center gap-3.5">
+                <div className="w-14 h-14 rounded-2xl bg-white border-[3.5px] border-[#1a1a2e] shadow-[0_4px_0_#1a1a2e] flex items-center justify-center shrink-0">
+                  <Dices className="w-7 h-7 text-[#FF3B30]" />
+                </div>
+                <div>
+                  <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#1a1a2e] text-[#FFCC00] text-[10px] font-display font-bold uppercase tracking-wider">
+                    <span>Stickman Board Game · 2–4P + AI Bots</span>
+                  </div>
+                  <h2 className="font-display text-2xl sm:text-3xl font-bold text-white comic-text-shadow leading-none mt-1">
+                    ADVENTURE MODE
+                  </h2>
+                  <p className="text-xs sm:text-sm font-bold text-[#1a1a2e] mt-0.5">
+                    3 maps · Branching junctions · Moving Trophy Pedestals · Mini-game coin payouts!
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+                {hasSavedAdventure && (
+                  <button
+                    onClick={onResumeAdventure}
+                    className="px-4 py-3 min-h-[46px] rounded-2xl bg-[#007AFF] hover:bg-sky-500 text-white font-display font-bold text-sm border-[3px] border-[#1a1a2e] shadow-[0_5px_0_#1a1a2e] active:translate-y-1 transition-transform flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <RotateCcw className="w-4 h-4" />
+                    <span>RESUME{savedAdventureLabel ? ` · ${savedAdventureLabel}` : ''}</span>
+                  </button>
+                )}
+                <button
+                  onClick={onOpenAdventure}
+                  className="relative overflow-hidden px-5 py-3 min-h-[46px] rounded-2xl bg-[#34C759] hover:bg-emerald-400 text-[#1a1a2e] font-display font-bold text-base border-[3px] border-[#1a1a2e] shadow-[0_5px_0_#1a1a2e] active:translate-y-1 transition-transform flex items-center gap-2 cursor-pointer"
+                >
+                  <span className="absolute inset-0 gloss-icon-sheen pointer-events-none" />
+                  <Play className="w-4 h-4 fill-current relative z-10" />
+                  <span className="relative z-10">{hasSavedAdventure ? 'NEW ADVENTURE' : 'PLAY ADVENTURE'}</span>
+                </button>
+              </div>
+            </section>
+
+            {/* Signature Stickman Multi-Player Party Header & Mode Split */}
+            <section className="rounded-3xl bg-[#1E2936] border-[4px] border-[#1a1a2e] shadow-[0_6px_0_#1a1a2e] p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5">
               <div className="flex flex-col items-start gap-2">
                 <div className="inline-flex flex-col items-start">
                   <div className="flex items-center gap-2.5">
@@ -570,18 +677,21 @@ export const ArcadeLauncher: React.FC<ArcadeLauncherProps> = ({
                       {[1, 2, 3, 4].slice(0, playerCount).map((n, idx) => (
                         <span
                           key={n}
-                          className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl border-[3px] border-zinc-950 font-display text-lg sm:text-xl font-bold text-zinc-950 flex items-center justify-center shadow-[0_3px_0_#111111]"
-                          style={{ backgroundColor: BADGE_NUM_COLORS[idx] }}
+                          className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl border-[3px] border-[#1a1a2e] font-display text-lg sm:text-xl font-bold flex items-center justify-center shadow-[0_3px_0_#1a1a2e]"
+                          style={{
+                            backgroundColor: BADGE_NUM_COLORS[idx],
+                            color: idx === 3 ? '#1a1a2e' : '#FFFFFF',
+                          }}
                         >
                           {n}
                         </span>
                       ))}
                     </div>
-                    <h1 className="font-display text-2xl sm:text-4xl font-bold text-white tracking-tight leading-none">
+                    <h1 className="font-display text-2xl sm:text-4xl font-bold text-white comic-text-shadow tracking-tight leading-none">
                       PLAYER PARTY
                     </h1>
                   </div>
-                  <div className="w-full h-2.5 mt-2 rounded-full overflow-hidden flex border-2 border-zinc-950">
+                  <div className="w-full h-3 mt-2 rounded-full overflow-hidden flex border-[2.5px] border-[#1a1a2e]">
                     {PLAYER_COLORS.slice(0, playerCount).map((pc) => (
                       <div
                         key={pc.label}
@@ -591,7 +701,7 @@ export const ArcadeLauncher: React.FC<ArcadeLauncherProps> = ({
                     ))}
                   </div>
                   <div className="mt-1.5 flex items-center gap-2.5">
-                    <span className="px-3 py-0.5 rounded-md bg-[#111822] border border-slate-600 text-white font-display font-bold text-xs tracking-wider uppercase">
+                    <span className="px-3 py-0.5 rounded-full bg-[#1a1a2e] border border-slate-600 text-white font-display font-bold text-xs tracking-wider uppercase">
                       the PARTY CHALLENGE
                     </span>
                     <span className="text-xs font-medium text-slate-300">
@@ -604,9 +714,9 @@ export const ArcadeLauncher: React.FC<ArcadeLauncherProps> = ({
               <div className="flex flex-wrap items-center gap-3">
                 <button
                   onClick={() => onStartPartyCup(playerCount)}
-                  className="px-4 py-2.5 rounded-2xl bg-[#22C55E] hover:bg-emerald-400 text-zinc-950 font-display font-bold text-sm sm:text-base border-[3px] border-zinc-950 shadow-[0_4px_0_#111111] active:translate-y-0.5 transition-all flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                  className="px-4 py-2.5 min-h-[44px] rounded-2xl bg-[#34C759] hover:bg-emerald-400 text-[#1a1a2e] font-display font-bold text-sm sm:text-base border-[3px] border-[#1a1a2e] shadow-[0_5px_0_#1a1a2e] active:translate-y-1 transition-all flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
                 >
-                  <Trophy className="w-4 h-4 text-zinc-950" />
+                  <Trophy className="w-4 h-4 text-[#1a1a2e]" />
                   <span>{playerCount}P Cup (7 Games)</span>
                 </button>
 
@@ -620,19 +730,16 @@ export const ArcadeLauncher: React.FC<ArcadeLauncherProps> = ({
                       onSelectTwoPlayerGame(pickD.id);
                     }
                   }}
-                  className="px-5 py-2.5 rounded-2xl bg-[#FFC107] hover:bg-amber-300 text-zinc-950 font-display font-bold text-sm sm:text-base border-[3px] border-zinc-950 shadow-[0_4px_0_#111111] active:translate-y-0.5 transition-all flex items-center gap-2 cursor-pointer whitespace-nowrap"
+                  className="px-5 py-2.5 min-h-[44px] rounded-2xl bg-[#FFCC00] hover:bg-amber-300 text-[#1a1a2e] font-display font-bold text-sm sm:text-base border-[3px] border-[#1a1a2e] shadow-[0_5px_0_#1a1a2e] active:translate-y-1 transition-all flex items-center gap-2 cursor-pointer whitespace-nowrap"
                 >
                   <Shuffle className="w-4 h-4" />
                   <span>Random Game</span>
                 </button>
 
-                <div className="flex items-center gap-2 px-3 py-2 rounded-2xl bg-[#111822] border-[2.5px] border-zinc-950 text-xs font-mono font-bold text-white">
+                <div className="flex items-center gap-2 px-3 py-2 rounded-full bg-[#111822] border-[3px] border-[#1a1a2e] text-xs font-display font-bold text-white">
                   {PLAYER_COLORS.slice(0, playerCount).map((pc) => (
                     <span key={pc.label} className="inline-flex items-center gap-1">
-                      <span
-                        className="w-3.5 h-3.5 rounded-full border-2 border-zinc-950 inline-block"
-                        style={{ backgroundColor: pc.hex }}
-                      />
+                      <StickmanIcon color={pc.hex} size={18} />
                       <span>{pc.label}</span>
                     </span>
                   ))}

@@ -6,6 +6,7 @@ import { TwoPlayerCoverArt } from '../twoPlayer/TwoPlayerCoverArt';
 import { GameId, TournamentState, TwoPlayerGameId } from '../types';
 import { CelebrationPodium, PodiumStanding } from './CelebrationPodium';
 import { GameCoverArt } from './GameCoverArt';
+import { StickmanIcon } from './StickmanBadge';
 
 interface PartyCupModalProps {
   tournament: TournamentState;
@@ -17,16 +18,13 @@ interface PartyCupModalProps {
 
 function getPlayerLabel(idx: number, tournament: TournamentState): string {
   if (tournament.mode === '2p' && idx === 1 && tournament.opponentMode === 'vs_cpu') {
-    return 'CPU';
+    return 'BOT';
   }
   return PLAYER_COLORS[idx]?.label ?? `P${idx + 1}`;
 }
 
 function getPlayerHex(idx: number, tournament: TournamentState): string {
-  if (tournament.mode === '2p') {
-    return idx === 0 ? '#29B6F6' : '#FF3B30';
-  }
-  return PLAYER_COLORS[idx]?.hex ?? '#38BDF8';
+  return PLAYER_COLORS[idx]?.hex ?? (idx === 0 ? '#FF3B30' : '#007AFF');
 }
 
 export const PartyCupModal: React.FC<PartyCupModalProps> = ({
@@ -61,6 +59,7 @@ export const PartyCupModal: React.FC<PartyCupModalProps> = ({
       hex: getPlayerHex(idx, tournament),
       score,
       scoreUnit: 'pts',
+      isBot: tournament.mode === '2p' && idx === 1 && tournament.opponentMode === 'vs_cpu',
       isWinner: score === maxScore,
     }));
 
@@ -81,14 +80,14 @@ export const PartyCupModal: React.FC<PartyCupModalProps> = ({
           <div className="space-y-2.5">
             <button
               onClick={onNewCup}
-              className="w-full py-3.5 rounded-2xl bg-[#FFC107] hover:bg-amber-300 text-zinc-950 font-display font-bold text-lg border-[3px] border-zinc-950 shadow-[0_5px_0_#111111] active:translate-y-0.5 flex items-center justify-center gap-2 cursor-pointer"
+              className="w-full py-3.5 min-h-[48px] rounded-2xl bg-[#FFCC00] hover:bg-amber-300 text-[#1a1a2e] font-display font-bold text-lg border-[3.5px] border-[#1a1a2e] shadow-[0_5px_0_#1a1a2e] active:translate-y-1 transition-transform flex items-center justify-center gap-2 cursor-pointer"
             >
               <RotateCcw className="w-5 h-5" />
               <span>Play New 7-Game Cup</span>
             </button>
             <button
               onClick={onExit}
-              className="w-full py-2.5 rounded-2xl bg-white hover:bg-zinc-100 text-zinc-900 font-display font-bold text-sm border-[2.5px] border-zinc-950 shadow-[0_3px_0_#111111] cursor-pointer"
+              className="w-full py-3 min-h-[44px] rounded-2xl bg-white hover:bg-zinc-100 text-[#1a1a2e] font-display font-bold text-sm border-[3px] border-[#1a1a2e] shadow-[0_4px_0_#1a1a2e] active:translate-y-1 transition-transform cursor-pointer"
             >
               Back to Menu
             </button>
@@ -102,12 +101,12 @@ export const PartyCupModal: React.FC<PartyCupModalProps> = ({
   if (tournament.phase === 'intro') {
     return (
       <div className="fixed inset-0 z-50 bg-[#0F172A]/85 flex items-center justify-center p-3 sm:p-5 overflow-y-auto">
-        <div className="w-full max-w-2xl bg-[#1E2936] text-white border-[4px] border-zinc-950 rounded-[32px] overflow-hidden shadow-[0_10px_0_#111111] animate-pop-in">
+        <div className="w-full max-w-2xl bg-[#1E2936] text-white border-[4px] border-[#1a1a2e] rounded-3xl overflow-hidden shadow-[0_8px_0_#1a1a2e] animate-pop-in">
           {/* Header */}
-          <div className="px-5 sm:px-7 py-4 bg-[#FFC107] text-zinc-950 border-b-[4px] border-zinc-950 flex items-center justify-between gap-3">
+          <div className="px-5 sm:px-7 py-4 bg-[#FFCC00] text-[#1a1a2e] border-b-[4px] border-[#1a1a2e] flex items-center justify-between gap-3">
             <div className="flex items-center gap-3">
-              <div className="w-11 h-11 rounded-2xl bg-white border-[3px] border-zinc-950 flex items-center justify-center shadow-[0_3px_0_#111111]">
-                <Trophy className="w-6 h-6 text-zinc-950" />
+              <div className="w-11 h-11 rounded-2xl bg-white border-[3px] border-[#1a1a2e] flex items-center justify-center shadow-[0_4px_0_#1a1a2e]">
+                <Trophy className="w-6 h-6 text-[#1a1a2e]" />
               </div>
               <div>
                 <h2 className="font-display text-2xl sm:text-3xl font-bold leading-none">
@@ -116,7 +115,7 @@ export const PartyCupModal: React.FC<PartyCupModalProps> = ({
                 <p className="text-xs font-bold text-amber-950 mt-0.5">
                   {tournament.mode === '2p'
                     ? tournament.opponentMode === 'vs_cpu'
-                      ? 'P1 vs CPU · Win each duel for +1 pt'
+                      ? 'P1 vs BOT · Win each duel for +1 pt'
                       : 'P1 vs P2 · Win each duel for +1 pt'
                     : `${tournament.playerCount} Players · 1st: 3pts · 2nd: 2pts · 3rd: 1pt`}
                 </p>
@@ -124,7 +123,7 @@ export const PartyCupModal: React.FC<PartyCupModalProps> = ({
             </div>
             <button
               onClick={onExit}
-              className="p-2 rounded-xl bg-white text-zinc-950 border-[2.5px] border-zinc-950 shadow-[0_2px_0_#111111] cursor-pointer"
+              className="p-2.5 min-w-[44px] min-h-[44px] rounded-2xl bg-white text-[#1a1a2e] border-[3px] border-[#1a1a2e] shadow-[0_3px_0_#1a1a2e] active:translate-y-1 flex items-center justify-center cursor-pointer"
               aria-label="Exit Party Cup"
             >
               <X className="w-5 h-5" />
@@ -140,9 +139,9 @@ export const PartyCupModal: React.FC<PartyCupModalProps> = ({
                   className="flex flex-col items-center gap-1.5 animate-tile-enter"
                   style={{ animationDelay: `${idx * 55}ms` }}
                 >
-                  <div className="relative w-full aspect-square rounded-2xl border-[3px] border-white bg-white shadow-[0_4px_0_#111111] overflow-hidden">
+                  <div className="relative w-full aspect-square rounded-2xl border-[3px] border-white bg-white shadow-[0_5px_0_#1a1a2e] overflow-hidden">
                     {renderGameIcon(gid)}
-                    <span className="absolute top-1 left-1 w-5 h-5 rounded-md bg-zinc-950 text-[#FFC107] font-display font-bold text-[11px] flex items-center justify-center">
+                    <span className="absolute top-1 left-1 w-5 h-5 rounded-md bg-[#1a1a2e] text-[#FFCC00] font-display font-bold text-[11px] flex items-center justify-center">
                       {idx + 1}
                     </span>
                   </div>
@@ -153,34 +152,40 @@ export const PartyCupModal: React.FC<PartyCupModalProps> = ({
               ))}
             </div>
 
-            {/* Player Badges Row */}
+            {/* Stickman Player Badges Row */}
             <div className="flex flex-wrap items-center justify-center gap-2">
-              {Array.from({ length: tournament.playerCount }).map((_, idx) => (
-                <span
-                  key={idx}
-                  className="px-3 py-1 rounded-xl border-2 border-zinc-950 font-display font-bold text-xs text-zinc-950 shadow-[0_2px_0_#111111]"
-                  style={{ backgroundColor: getPlayerHex(idx, tournament) }}
-                >
-                  {getPlayerLabel(idx, tournament)} · 0 pts
-                </span>
-              ))}
+              {Array.from({ length: tournament.playerCount }).map((_, idx) => {
+                const hex = getPlayerHex(idx, tournament);
+                const isBot = tournament.mode === '2p' && idx === 1 && tournament.opponentMode === 'vs_cpu';
+                return (
+                  <span
+                    key={idx}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border-[2.5px] border-[#1a1a2e] font-display font-bold text-xs shadow-[0_3px_0_#1a1a2e]"
+                    style={{ backgroundColor: hex, color: idx === 3 ? '#1a1a2e' : '#FFFFFF' }}
+                  >
+                    <StickmanIcon color={idx === 3 ? '#1a1a2e' : '#FFFFFF'} size={18} isBot={isBot} />
+                    <span>{getPlayerLabel(idx, tournament)} · 0 pts</span>
+                  </span>
+                );
+              })}
             </div>
 
             {/* Actions */}
             <div className="flex flex-col sm:flex-row gap-3">
               <button
                 onClick={onReroll}
-                className="sm:w-auto px-5 py-3.5 rounded-2xl bg-white hover:bg-slate-100 text-zinc-950 font-display font-bold text-base border-[3px] border-zinc-950 shadow-[0_5px_0_#111111] active:translate-y-0.5 flex items-center justify-center gap-2 cursor-pointer"
+                className="sm:w-auto px-5 py-3.5 min-h-[48px] rounded-2xl bg-white hover:bg-slate-100 text-[#1a1a2e] font-display font-bold text-base border-[3.5px] border-[#1a1a2e] shadow-[0_5px_0_#1a1a2e] active:translate-y-1 transition-transform flex items-center justify-center gap-2 cursor-pointer"
               >
                 <Shuffle className="w-5 h-5" />
                 <span>Re-roll 7</span>
               </button>
               <button
                 onClick={onStartNextGame}
-                className="flex-1 py-3.5 rounded-2xl bg-[#22C55E] hover:bg-emerald-400 text-zinc-950 font-display font-bold text-lg border-[3px] border-zinc-950 shadow-[0_5px_0_#111111] active:translate-y-0.5 flex items-center justify-center gap-2 cursor-pointer"
+                className="relative overflow-hidden flex-1 py-3.5 min-h-[48px] rounded-2xl bg-[#34C759] hover:bg-emerald-400 text-[#1a1a2e] font-display font-bold text-lg border-[3.5px] border-[#1a1a2e] shadow-[0_5px_0_#1a1a2e] active:translate-y-1 transition-transform flex items-center justify-center gap-2 cursor-pointer"
               >
-                <Play className="w-5 h-5 fill-current" />
-                <span>Start Game 1 of 7</span>
+                <span className="absolute inset-0 gloss-icon-sheen pointer-events-none" />
+                <Play className="w-5 h-5 fill-current relative z-10" />
+                <span className="relative z-10">PLAY Game 1 of 7</span>
               </button>
             </div>
           </div>
@@ -199,17 +204,18 @@ export const PartyCupModal: React.FC<PartyCupModalProps> = ({
       delta: lastEntry?.pointsAwarded[idx] ?? 0,
       label: getPlayerLabel(idx, tournament),
       hex: getPlayerHex(idx, tournament),
+      isBot: tournament.mode === '2p' && idx === 1 && tournament.opponentMode === 'vs_cpu',
     }))
     .sort((a, b) => b.score - a.score);
   const topScore = Math.max(1, ranked[0]?.score ?? 1);
 
   return (
     <div className="fixed inset-0 z-50 bg-[#0F172A]/85 flex items-center justify-center p-3 sm:p-5 overflow-y-auto">
-      <div className="w-full max-w-lg bg-white text-zinc-950 border-[4px] border-zinc-950 rounded-[32px] overflow-hidden shadow-[0_10px_0_#111111] animate-pop-in">
+      <div className="w-full max-w-lg bg-[#FFFDF7] text-[#1a1a2e] border-[4px] border-[#1a1a2e] rounded-3xl overflow-hidden shadow-[0_8px_0_#1a1a2e] animate-pop-in">
         {/* Progress Header */}
-        <div className="px-6 py-4 bg-[#1E2936] text-white border-b-[4px] border-zinc-950 flex items-center justify-between">
+        <div className="px-6 py-4 bg-[#1E2936] text-white border-b-[4px] border-[#1a1a2e] flex items-center justify-between">
           <div>
-            <div className="text-[11px] font-mono font-bold text-[#FFC107] uppercase tracking-wider">
+            <div className="text-[11px] font-mono font-bold text-[#FFCC00] uppercase tracking-wider">
               Game {tournament.history.length} of 7 Complete
             </div>
             <h2 className="font-display text-2xl font-bold leading-tight">
@@ -220,11 +226,11 @@ export const PartyCupModal: React.FC<PartyCupModalProps> = ({
             {tournament.queue.map((_, i) => (
               <span
                 key={i}
-                className={`w-2.5 h-2.5 rounded-full border border-zinc-950 ${
+                className={`w-2.5 h-2.5 rounded-full border border-[#1a1a2e] ${
                   i < tournament.history.length
-                    ? 'bg-[#22C55E]'
+                    ? 'bg-[#34C759]'
                     : i === tournament.currentIndex
-                    ? 'bg-[#FFC107] scale-125'
+                    ? 'bg-[#FFCC00] scale-125'
                     : 'bg-slate-600'
                 }`}
               />
@@ -238,24 +244,25 @@ export const PartyCupModal: React.FC<PartyCupModalProps> = ({
             {ranked.map((row, rankIdx) => (
               <div
                 key={row.idx}
-                className={`flex items-center gap-3 p-2.5 rounded-2xl border-[2.5px] border-zinc-950 ${
-                  rankIdx === 0 ? 'bg-amber-100 shadow-[0_3px_0_#111111]' : 'bg-slate-50'
+                className={`flex items-center gap-3 p-2.5 rounded-2xl border-[3px] border-[#1a1a2e] ${
+                  rankIdx === 0 ? 'bg-amber-100 shadow-[0_4px_0_#1a1a2e]' : 'bg-white'
                 }`}
               >
                 <span className="w-6 text-center font-display font-bold text-lg text-zinc-700">
                   {rankIdx === 0 ? (
-                    <Crown className="w-5 h-5 fill-[#FFC107] text-zinc-950 mx-auto" />
+                    <Crown className="w-5 h-5 fill-[#FFCC00] text-[#1a1a2e] mx-auto" />
                   ) : (
                     rankIdx + 1
                   )}
                 </span>
                 <span
-                  className="px-2.5 py-1 rounded-xl border-2 border-zinc-950 font-display font-bold text-xs text-zinc-950 min-w-[44px] text-center"
-                  style={{ backgroundColor: row.hex }}
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full border-2 border-[#1a1a2e] font-display font-bold text-xs min-w-[56px] justify-center"
+                  style={{ backgroundColor: row.hex, color: row.idx === 3 ? '#1a1a2e' : '#FFFFFF' }}
                 >
-                  {row.label}
+                  <StickmanIcon color={row.idx === 3 ? '#1a1a2e' : '#FFFFFF'} size={15} isBot={row.isBot} />
+                  <span>{row.label}</span>
                 </span>
-                <div className="flex-1 h-4 bg-white border-2 border-zinc-950 rounded-full overflow-hidden">
+                <div className="flex-1 h-4 bg-slate-100 border-2 border-[#1a1a2e] rounded-full overflow-hidden">
                   <div
                     className="h-full transition-all duration-500 rounded-full"
                     style={{
@@ -266,7 +273,7 @@ export const PartyCupModal: React.FC<PartyCupModalProps> = ({
                 </div>
                 <div className="flex items-center gap-1.5 shrink-0">
                   {row.delta > 0 && (
-                    <span className="px-1.5 py-0.5 rounded-md bg-[#22C55E] text-zinc-950 font-mono text-[11px] font-bold border border-zinc-950">
+                    <span className="px-1.5 py-0.5 rounded-md bg-[#34C759] text-[#1a1a2e] font-mono text-[11px] font-bold border border-[#1a1a2e]">
                       +{row.delta}
                     </span>
                   )}
@@ -279,12 +286,12 @@ export const PartyCupModal: React.FC<PartyCupModalProps> = ({
           </div>
 
           {/* Up Next Game Card */}
-          <div className="mt-2 p-3 rounded-2xl bg-[#1E2936] text-white border-[3px] border-zinc-950 flex items-center gap-3.5">
+          <div className="mt-2 p-3 rounded-2xl bg-[#1E2936] text-white border-[3px] border-[#1a1a2e] shadow-[0_4px_0_#1a1a2e] flex items-center gap-3.5">
             <div className="w-14 h-14 rounded-2xl border-[3px] border-white bg-white overflow-hidden shrink-0">
               {renderGameIcon(nextGameId)}
             </div>
             <div className="min-w-0 flex-1">
-              <div className="text-[11px] font-mono font-bold text-[#FFC107] uppercase">
+              <div className="text-[11px] font-mono font-bold text-[#FFCC00] uppercase">
                 Up Next · Game {tournament.currentIndex + 1} of 7
               </div>
               <div className="font-display text-xl font-bold truncate">
@@ -296,16 +303,17 @@ export const PartyCupModal: React.FC<PartyCupModalProps> = ({
           <div className="flex gap-2.5 pt-1">
             <button
               onClick={onExit}
-              className="px-4 py-3 rounded-2xl bg-slate-100 hover:bg-slate-200 text-zinc-900 font-display font-bold text-sm border-[2.5px] border-zinc-950 cursor-pointer"
+              className="px-4 py-3 min-h-[48px] rounded-2xl bg-slate-100 hover:bg-slate-200 text-[#1a1a2e] font-display font-bold text-sm border-[3px] border-[#1a1a2e] shadow-[0_4px_0_#1a1a2e] active:translate-y-1 transition-transform cursor-pointer"
             >
               Quit Cup
             </button>
             <button
               onClick={onStartNextGame}
-              className="flex-1 py-3 rounded-2xl bg-[#29B6F6] hover:bg-sky-300 text-zinc-950 font-display font-bold text-lg border-[3px] border-zinc-950 shadow-[0_5px_0_#111111] active:translate-y-0.5 flex items-center justify-center gap-2 cursor-pointer"
+              className="relative overflow-hidden flex-1 py-3 min-h-[48px] rounded-2xl bg-[#007AFF] hover:bg-sky-500 text-white font-display font-bold text-lg border-[3px] border-[#1a1a2e] shadow-[0_5px_0_#1a1a2e] active:translate-y-1 transition-transform flex items-center justify-center gap-2 cursor-pointer"
             >
-              <span>Play Game {tournament.currentIndex + 1}</span>
-              <ArrowRight className="w-5 h-5" />
+              <span className="absolute inset-0 gloss-icon-sheen pointer-events-none" />
+              <span className="relative z-10">Play Game {tournament.currentIndex + 1}</span>
+              <ArrowRight className="w-5 h-5 relative z-10" />
             </button>
           </div>
         </div>
@@ -313,3 +321,4 @@ export const PartyCupModal: React.FC<PartyCupModalProps> = ({
     </div>
   );
 };
+

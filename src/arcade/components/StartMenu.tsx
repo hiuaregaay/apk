@@ -1,9 +1,12 @@
 import React, { useState } from 'react';
 import {
   Bot,
+  Compass,
   Crosshair,
   Crown,
+  Dices,
   Play,
+  RotateCcw,
   Settings,
   Sparkles,
   Trophy,
@@ -18,12 +21,17 @@ import tugOfWarIcon from '../../assets/images/icon_tug_of_war_1797612424055.jpg'
 import jadeSightCover from '../../assets/images/solo_jade_fps_cover_1797937318550.jpg';
 import { TwoPlayerOpponentMode } from '../types';
 import { FullscreenButton, PWAInstallButton } from './FullscreenInstallControls';
+import { STICKMAN_PLAYER_COLORS, StickmanIcon } from './StickmanBadge';
 
 interface StartMenuProps {
   muted: boolean;
   twoPlayerCount: number;
   partyGameCount: number;
   soloGameCount: number;
+  hasSavedAdventure?: boolean;
+  savedAdventureLabel?: string;
+  onOpenAdventure: () => void;
+  onResumeAdventure: () => void;
   onToggleMute: () => void;
   onOpenSettings: () => void;
   onEnterSolo: () => void;
@@ -31,13 +39,15 @@ interface StartMenuProps {
   onStartPartyCup: (playerCount: 2 | 3 | 4, opponent?: TwoPlayerOpponentMode) => void;
 }
 
-const NUM_COLORS = ['#29B6F6', '#FF3B30', '#22C55E', '#FFC107'];
-
 export const StartMenu: React.FC<StartMenuProps> = ({
   muted,
   twoPlayerCount,
   partyGameCount,
   soloGameCount,
+  hasSavedAdventure = false,
+  savedAdventureLabel,
+  onOpenAdventure,
+  onResumeAdventure,
   onToggleMute,
   onOpenSettings,
   onEnterSolo,
@@ -47,24 +57,19 @@ export const StartMenu: React.FC<StartMenuProps> = ({
   const [showCupPicker, setShowCupPicker] = useState(false);
 
   return (
-    <div className="fixed inset-0 overflow-y-auto overflow-x-hidden bg-[#182230] text-white flex flex-col justify-between pt-safe pb-safe">
-      {/* Bold Diagonal JindoBlu Arcade Backdrop */}
+    <div className="fixed inset-0 overflow-y-auto overflow-x-hidden bg-[#1D2B3E] text-white flex flex-col justify-between pt-safe pb-safe">
+      {/* Bold Glossy Stickman Party Backdrop */}
       <div className="fixed inset-0 pointer-events-none overflow-hidden" aria-hidden="true">
-        {/* Diagonal vibrant corner panels */}
         <div
-          className="absolute -top-24 -left-24 w-[65vw] h-[65vh] bg-[#29B6F6]/20 border-[6px] border-[#111822] rotate-[-14deg]"
+          className="absolute -top-24 -left-24 w-[65vw] h-[65vh] bg-[#007AFF]/20 border-[6px] border-[#1a1a2e] rotate-[-14deg]"
           style={{ borderRadius: '60px' }}
         />
         <div
-          className="absolute -bottom-28 -right-24 w-[65vw] h-[65vh] bg-[#FF3B30]/20 border-[6px] border-[#111822] rotate-[-14deg]"
+          className="absolute -bottom-28 -right-24 w-[65vw] h-[65vh] bg-[#FF3B30]/20 border-[6px] border-[#1a1a2e] rotate-[-14deg]"
           style={{ borderRadius: '60px' }}
         />
-        <div
-          className="absolute top-[18%] right-[-8%] w-[36vw] h-[36vw] max-w-[380px] max-h-[380px] bg-[#FFC107]/14 rounded-full border-[5px] border-white/10 animate-float-drift"
-        />
-        <div
-          className="absolute bottom-[14%] left-[-6%] w-[30vw] h-[30vw] max-w-[320px] max-h-[320px] bg-[#22C55E]/14 rounded-full border-[5px] border-white/10 animate-float-slow"
-        />
+        <div className="absolute top-[18%] right-[-8%] w-[36vw] h-[36vw] max-w-[380px] max-h-[380px] bg-[#FFCC00]/16 rounded-full border-[5px] border-white/10 animate-float-drift" />
+        <div className="absolute bottom-[14%] left-[-6%] w-[30vw] h-[30vw] max-w-[320px] max-h-[320px] bg-[#34C759]/16 rounded-full border-[5px] border-white/10 animate-float-slow" />
 
         {/* Subtle Halftone Dot Grid */}
         <div
@@ -74,55 +79,13 @@ export const StartMenu: React.FC<StartMenuProps> = ({
             backgroundSize: '26px 26px',
           }}
         />
-
-        {/* Floating Vector Arcade Motifs */}
-        <svg
-          className="hidden sm:block absolute top-[16%] left-[8%] w-16 h-16 animate-float-bob opacity-75"
-          viewBox="0 0 64 64"
-        >
-          <circle cx="32" cy="26" r="18" fill="#FF3B30" stroke="#111111" strokeWidth="4" />
-          <rect x="26" y="42" width="12" height="16" rx="4" fill="#FF3B30" stroke="#111111" strokeWidth="4" />
-          <circle cx="46" cy="18" r="6" fill="#FFC107" stroke="#111111" strokeWidth="3" />
-        </svg>
-
-        <svg
-          className="hidden sm:block absolute top-[22%] right-[10%] w-16 h-16 animate-float-slow opacity-75"
-          viewBox="0 0 64 64"
-        >
-          <polygon
-            points="8,44 16,18 32,32 48,18 56,44 48,50 16,50"
-            fill="#FFC107"
-            stroke="#111111"
-            strokeWidth="4"
-            strokeLinejoin="round"
-          />
-          <circle cx="16" cy="16" r="4" fill="#FFFFFF" stroke="#111111" strokeWidth="2.5" />
-          <circle cx="48" cy="16" r="4" fill="#FFFFFF" stroke="#111111" strokeWidth="2.5" />
-        </svg>
-
-        <svg
-          className="hidden md:block absolute bottom-[18%] left-[12%] w-16 h-16 animate-float-drift opacity-70"
-          viewBox="0 0 64 64"
-        >
-          <circle cx="32" cy="32" r="22" fill="#29B6F6" stroke="#111111" strokeWidth="4" />
-          <circle cx="32" cy="32" r="10" fill="#0284C7" stroke="#111111" strokeWidth="3.5" />
-        </svg>
-
-        <svg
-          className="hidden md:block absolute bottom-[20%] right-[11%] w-16 h-16 animate-float-bob opacity-75"
-          viewBox="0 0 64 64"
-        >
-          <circle cx="32" cy="32" r="24" fill="#22C55E" stroke="#111111" strokeWidth="4" />
-          <circle cx="32" cy="32" r="14" fill="#FFFFFF" stroke="#111111" strokeWidth="3" />
-          <circle cx="32" cy="32" r="6" fill="#FF3B30" stroke="#111111" strokeWidth="2.5" />
-        </svg>
       </div>
 
       {/* Minimal Top Utility Bar */}
       <header className="relative z-10 w-full max-w-5xl mx-auto px-4 sm:px-6 pt-3 pb-1 flex items-center justify-between">
-        <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-[#111822]/90 border-2 border-slate-700 text-xs font-display font-bold tracking-wide text-slate-200">
-          <Sparkles className="w-3.5 h-3.5 text-[#FFC107]" />
-          <span>{twoPlayerCount + partyGameCount + soloGameCount} Local & Solo Games</span>
+        <div className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#111822]/90 border-[2.5px] border-[#1a1a2e] shadow-[0_3px_0_#1a1a2e] text-xs font-display font-bold tracking-wide text-slate-100">
+          <Sparkles className="w-3.5 h-3.5 text-[#FFCC00]" />
+          <span>{twoPlayerCount + partyGameCount + soloGameCount} Games · Party Board</span>
         </div>
 
         <div className="flex items-center gap-2">
@@ -130,18 +93,18 @@ export const StartMenu: React.FC<StartMenuProps> = ({
           <FullscreenButton />
           <button
             onClick={onToggleMute}
-            className="w-11 h-11 rounded-2xl bg-white hover:bg-amber-100 text-zinc-950 border-[3px] border-zinc-950 shadow-[0_4px_0_#111111] active:translate-y-0.5 flex items-center justify-center cursor-pointer transition-transform"
+            className="w-11 h-11 rounded-2xl bg-white hover:bg-amber-100 text-[#1a1a2e] border-[3px] border-[#1a1a2e] shadow-[0_5px_0_#1a1a2e] active:translate-y-1 flex items-center justify-center cursor-pointer transition-transform"
             aria-label={muted ? 'Unmute Sound' : 'Mute Sound'}
           >
             {muted ? (
               <VolumeX className="w-5 h-5 text-[#FF3B30]" />
             ) : (
-              <Volume2 className="w-5 h-5 text-zinc-950" />
+              <Volume2 className="w-5 h-5 text-[#1a1a2e]" />
             )}
           </button>
           <button
             onClick={onOpenSettings}
-            className="px-3.5 h-11 rounded-2xl bg-[#FFC107] hover:bg-amber-300 text-zinc-950 border-[3px] border-zinc-950 shadow-[0_4px_0_#111111] active:translate-y-0.5 flex items-center gap-1.5 font-display font-bold text-sm cursor-pointer transition-transform"
+            className="px-3.5 h-11 rounded-2xl bg-[#FFCC00] hover:bg-amber-300 text-[#1a1a2e] border-[3px] border-[#1a1a2e] shadow-[0_5px_0_#1a1a2e] active:translate-y-1 flex items-center gap-1.5 font-display font-bold text-sm cursor-pointer transition-transform"
             aria-label="Controls and Settings"
           >
             <Settings className="w-4 h-4" />
@@ -151,22 +114,33 @@ export const StartMenu: React.FC<StartMenuProps> = ({
       </header>
 
       {/* Main Center Stage */}
-      <main className="relative z-10 flex-1 w-full max-w-5xl mx-auto px-4 sm:px-6 py-4 sm:py-6 flex flex-col items-center justify-center gap-6 sm:gap-7">
-        {/* Hero Title Lockup */}
+      <main className="relative z-10 flex-1 w-full max-w-5xl mx-auto px-4 sm:px-6 py-3 sm:py-5 flex flex-col items-center justify-center gap-5 sm:gap-6">
+        {/* Hero Title Lockup + 4 Stickman Player Color Squad */}
         <div className="flex flex-col items-center text-center animate-pop-in">
-          {/* Iconic 1 2 3 4 Color Blocks */}
           <div className="flex items-center gap-2 sm:gap-3 mb-2">
             {[1, 2, 3, 4].map((num, idx) => (
               <div
                 key={num}
-                className="w-12 h-12 sm:w-16 sm:h-16 rounded-2xl border-[4px] border-zinc-950 font-display font-bold text-2xl sm:text-4xl text-zinc-950 flex items-center justify-center shadow-[0_5px_0_#111111] animate-tile-enter"
+                className="relative overflow-hidden w-14 h-14 sm:w-16 sm:h-16 rounded-2xl border-[3.5px] border-[#1a1a2e] font-display font-bold flex flex-col items-center justify-center shadow-[0_5px_0_#1a1a2e] animate-tile-enter"
                 style={{
-                  backgroundColor: NUM_COLORS[idx],
+                  backgroundColor: STICKMAN_PLAYER_COLORS[idx],
                   transform: `rotate(${idx % 2 === 0 ? -5 : 5}deg)`,
-                  animationDelay: `${idx * 65}ms`,
+                  animationDelay: `${idx * 60}ms`,
                 }}
               >
-                {num}
+                <span className="absolute inset-0 gloss-icon-sheen pointer-events-none" />
+                <StickmanIcon
+                  color={idx === 3 ? '#1a1a2e' : '#FFFFFF'}
+                  size={34}
+                  pose={idx % 2 === 0 ? 'cheer' : 'run'}
+                  className="relative z-10"
+                />
+                <span
+                  className="relative z-10 -mt-1 text-[10px] font-display font-bold leading-none"
+                  style={{ color: idx === 3 ? '#1a1a2e' : '#FFFFFF' }}
+                >
+                  P{num}
+                </span>
               </div>
             ))}
           </div>
@@ -175,59 +149,87 @@ export const StartMenu: React.FC<StartMenuProps> = ({
             DUELBOX
           </h1>
 
-          {/* Iconic Blue/Red/Green/Yellow underline ribbon */}
-          <div className="w-64 sm:w-96 h-3 mt-2.5 rounded-full overflow-hidden flex border-[2.5px] border-zinc-950 shadow-[0_3px_0_#111111]">
-            <div className="flex-1 bg-[#29B6F6]" />
+          {/* Signature Red / Blue / Green / Yellow Ribbon */}
+          <div className="w-64 sm:w-96 h-3.5 mt-2.5 rounded-full overflow-hidden flex border-[3px] border-[#1a1a2e] shadow-[0_4px_0_#1a1a2e]">
             <div className="flex-1 bg-[#FF3B30]" />
-            <div className="flex-1 bg-[#22C55E]" />
-            <div className="flex-1 bg-[#FFC107]" />
+            <div className="flex-1 bg-[#007AFF]" />
+            <div className="flex-1 bg-[#34C759]" />
+            <div className="flex-1 bg-[#FFCC00]" />
           </div>
 
-          <p className="mt-2.5 text-sm sm:text-base font-display font-semibold text-slate-200 tracking-wide">
-            All {twoPlayerCount + partyGameCount} Games Playable in 2P, 3P & 4P
+          <p className="mt-2.5 text-sm sm:text-base font-display font-semibold text-slate-100 tracking-wide">
+            Stickman Party Board Adventure + {twoPlayerCount + partyGameCount} Couch Games
           </p>
         </div>
 
+        {/* FEATURED STICKMAN PARTY BOARD ADVENTURE BANNER */}
+        <div className="w-full max-w-4xl animate-pop-in" style={{ animationDelay: '70ms' }}>
+          <div className="relative overflow-hidden rounded-3xl border-[4px] border-[#1a1a2e] bg-gradient-to-r from-[#FF3B30] via-[#FF9500] to-[#FFCC00] p-4 sm:p-5 shadow-[0_6px_0_#1a1a2e] flex flex-col sm:flex-row items-center justify-between gap-3.5">
+            <div className="flex items-center gap-3.5 text-left">
+              <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-white border-[3.5px] border-[#1a1a2e] shadow-[0_4px_0_#1a1a2e] flex items-center justify-center shrink-0">
+                <Dices className="w-8 h-8 text-[#FF3B30]" />
+              </div>
+              <div>
+                <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#1a1a2e] text-[#FFCC00] text-[11px] font-display font-bold uppercase tracking-wider">
+                  <Compass className="w-3.5 h-3.5" />
+                  <span>2–4P Board Party Mode</span>
+                </div>
+                <h2 className="font-display text-2xl sm:text-3xl font-bold text-white comic-text-shadow leading-tight mt-0.5">
+                  ADVENTURE MODE
+                </h2>
+                <p className="text-xs sm:text-sm font-bold text-[#1a1a2e]">
+                  Roll dice, race for Trophy Pedestals & battle in mini-games!
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2.5 w-full sm:w-auto shrink-0">
+              {hasSavedAdventure && (
+                <button
+                  onClick={onResumeAdventure}
+                  className="relative overflow-hidden flex-1 sm:flex-initial px-4 py-3 min-h-[48px] rounded-2xl bg-[#007AFF] hover:bg-sky-500 text-white font-display font-bold text-sm sm:text-base border-[3.5px] border-[#1a1a2e] shadow-[0_5px_0_#1a1a2e] active:translate-y-1 transition-transform flex items-center justify-center gap-1.5 cursor-pointer"
+                >
+                  <RotateCcw className="w-4 h-4" />
+                  <span>RESUME{savedAdventureLabel ? ` · ${savedAdventureLabel}` : ''}</span>
+                </button>
+              )}
+              <button
+                onClick={onOpenAdventure}
+                className="relative overflow-hidden flex-1 sm:flex-initial px-6 py-3 min-h-[48px] rounded-2xl bg-[#34C759] hover:bg-emerald-400 text-[#1a1a2e] font-display font-bold text-lg border-[3.5px] border-[#1a1a2e] shadow-[0_5px_0_#1a1a2e] active:translate-y-1 transition-transform flex items-center justify-center gap-2 cursor-pointer"
+              >
+                <span className="absolute inset-0 gloss-icon-sheen pointer-events-none" />
+                <Play className="w-5 h-5 fill-current relative z-10" />
+                <span className="relative z-10">{hasSavedAdventure ? 'NEW BOARD' : 'PLAY'}</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
         {/* Tilted Arcade Promo Showcase Icons */}
-        <div className="flex items-center justify-center gap-3 sm:gap-5 -my-1 animate-pop-in" style={{ animationDelay: '100ms' }}>
+        <div className="hidden sm:flex items-center justify-center gap-4 -my-1 animate-pop-in" style={{ animationDelay: '100ms' }}>
           <button
             type="button"
             onClick={() => onEnterMode(2, 'local_2p')}
-            className="w-20 h-20 sm:w-26 sm:h-26 rounded-2xl border-[4px] border-white bg-[#16B896] overflow-hidden shadow-[0_6px_0_#111111] -rotate-6 hover:rotate-0 hover:-translate-y-1 transition-transform cursor-pointer"
+            className="w-20 h-20 rounded-2xl border-[3.5px] border-white bg-[#16B896] overflow-hidden shadow-[0_5px_0_#1a1a2e] -rotate-6 hover:rotate-0 hover:-translate-y-1 transition-transform cursor-pointer"
             aria-label="Preview Tug of War"
           >
-            <img
-              src={tugOfWarIcon}
-              alt="Tug of War icon"
-              referrerPolicy="no-referrer"
-              className="w-full h-full object-cover"
-            />
+            <img src={tugOfWarIcon} alt="Tug of War icon" referrerPolicy="no-referrer" className="w-full h-full object-cover" />
           </button>
           <button
             type="button"
             onClick={() => onEnterMode(2, 'local_2p')}
-            className="w-24 h-24 sm:w-30 sm:h-30 rounded-3xl border-[4px] border-white bg-[#29B6F6] overflow-hidden shadow-[0_8px_0_#111111] -translate-y-2 hover:scale-105 transition-transform cursor-pointer z-10"
+            className="w-24 h-24 rounded-3xl border-[4px] border-white bg-[#007AFF] overflow-hidden shadow-[0_6px_0_#1a1a2e] -translate-y-1 hover:scale-105 transition-transform cursor-pointer z-10"
             aria-label="Preview Air Hockey"
           >
-            <img
-              src={airHockeyIcon}
-              alt="Air Hockey icon"
-              referrerPolicy="no-referrer"
-              className="w-full h-full object-cover scale-[1.14]"
-            />
+            <img src={airHockeyIcon} alt="Air Hockey icon" referrerPolicy="no-referrer" className="w-full h-full object-cover scale-[1.14]" />
           </button>
           <button
             type="button"
             onClick={() => onEnterMode(2, 'local_2p')}
-            className="w-20 h-20 sm:w-26 sm:h-26 rounded-2xl border-[4px] border-white bg-[#FFC107] overflow-hidden shadow-[0_6px_0_#111111] rotate-6 hover:rotate-0 hover:-translate-y-1 transition-transform cursor-pointer"
+            className="w-20 h-20 rounded-2xl border-[3.5px] border-white bg-[#FFCC00] overflow-hidden shadow-[0_5px_0_#1a1a2e] rotate-6 hover:rotate-0 hover:-translate-y-1 transition-transform cursor-pointer"
             aria-label="Preview Ping Pong"
           >
-            <img
-              src={pingPongIcon}
-              alt="Ping Pong icon"
-              referrerPolicy="no-referrer"
-              className="w-full h-full object-cover"
-            />
+            <img src={pingPongIcon} alt="Ping Pong icon" referrerPolicy="no-referrer" className="w-full h-full object-cover" />
           </button>
         </div>
 
@@ -236,7 +238,7 @@ export const StartMenu: React.FC<StartMenuProps> = ({
           {/* 1 PLAYER FPS */}
           <button
             onClick={onEnterSolo}
-            className="group relative rounded-[28px] border-[4px] border-zinc-950 bg-[#121614] overflow-hidden p-4 sm:p-5 text-left shadow-[0_7px_0_#111111] hover:-translate-y-1 active:translate-y-1 transition-transform cursor-pointer animate-tile-enter"
+            className="group relative rounded-3xl border-[4px] border-[#1a1a2e] bg-[#121614] overflow-hidden p-4 sm:p-5 text-left shadow-[0_6px_0_#1a1a2e] hover:-translate-y-1 active:translate-y-1 transition-transform cursor-pointer animate-tile-enter"
             style={{ animationDelay: '90ms' }}
           >
             <img
@@ -246,10 +248,10 @@ export const StartMenu: React.FC<StartMenuProps> = ({
             />
             <div className="absolute inset-0 bg-gradient-to-t from-[#090C0A] via-[#090C0A]/65 to-[#090C0A]/30" />
             <div className="relative z-10 flex items-center justify-between mb-3">
-              <span className="w-12 h-12 rounded-2xl bg-[#16A34A] border-[3px] border-zinc-950 flex items-center justify-center font-display text-2xl font-bold text-white shadow-[0_3px_0_#111111]">
+              <span className="w-12 h-12 rounded-2xl bg-[#FF3B30] border-[3px] border-[#1a1a2e] flex items-center justify-center font-display text-2xl font-bold text-white shadow-[0_3px_0_#1a1a2e]">
                 1P
               </span>
-              <span className="px-2.5 py-1 rounded-xl bg-[#090C0A]/90 border border-[#22C55E]/70 text-[#86EFAC] text-[11px] font-mono font-bold">
+              <span className="px-2.5 py-1 rounded-full bg-[#090C0A]/90 border-2 border-[#34C759] text-[#86EFAC] text-[11px] font-mono font-bold">
                 {soloGameCount} Games
               </span>
             </div>
@@ -257,90 +259,90 @@ export const StartMenu: React.FC<StartMenuProps> = ({
               1 Player
             </div>
             <div className="relative z-10 text-xs font-bold text-[#D9F99D] mt-0.5 flex items-center gap-1">
-              <Crosshair className="w-3.5 h-3.5 text-[#4ADE80]" />
+              <Crosshair className="w-3.5 h-3.5 text-[#34C759]" />
               Roblox-Inspired Solo
             </div>
-            <div className="relative z-10 mt-3 flex items-center gap-1.5 text-xs font-display font-bold text-white bg-[#15803D] border-2 border-zinc-950 rounded-xl px-3 py-1.5 w-fit shadow-[0_2px_0_#111111] group-hover:bg-[#22C55E] group-hover:text-zinc-950 transition-colors">
+            <div className="relative z-10 mt-3 flex items-center gap-1.5 text-xs font-display font-bold text-[#1a1a2e] bg-[#34C759] border-[2.5px] border-[#1a1a2e] rounded-full px-3.5 py-1.5 w-fit shadow-[0_3px_0_#1a1a2e] group-hover:bg-emerald-300 transition-colors">
               <Play className="w-3.5 h-3.5 fill-current" />
-              <span>Play 1P</span>
+              <span>PLAY</span>
             </div>
           </button>
 
           {/* 2 PLAYERS */}
           <button
             onClick={() => onEnterMode(2, 'local_2p')}
-            className="group relative rounded-[28px] border-[4px] border-zinc-950 bg-gradient-to-br from-[#29B6F6] via-[#29B6F6] to-[#FF3B30] p-4 sm:p-5 text-left shadow-[0_7px_0_#111111] hover:-translate-y-1 active:translate-y-1 transition-transform cursor-pointer animate-tile-enter"
+            className="group relative overflow-hidden rounded-3xl border-[4px] border-[#1a1a2e] bg-gradient-to-br from-[#FF3B30] to-[#007AFF] p-4 sm:p-5 text-left shadow-[0_6px_0_#1a1a2e] hover:-translate-y-1 active:translate-y-1 transition-transform cursor-pointer animate-tile-enter"
             style={{ animationDelay: '140ms' }}
           >
-            <div className="flex items-center justify-between mb-3">
-              <span className="w-12 h-12 rounded-2xl bg-white border-[3px] border-zinc-950 flex items-center justify-center font-display text-2xl font-bold text-zinc-950 shadow-[0_3px_0_#111111]">
+            <div className="relative z-10 flex items-center justify-between mb-3">
+              <span className="w-12 h-12 rounded-2xl bg-white border-[3px] border-[#1a1a2e] flex items-center justify-center font-display text-2xl font-bold text-[#1a1a2e] shadow-[0_3px_0_#1a1a2e]">
                 2P
               </span>
-              <span className="px-2.5 py-1 rounded-xl bg-[#111822] text-white text-[11px] font-mono font-bold">
+              <span className="px-2.5 py-1 rounded-full bg-[#1a1a2e] text-white text-[11px] font-mono font-bold">
                 {twoPlayerCount + partyGameCount} Games
               </span>
             </div>
-            <div className="font-display text-2xl font-bold text-white comic-text-shadow leading-tight">
+            <div className="relative z-10 font-display text-2xl font-bold text-white comic-text-shadow leading-tight">
               2 Players
             </div>
-            <div className="text-xs font-bold text-white/95 mt-0.5">
+            <div className="relative z-10 text-xs font-bold text-white/95 mt-0.5">
               Duels + Party Arenas
             </div>
-            <div className="mt-3 flex items-center gap-1.5 text-xs font-display font-bold text-zinc-950 bg-white border-2 border-zinc-950 rounded-xl px-3 py-1.5 w-fit shadow-[0_2px_0_#111111] group-hover:bg-[#FFC107] transition-colors">
+            <div className="relative z-10 mt-3 flex items-center gap-1.5 text-xs font-display font-bold text-[#1a1a2e] bg-white border-[2.5px] border-[#1a1a2e] rounded-full px-3.5 py-1.5 w-fit shadow-[0_3px_0_#1a1a2e] group-hover:bg-[#FFCC00] transition-colors">
               <Play className="w-3.5 h-3.5 fill-current" />
-              <span>Play 2P</span>
+              <span>PLAY</span>
             </div>
           </button>
 
           {/* 3 PLAYERS */}
           <button
             onClick={() => onEnterMode(3)}
-            className="group relative rounded-[28px] border-[4px] border-zinc-950 bg-[#22C55E] p-4 sm:p-5 text-left shadow-[0_7px_0_#111111] hover:-translate-y-1 active:translate-y-1 transition-transform cursor-pointer animate-tile-enter"
+            className="group relative overflow-hidden rounded-3xl border-[4px] border-[#1a1a2e] bg-[#34C759] p-4 sm:p-5 text-left shadow-[0_6px_0_#1a1a2e] hover:-translate-y-1 active:translate-y-1 transition-transform cursor-pointer animate-tile-enter"
             style={{ animationDelay: '210ms' }}
           >
-            <div className="flex items-center justify-between mb-3">
-              <span className="w-12 h-12 rounded-2xl bg-white border-[3px] border-zinc-950 flex items-center justify-center font-display text-2xl font-bold text-zinc-950 shadow-[0_3px_0_#111111]">
+            <div className="relative z-10 flex items-center justify-between mb-3">
+              <span className="w-12 h-12 rounded-2xl bg-white border-[3px] border-[#1a1a2e] flex items-center justify-center font-display text-2xl font-bold text-[#1a1a2e] shadow-[0_3px_0_#1a1a2e]">
                 3P
               </span>
-              <span className="px-2.5 py-1 rounded-xl bg-[#111822] text-white text-[11px] font-mono font-bold">
+              <span className="px-2.5 py-1 rounded-full bg-[#1a1a2e] text-white text-[11px] font-mono font-bold">
                 {twoPlayerCount + partyGameCount} Games
               </span>
             </div>
-            <div className="font-display text-2xl font-bold text-white comic-text-shadow leading-tight">
+            <div className="relative z-10 font-display text-2xl font-bold text-white comic-text-shadow leading-tight">
               3 Players
             </div>
-            <div className="text-xs font-bold text-zinc-950 mt-0.5">
+            <div className="relative z-10 text-xs font-bold text-[#1a1a2e] mt-0.5">
               Arenas + Tri-Duel Brackets
             </div>
-            <div className="mt-3 flex items-center gap-1.5 text-xs font-display font-bold text-zinc-950 bg-white border-2 border-zinc-950 rounded-xl px-3 py-1.5 w-fit shadow-[0_2px_0_#111111] group-hover:bg-[#FFC107] transition-colors">
+            <div className="relative z-10 mt-3 flex items-center gap-1.5 text-xs font-display font-bold text-[#1a1a2e] bg-white border-[2.5px] border-[#1a1a2e] rounded-full px-3.5 py-1.5 w-fit shadow-[0_3px_0_#1a1a2e] group-hover:bg-[#FFCC00] transition-colors">
               <Play className="w-3.5 h-3.5 fill-current" />
-              <span>Play 3P</span>
+              <span>PLAY</span>
             </div>
           </button>
 
           {/* 4 PLAYERS */}
           <button
             onClick={() => onEnterMode(4)}
-            className="group relative rounded-[28px] border-[4px] border-zinc-950 bg-[#FFC107] p-4 sm:p-5 text-left shadow-[0_7px_0_#111111] hover:-translate-y-1 active:translate-y-1 transition-transform cursor-pointer animate-tile-enter"
+            className="group relative overflow-hidden rounded-3xl border-[4px] border-[#1a1a2e] bg-[#FFCC00] p-4 sm:p-5 text-left shadow-[0_6px_0_#1a1a2e] hover:-translate-y-1 active:translate-y-1 transition-transform cursor-pointer animate-tile-enter"
             style={{ animationDelay: '280ms' }}
           >
-            <div className="flex items-center justify-between mb-3">
-              <span className="w-12 h-12 rounded-2xl bg-white border-[3px] border-zinc-950 flex items-center justify-center font-display text-2xl font-bold text-zinc-950 shadow-[0_3px_0_#111111]">
+            <div className="relative z-10 flex items-center justify-between mb-3">
+              <span className="w-12 h-12 rounded-2xl bg-white border-[3px] border-[#1a1a2e] flex items-center justify-center font-display text-2xl font-bold text-[#1a1a2e] shadow-[0_3px_0_#1a1a2e]">
                 4P
               </span>
-              <span className="px-2.5 py-1 rounded-xl bg-[#111822] text-white text-[11px] font-mono font-bold">
+              <span className="px-2.5 py-1 rounded-full bg-[#1a1a2e] text-white text-[11px] font-mono font-bold">
                 {twoPlayerCount + partyGameCount} Games
               </span>
             </div>
-            <div className="font-display text-2xl font-bold text-zinc-950 leading-tight">
+            <div className="relative z-10 font-display text-2xl font-bold text-[#1a1a2e] leading-tight">
               4 Players
             </div>
-            <div className="text-xs font-bold text-zinc-900 mt-0.5">
+            <div className="relative z-10 text-xs font-bold text-zinc-900 mt-0.5">
               Arenas + Brackets & 2v2
             </div>
-            <div className="mt-3 flex items-center gap-1.5 text-xs font-display font-bold text-zinc-950 bg-white border-2 border-zinc-950 rounded-xl px-3 py-1.5 w-fit shadow-[0_2px_0_#111111] group-hover:bg-[#29B6F6] transition-colors">
+            <div className="relative z-10 mt-3 flex items-center gap-1.5 text-xs font-display font-bold text-[#1a1a2e] bg-white border-[2.5px] border-[#1a1a2e] rounded-full px-3.5 py-1.5 w-fit shadow-[0_3px_0_#1a1a2e] group-hover:bg-[#007AFF] group-hover:text-white transition-colors">
               <Play className="w-3.5 h-3.5 fill-current" />
-              <span>Play 4P</span>
+              <span>PLAY</span>
             </div>
           </button>
         </div>
@@ -349,13 +351,13 @@ export const StartMenu: React.FC<StartMenuProps> = ({
         <div className="w-full max-w-3xl flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-3 animate-tile-enter" style={{ animationDelay: '340ms' }}>
           <button
             onClick={() => setShowCupPicker(true)}
-            className="flex-1 px-6 py-3.5 rounded-2xl bg-[#1E2936] hover:bg-[#263445] border-[3.5px] border-[#FFC107] text-white shadow-[0_6px_0_#111111] active:translate-y-0.5 transition-all flex items-center justify-center gap-3 cursor-pointer"
+            className="flex-1 px-6 py-3.5 min-h-[54px] rounded-2xl bg-[#1E2936] hover:bg-[#263445] border-[3.5px] border-[#FFCC00] text-white shadow-[0_5px_0_#1a1a2e] active:translate-y-1 transition-all flex items-center justify-center gap-3 cursor-pointer"
           >
-            <div className="w-9 h-9 rounded-xl bg-[#FFC107] border-2 border-zinc-950 flex items-center justify-center shrink-0 animate-pulse-badge">
-              <Trophy className="w-5 h-5 text-zinc-950" />
+            <div className="w-9 h-9 rounded-xl bg-[#FFCC00] border-[2.5px] border-[#1a1a2e] flex items-center justify-center shrink-0 animate-pulse-badge">
+              <Trophy className="w-5 h-5 text-[#1a1a2e]" />
             </div>
             <div className="text-left">
-              <div className="font-display text-lg font-bold leading-none text-[#FFC107]">
+              <div className="font-display text-lg font-bold leading-none text-[#FFCC00]">
                 Party Cup Tournament
               </div>
               <div className="text-[11px] font-semibold text-slate-300 mt-0.5">
@@ -366,7 +368,7 @@ export const StartMenu: React.FC<StartMenuProps> = ({
 
           <button
             onClick={() => onEnterMode(2, 'vs_cpu')}
-            className="sm:w-auto px-5 py-3.5 rounded-2xl bg-white hover:bg-rose-50 border-[3.5px] border-zinc-950 text-zinc-950 shadow-[0_6px_0_#111111] active:translate-y-0.5 transition-all flex items-center justify-center gap-2 font-display font-bold text-base cursor-pointer whitespace-nowrap"
+            className="sm:w-auto px-5 py-3.5 min-h-[54px] rounded-2xl bg-white hover:bg-rose-50 border-[3.5px] border-[#1a1a2e] text-[#1a1a2e] shadow-[0_5px_0_#1a1a2e] active:translate-y-1 transition-all flex items-center justify-center gap-2 font-display font-bold text-base cursor-pointer whitespace-nowrap"
           >
             <Bot className="w-5 h-5 text-[#FF3B30]" />
             <span>1P vs Bot</span>
@@ -376,23 +378,23 @@ export const StartMenu: React.FC<StartMenuProps> = ({
 
       {/* Quiet Footer */}
       <footer className="relative z-10 w-full max-w-5xl mx-auto px-4 pb-3 text-center text-[11px] font-mono text-slate-400">
-        No accounts · No waiting · Instant couch play on one screen
+        No accounts · Instant couch play on one screen
       </footer>
 
       {/* Party Cup Player Count Picker Modal */}
       {showCupPicker && (
         <div className="fixed inset-0 z-50 bg-[#0F172A]/80 flex items-center justify-center p-4">
-          <div className="w-full max-w-md bg-white text-zinc-950 border-[4px] border-zinc-950 rounded-[30px] overflow-hidden shadow-[0_10px_0_#111111] animate-pop-in">
-            <div className="px-6 py-4 bg-[#FFC107] border-b-[3px] border-zinc-950 flex items-center justify-between">
+          <div className="w-full max-w-md bg-[#FFFDF7] text-[#1a1a2e] border-[4px] border-[#1a1a2e] rounded-3xl overflow-hidden shadow-[0_8px_0_#1a1a2e] animate-pop-in">
+            <div className="px-6 py-4 bg-[#FFCC00] border-b-[4px] border-[#1a1a2e] flex items-center justify-between">
               <div className="flex items-center gap-2.5">
-                <Crown className="w-6 h-6 text-zinc-950 fill-white" />
+                <Crown className="w-6 h-6 text-[#1a1a2e] fill-white" />
                 <h2 className="font-display text-2xl font-bold leading-none">
                   Start 7-Game Cup
                 </h2>
               </div>
               <button
                 onClick={() => setShowCupPicker(false)}
-                className="p-2 rounded-xl bg-white border-2 border-zinc-950 cursor-pointer"
+                className="p-2 min-w-[44px] min-h-[44px] flex items-center justify-center rounded-2xl bg-white border-[3px] border-[#1a1a2e] shadow-[0_3px_0_#1a1a2e] active:translate-y-0.5 cursor-pointer"
                 aria-label="Close"
               >
                 <X className="w-4 h-4" />
@@ -400,8 +402,8 @@ export const StartMenu: React.FC<StartMenuProps> = ({
             </div>
 
             <div className="p-5 space-y-3">
-              <p className="text-xs sm:text-sm text-zinc-600 font-medium text-center">
-                Pick your squad! We’ll shuffle <strong>7 unique games</strong> and crown the winner on the podium.
+              <p className="text-xs sm:text-sm text-zinc-600 font-semibold text-center">
+                Pick your squad! Shuffle <strong>7 unique games</strong> and crown the winner on the podium.
               </p>
 
               <button
@@ -409,22 +411,22 @@ export const StartMenu: React.FC<StartMenuProps> = ({
                   setShowCupPicker(false);
                   onStartPartyCup(2, 'local_2p');
                 }}
-                className="w-full p-3.5 rounded-2xl bg-[#29B6F6] hover:bg-sky-300 border-[3px] border-zinc-950 shadow-[0_4px_0_#111111] active:translate-y-0.5 flex items-center justify-between cursor-pointer"
+                className="w-full p-3.5 min-h-[56px] rounded-2xl bg-[#007AFF] hover:bg-sky-500 text-white border-[3.5px] border-[#1a1a2e] shadow-[0_5px_0_#1a1a2e] active:translate-y-1 transition-transform flex items-center justify-between cursor-pointer"
               >
                 <div className="flex items-center gap-3">
-                  <span className="w-10 h-10 rounded-xl bg-white border-2 border-zinc-950 flex items-center justify-center font-display font-bold text-lg">
+                  <span className="w-10 h-10 rounded-xl bg-white text-[#1a1a2e] border-2 border-[#1a1a2e] flex items-center justify-center font-display font-bold text-lg">
                     2P
                   </span>
                   <div className="text-left">
-                    <div className="font-display text-lg font-bold leading-tight text-zinc-950">
+                    <div className="font-display text-lg font-bold leading-tight">
                       2-Player Challenge Cup
                     </div>
-                    <div className="text-[11px] font-bold text-sky-950">
+                    <div className="text-[11px] font-bold text-sky-100">
                       7 random tabletop & touch duels
                     </div>
                   </div>
                 </div>
-                <Users className="w-5 h-5 text-zinc-950" />
+                <Users className="w-5 h-5" />
               </button>
 
               <button
@@ -432,18 +434,18 @@ export const StartMenu: React.FC<StartMenuProps> = ({
                   setShowCupPicker(false);
                   onStartPartyCup(2, 'vs_cpu');
                 }}
-                className="w-full p-3.5 rounded-2xl bg-[#FF3B30] hover:bg-rose-500 text-white border-[3px] border-zinc-950 shadow-[0_4px_0_#111111] active:translate-y-0.5 flex items-center justify-between cursor-pointer"
+                className="w-full p-3.5 min-h-[56px] rounded-2xl bg-[#FF3B30] hover:bg-rose-500 text-white border-[3.5px] border-[#1a1a2e] shadow-[0_5px_0_#1a1a2e] active:translate-y-1 transition-transform flex items-center justify-between cursor-pointer"
               >
                 <div className="flex items-center gap-3">
-                  <span className="w-10 h-10 rounded-xl bg-white text-zinc-950 border-2 border-zinc-950 flex items-center justify-center font-display font-bold text-lg">
-                    AI
+                  <span className="w-10 h-10 rounded-xl bg-white text-[#1a1a2e] border-2 border-[#1a1a2e] flex items-center justify-center font-display font-bold text-lg">
+                    BOT
                   </span>
                   <div className="text-left">
                     <div className="font-display text-lg font-bold leading-tight">
                       1P vs Bot Cup
                     </div>
                     <div className="text-[11px] font-bold text-rose-100">
-                      7 random duels against the CPU
+                      7 random duels against the AI Bot
                     </div>
                   </div>
                 </div>
@@ -456,9 +458,9 @@ export const StartMenu: React.FC<StartMenuProps> = ({
                     setShowCupPicker(false);
                     onStartPartyCup(3);
                   }}
-                  className="p-3.5 rounded-2xl bg-[#22C55E] hover:bg-emerald-400 border-[3px] border-zinc-950 shadow-[0_4px_0_#111111] active:translate-y-0.5 flex flex-col items-center gap-1 cursor-pointer"
+                  className="p-3.5 min-h-[68px] rounded-2xl bg-[#34C759] hover:bg-emerald-400 border-[3.5px] border-[#1a1a2e] shadow-[0_5px_0_#1a1a2e] active:translate-y-1 transition-transform flex flex-col items-center justify-center gap-1 cursor-pointer"
                 >
-                  <span className="font-display text-2xl font-bold text-zinc-950">3P Cup</span>
+                  <span className="font-display text-2xl font-bold text-[#1a1a2e]">3P Cup</span>
                   <span className="text-[11px] font-bold text-emerald-950">7 Party Arenas</span>
                 </button>
 
@@ -467,9 +469,9 @@ export const StartMenu: React.FC<StartMenuProps> = ({
                     setShowCupPicker(false);
                     onStartPartyCup(4);
                   }}
-                  className="p-3.5 rounded-2xl bg-[#FFC107] hover:bg-amber-300 border-[3px] border-zinc-950 shadow-[0_4px_0_#111111] active:translate-y-0.5 flex flex-col items-center gap-1 cursor-pointer"
+                  className="p-3.5 min-h-[68px] rounded-2xl bg-[#FFCC00] hover:bg-amber-300 border-[3.5px] border-[#1a1a2e] shadow-[0_5px_0_#1a1a2e] active:translate-y-1 transition-transform flex flex-col items-center justify-center gap-1 cursor-pointer"
                 >
-                  <span className="font-display text-2xl font-bold text-zinc-950">4P Cup</span>
+                  <span className="font-display text-2xl font-bold text-[#1a1a2e]">4P Cup</span>
                   <span className="text-[11px] font-bold text-amber-950">7 Party Arenas</span>
                 </button>
               </div>
@@ -480,3 +482,4 @@ export const StartMenu: React.FC<StartMenuProps> = ({
     </div>
   );
 };
+

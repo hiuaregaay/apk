@@ -14,30 +14,34 @@ export interface PlayerControlPodProps {
   roundsToWin: number;
   game: GameCatalogEntry;
   cornerSide?: 'left' | 'right';
+  cornerLabel?: string;
   flip180: boolean;
   showTouch: boolean;
   arcadeSettings: ArcadeSettings;
   inputManager: InputManager;
+  isBot?: boolean;
 }
 
 const STICK_CLASSES: Record<ControlSize, { outer: string; knob: string; maxR: number }> = {
-  compact: { outer: 'w-[78px] h-[78px] sm:w-[92px] sm:h-[92px]', knob: 'w-8 h-8 sm:w-10 sm:h-10', maxR: 26 },
-  medium: { outer: 'w-[88px] h-[88px] sm:w-[104px] sm:h-[104px]', knob: 'w-9 h-9 sm:w-11 sm:h-11', maxR: 30 },
-  large: { outer: 'w-[98px] h-[98px] sm:w-[116px] sm:h-[116px]', knob: 'w-10 h-10 sm:w-12 sm:h-12', maxR: 34 },
+  compact: { outer: 'w-[76px] h-[76px] sm:w-[88px] sm:h-[88px]', knob: 'w-8 h-8 sm:w-9 sm:h-9', maxR: 25 },
+  medium: { outer: 'w-[86px] h-[86px] sm:w-[100px] sm:h-[100px]', knob: 'w-9 h-9 sm:w-11 sm:h-11', maxR: 29 },
+  large: { outer: 'w-[96px] h-[96px] sm:w-[112px] sm:h-[112px]', knob: 'w-10 h-10 sm:w-12 sm:h-12', maxR: 33 },
 };
 
 const CORNER_BADGES = ['↙BL', '↘BR', '↗TR', '↖TL'];
 
-export const PlayerControlPod: React.FC<PlayerControlPodProps> = ({
+export const PlayerControlPod: React.FC<PlayerControlPodProps> = React.memo(({
   profile,
   hudPlayer,
   roundsToWin,
   game,
   cornerSide,
+  cornerLabel,
   flip180,
   showTouch,
   arcadeSettings,
   inputManager,
+  isBot = false,
 }) => {
   const [active, setActive] = useState(false);
   const [dashHeld, setDashHeld] = useState(false);
@@ -180,6 +184,7 @@ export const PlayerControlPod: React.FC<PlayerControlPodProps> = ({
   }, []);
 
   const c = profile.color;
+  const isYellow = profile.index === 3;
   const wins = hudPlayer?.roundWins ?? 0;
   const alive = hudPlayer?.alive !== false;
   const statusText = hudPlayer?.statusTag ?? (alive ? '' : 'OUT');
@@ -192,19 +197,22 @@ export const PlayerControlPod: React.FC<PlayerControlPodProps> = ({
     game.id === 'asteroid_field' ||
     game.id === 'snowball_fight';
   const hpPct = Math.max(0, Math.min(100, hudPlayer?.hp ?? 100));
-  const cornerBadge = CORNER_BADGES[profile.index] ?? '';
+  const cornerBadge = cornerLabel ?? CORNER_BADGES[profile.index] ?? '';
   const resolvedSide: 'left' | 'right' =
     cornerSide ?? (profile.index === 0 || profile.index === 3 ? 'left' : 'right');
   const joystickFirstInDom = resolvedSide === 'left' ? !flip180 : flip180;
 
   const setAction = (slot: 1 | 2, down: boolean) => {
-    if (slot === 1) setDashHeld(down);
-    else setJumpHeld(down);
+    if (slot === 1) {
+      setDashHeld((prev) => (prev === down ? prev : down));
+    } else {
+      setJumpHeld((prev) => (prev === down ? prev : down));
+    }
     inputManager.setTouchAction(profile.index, slot, down);
   };
 
   const actionButtons = (
-    <div className="grid grid-cols-2 gap-1 shrink-0 w-full">
+    <div className="grid grid-cols-2 gap-1.5 shrink-0 w-full">
       <button
         type="button"
         onTouchStart={(e) => {
@@ -225,10 +233,10 @@ export const PlayerControlPod: React.FC<PlayerControlPodProps> = ({
           setAction(1, false);
         }}
         onMouseLeave={() => setAction(1, false)}
-        className={`px-1 py-2 sm:px-2 sm:py-2.5 rounded-lg border-2 border-zinc-950 text-[8.5px] sm:text-[10px] font-display font-bold leading-none cursor-pointer touch-none transition-transform text-center ${
+        className={`px-1.5 py-2 sm:px-2.5 sm:py-2 rounded-xl border-[2.5px] border-[#111111] text-[9px] sm:text-[10px] font-display font-bold leading-none cursor-pointer touch-none transition-transform text-center ${
           dashHeld
-            ? 'bg-amber-400 text-zinc-950 translate-y-0.5 scale-95'
-            : 'bg-[#FFC107] text-zinc-950 shadow-[0_2px_0_#0A0F18]'
+            ? 'bg-amber-400 text-[#111111] translate-y-0.5 scale-95'
+            : 'bg-[#FFCC00] text-[#111111] shadow-[0_3px_0_#111111]'
         }`}
       >
         DASH
@@ -253,10 +261,10 @@ export const PlayerControlPod: React.FC<PlayerControlPodProps> = ({
           setAction(2, false);
         }}
         onMouseLeave={() => setAction(2, false)}
-        className={`px-1 py-2 sm:px-2 sm:py-2.5 rounded-lg border-2 border-zinc-950 text-[8.5px] sm:text-[10px] font-display font-bold leading-none cursor-pointer touch-none transition-transform text-center ${
+        className={`px-1.5 py-2 sm:px-2.5 sm:py-2 rounded-xl border-[2.5px] border-[#111111] text-[9px] sm:text-[10px] font-display font-bold leading-none cursor-pointer touch-none transition-transform text-center ${
           jumpHeld
-            ? 'bg-sky-400 text-zinc-950 translate-y-0.5 scale-95'
-            : 'bg-[#38BDF8] text-zinc-950 shadow-[0_2px_0_#0A0F18]'
+            ? 'bg-sky-400 text-[#111111] translate-y-0.5 scale-95'
+            : 'bg-[#38BDF8] text-[#111111] shadow-[0_3px_0_#111111]'
         }`}
       >
         JUMP
@@ -266,11 +274,11 @@ export const PlayerControlPod: React.FC<PlayerControlPodProps> = ({
 
   const joystickEl = (
     <div
-      className={`relative ${stickSpec.outer} rounded-full border-[2.5px] border-zinc-950 bg-[#0F172A] flex items-center justify-center touch-none shrink-0 shadow-inner cursor-grab active:cursor-grabbing transition-shadow`}
+      className={`relative ${stickSpec.outer} rounded-full border-[3px] border-[#111111] bg-[#1A2639] flex items-center justify-center touch-none shrink-0 cursor-grab active:cursor-grabbing`}
       style={{
         boxShadow: active
-          ? `0 0 0 3px ${c.hex}, inset 0 2px 6px rgba(0,0,0,0.6)`
-          : 'inset 0 2px 6px rgba(0,0,0,0.55)',
+          ? `0 0 0 3px ${c.hex}, inset 0 3px 8px rgba(0,0,0,0.65)`
+          : 'inset 0 3px 8px rgba(0,0,0,0.6)',
       }}
       onTouchStart={onStickStart}
       onTouchMove={onStickMove}
@@ -284,7 +292,7 @@ export const PlayerControlPod: React.FC<PlayerControlPodProps> = ({
     >
       {/* 4-Way directional arrows aligned to real screen movement */}
       <div
-        className={`absolute inset-0 pointer-events-none text-[8px] font-black text-slate-400/80 ${
+        className={`absolute inset-0 pointer-events-none text-[8px] font-black text-slate-300/75 ${
           flip180 ? 'rotate-180' : ''
         }`}
       >
@@ -295,31 +303,37 @@ export const PlayerControlPod: React.FC<PlayerControlPodProps> = ({
       </div>
       <div
         ref={knobRef}
-        className={`${stickSpec.knob} rounded-full shadow-lg border-[2.5px] border-zinc-950 pointer-events-none`}
+        className={`${stickSpec.knob} rounded-full shadow-[0_3px_0_#111111] border-[2.5px] border-[#111111] pointer-events-none`}
         style={{
           backgroundColor: c.hex,
         }}
       >
-        <span className="block w-1/3 h-1/3 rounded-full bg-white/60 m-1" />
+        <span className="block w-1/3 h-1/3 rounded-full bg-white/65 m-1" />
       </div>
     </div>
   );
 
   const infoAndButtons = (
-    <div className="flex flex-col justify-between gap-1 min-w-[60px] sm:min-w-[88px] shrink-0">
+    <div className="flex flex-col justify-between gap-1 min-w-[66px] sm:min-w-[96px] shrink-0">
       <div className="flex items-center justify-between gap-1 text-[10px] sm:text-xs font-mono tabular-nums leading-none">
         <div className="flex items-center gap-1 shrink-0">
           <span
-            className="px-1.5 py-0.5 rounded-md border-[1.5px] border-zinc-950 font-display font-bold text-[10px] sm:text-[11px] text-zinc-950 shadow-[0_1px_0_#0A0F18]"
-            style={{ backgroundColor: c.hex }}
+            className="px-2 py-0.5 rounded-full border-[2px] border-[#111111] font-display font-bold text-[10px] sm:text-[11px] shadow-[0_1.5px_0_#111111]"
+            style={{ backgroundColor: c.hex, color: isYellow ? '#111111' : '#FFFFFF' }}
           >
             {c.label}
           </span>
-          <span className="text-[9px] font-bold text-slate-400 hidden sm:inline">
-            {cornerBadge}
-          </span>
+          {isBot ? (
+            <span className="px-1.5 py-0.5 rounded-full bg-[#111111] text-[#38BDF8] text-[8.5px] font-display font-bold leading-none">
+              BOT
+            </span>
+          ) : (
+            <span className="text-[9px] font-mono font-bold text-zinc-500 hidden sm:inline">
+              {cornerBadge}
+            </span>
+          )}
         </div>
-        <span className="text-[#FFC107] tracking-tighter shrink-0 text-[10px] sm:text-xs">
+        <span className="text-[#D97706] tracking-tighter shrink-0 text-[10px] sm:text-xs font-bold">
           {'★'.repeat(wins)}
           {'☆'.repeat(Math.max(0, roundsToWin - wins))}
         </span>
@@ -327,8 +341,8 @@ export const PlayerControlPod: React.FC<PlayerControlPodProps> = ({
 
       {statusText && (
         <div
-          className={`text-[10px] sm:text-[11px] font-mono font-bold truncate leading-tight ${
-            !alive ? 'text-rose-400' : 'text-white'
+          className={`text-[10px] sm:text-[11px] font-mono font-black truncate leading-tight ${
+            !alive ? 'text-[#FF3B30]' : 'text-[#111111]'
           }`}
         >
           {statusText}
@@ -336,21 +350,25 @@ export const PlayerControlPod: React.FC<PlayerControlPodProps> = ({
       )}
 
       {showHpBar && (
-        <div className="w-full h-1.5 sm:h-2 bg-[#0F172A] rounded-full overflow-hidden border border-zinc-950">
+        <div className="w-full h-2 bg-slate-200 rounded-full overflow-hidden border-[1.5px] border-[#111111]">
           <div
-            className="h-full transition-all duration-150"
+            className="h-full transition-[width] duration-100"
             style={{
               width: `${alive ? hpPct : 0}%`,
-              backgroundColor: hpPct > 50 ? '#22C55E' : hpPct > 25 ? '#FFC107' : '#FF3B30',
+              backgroundColor: hpPct > 50 ? '#34C759' : hpPct > 25 ? '#FFCC00' : '#FF3B30',
             }}
           />
         </div>
       )}
 
-      {showTouch ? (
+      {isBot ? (
+        <div className="px-2 py-1 rounded-xl bg-[#1A2639] border-[2px] border-[#111111] text-[9px] sm:text-[10px] font-display font-bold text-[#FFCC00] whitespace-nowrap leading-tight text-center">
+          AI AUTO-PILOT
+        </div>
+      ) : showTouch ? (
         actionButtons
       ) : (
-        <div className="text-[9px] sm:text-[10px] font-mono text-slate-400 whitespace-nowrap leading-tight">
+        <div className="px-1.5 py-0.5 rounded-lg bg-slate-100 border border-[#111111]/20 text-[9px] sm:text-[10px] font-mono font-bold text-zinc-700 whitespace-nowrap leading-tight text-center">
           {c.keyHintMove} · {c.keyHintAct1}/{c.keyHintAct2}
         </div>
       )}
@@ -359,14 +377,14 @@ export const PlayerControlPod: React.FC<PlayerControlPodProps> = ({
 
   return (
     <div
-      className={`flex items-center gap-1 sm:gap-2 px-1 py-1 sm:px-2 sm:py-1.5 rounded-2xl bg-[#1E293B] border-[2.5px] pointer-events-auto shrink-0 shadow-[0_3px_0_#0A0F18] min-w-0 max-w-full transition-opacity ${
+      className={`flex items-center gap-1.5 sm:gap-2 px-1.5 py-1 sm:px-2.5 sm:py-1.5 rounded-2xl bg-[#FFFDF7] text-[#111111] border-[3px] border-[#111111] pointer-events-auto shrink-0 shadow-[0_4px_0_#111111] min-w-0 max-w-full ${
         flip180 ? 'rotate-180' : ''
       } ${!alive ? 'opacity-55 grayscale-[30%]' : ''}`}
       style={{
-        borderColor: active ? c.hex : '#0F172A',
+        boxShadow: active ? `0 0 0 2.5px ${c.hex}, 0 4px 0 #111111` : '0 4px 0 #111111',
       }}
     >
-      {showTouch ? (
+      {showTouch && !isBot ? (
         joystickFirstInDom ? (
           <>
             {joystickEl}
@@ -383,4 +401,6 @@ export const PlayerControlPod: React.FC<PlayerControlPodProps> = ({
       )}
     </div>
   );
-};
+});
+
+PlayerControlPod.displayName = 'PlayerControlPod';

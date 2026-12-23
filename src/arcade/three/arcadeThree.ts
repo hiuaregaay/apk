@@ -98,9 +98,9 @@ export function createArcadeThree(
     scene.fog = new THREE.Fog(fogHex, options?.fogNear ?? 18, options?.fogFar ?? 46);
   }
 
-  // Only build PMREM RoomEnvironment on fast desktop GPUs (avoids multi-second stutter spikes on phones)
+  // Only build PMREM RoomEnvironment on fast desktop GPUs above low quality (avoids startup stutter)
   let envRt: THREE.WebGLRenderTarget | null = null;
-  if (!isMobile && !isSoftwareGl) {
+  if (!isMobile && !isSoftwareGl && requestedDpr > 1.0) {
     const pmrem = new THREE.PMREMGenerator(renderer);
     envRt = pmrem.fromScene(new RoomEnvironment(), 0.04);
     scene.environment = envRt.texture;

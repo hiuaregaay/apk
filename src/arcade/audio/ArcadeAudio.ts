@@ -325,6 +325,32 @@ export class ArcadeAudio {
     this.toneAt(640, 290, 0.025, 'triangle', 0.11, now);
   }
 
+  /** Crisp hyper-realistic wheel-peg clack for the 1–9 Number Wheel */
+  public playSpinnerTick(stepIndex = 0, intensity = 1): void {
+    if (!this.ctx || !this.sfxGain) return;
+    const now = this.ctx.currentTime;
+    const gainScale = Math.max(0.35, Math.min(1.4, intensity));
+    const pitch = 620 + (stepIndex % 9) * 34;
+    this.toneAt(pitch * 1.15, pitch * 0.55, 0.028, 'triangle', 0.14 * gainScale, now);
+    this.toneAt(240, 115, 0.024, 'sine', 0.12 * gainScale, now);
+    if (this.noiseBuffer) {
+      const n = this.ctx.createBufferSource();
+      n.buffer = this.noiseBuffer;
+      const bp = this.ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.setValueAtTime(2600, now);
+      bp.Q.value = 2.4;
+      const g = this.ctx.createGain();
+      g.gain.setValueAtTime(0.11 * gainScale, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.022);
+      n.connect(bp);
+      bp.connect(g);
+      g.connect(this.sfxGain);
+      n.start(now);
+      n.stop(now + 0.025);
+    }
+  }
+
   /** Knife thunk into wood target */
   public playKnifeThunk(): void {
     if (!this.ctx || !this.sfxGain) return;
