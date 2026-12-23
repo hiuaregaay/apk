@@ -796,13 +796,24 @@ export const CrownBid2P: React.FC<TwoPlayerGameProps> = ({
         </div>
       }
       centerContent={
-        <div className="flex flex-col items-center justify-center gap-3 p-6 rounded-3xl bg-[#1E1B4B] border-[4px] border-zinc-950 shadow-[0_8px_0_#111] w-72 text-center">
+        <div className="flex flex-col items-center justify-center gap-2.5 p-4 rounded-3xl bg-[#1E1B4B] border-[4px] border-zinc-950 shadow-[0_8px_0_#111] w-72 text-center">
+          {mode === 'local_2p' && flipTopPlayer && (
+            <>
+              <div className="rotate-180 flex flex-col items-center gap-1">
+                <div className="text-[10px] font-mono text-indigo-300 font-bold">CRATE {round + 1} OF {CRATES.length}</div>
+                <div className="font-display font-bold text-xs text-white min-h-[1.8rem]">
+                  {reveal ?? (curVal < 0 ? 'CURSED CRATE! Bid low!' : 'Lock secret bids simultaneously!')}
+                </div>
+              </div>
+              <div className="w-3/4 h-0.5 bg-white/15 rounded-full" />
+            </>
+          )}
           <div className="text-xs font-mono text-indigo-300 font-bold">CRATE {round + 1} OF {CRATES.length}</div>
-          <div className={`w-28 h-28 rounded-3xl border-[4px] border-zinc-950 flex flex-col items-center justify-center shadow-[0_5px_0_#111] ${curVal >= 0 ? 'bg-amber-400 text-zinc-950' : 'bg-rose-600 text-white'}`}>
-            <span className="text-4xl">{curVal >= 0 ? '👑' : '💀'}</span>
+          <div className={`w-24 h-24 rounded-3xl border-[4px] border-zinc-950 flex flex-col items-center justify-center shadow-[0_5px_0_#111] ${curVal >= 0 ? 'bg-amber-400 text-zinc-950' : 'bg-rose-600 text-white'}`}>
+            <span className="text-3xl">{curVal >= 0 ? '👑' : '💀'}</span>
             <span className="font-display font-black text-2xl">{curVal >= 0 ? `+${curVal}` : curVal}</span>
           </div>
-          <div className="font-display font-bold text-sm text-white min-h-[2.2rem]">
+          <div className="font-display font-bold text-xs text-white min-h-[1.8rem]">
             {reveal ?? (curVal < 0 ? 'CURSED CRATE! Bid low!' : 'Lock secret bids simultaneously!')}
           </div>
         </div>

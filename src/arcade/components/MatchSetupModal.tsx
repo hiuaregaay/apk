@@ -90,7 +90,7 @@ export const MatchSetupModal: React.FC<MatchSetupModalProps> = ({
                   scoreLimit,
                   difficulty,
                   arenaIndex,
-                  teamMode: game.supportsTeamMode && playerCount === 4 ? teamMode : false,
+                  teamMode: !game.coopOnly && playerCount === 4 ? teamMode : false,
                   coopMode: game.coopOnly ? true : game.supportsCoopToggle ? coopMode : false,
                 },
                 chars,
@@ -195,14 +195,21 @@ export const MatchSetupModal: React.FC<MatchSetupModalProps> = ({
             <h3 className="font-display text-xl font-bold text-zinc-900">Match Settings</h3>
 
             <div className="space-y-3 text-xs">
-              {game.supportsTeamMode && playerCount === 4 && (
-                <label className="flex items-center justify-between p-3 rounded-xl bg-[#F6F2E9] border-2 border-zinc-900/20 cursor-pointer">
-                  <span className="text-zinc-900 font-bold">{game.teamModeLabel}</span>
+              {!game.coopOnly && playerCount === 4 && (
+                <label className="flex items-center justify-between p-3 rounded-xl bg-sky-100 border-2 border-zinc-900 cursor-pointer shadow-[0_2px_0_#18181b]">
+                  <div>
+                    <div className="text-zinc-950 font-bold">
+                      {game.teamModeLabel ?? '2v2 Team Mode (P1+P3 vs P2+P4)'}
+                    </div>
+                    <div className="text-[11px] text-sky-900 font-medium">
+                      Combine Team Blue (P1+P3) vs Team Red (P2+P4) scores!
+                    </div>
+                  </div>
                   <input
                     type="checkbox"
                     checked={teamMode}
                     onChange={(e) => setTeamMode(e.target.checked)}
-                    className="w-4 h-4 accent-sky-500"
+                    className="w-5 h-5 accent-sky-600 shrink-0"
                   />
                 </label>
               )}

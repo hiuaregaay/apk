@@ -492,7 +492,64 @@ const NEW_CREATIVE_ENTRIES: TwoPlayerCatalogEntry[] = [
   },
 ];
 
+const GUESS_THE_SONG_ENTRY: TwoPlayerCatalogEntry = {
+  id: 'guess_the_song_2p',
+  title: 'Guess the Song',
+  tagline: '30s Deezer Audio Duel',
+  category: 'Reflex & Duel',
+  controlStyle: '3-Choice Tap',
+  description:
+    'Online-only music duel! Stream free 30-second previews live from Deezer across 42 Genres, Eras (2020s–70s), and Artists (Taylor Swift, BTS, Drake & more)—or search any artist live!',
+  accentColor: '#A855F7',
+  cardBg: '#F3E8FF',
+  winTarget: 'First to 5',
+  howToPlay: [
+    'Requires an internet connection to stream free 30-second song previews from Deezer (no downloads).',
+    'Browse 12 Genres, 6 Eras (like 2010s, 2000s, 90s, 80s), and 24 Artists (like Taylor Swift & Olivia Rodrigo)—or search any artist or genre!',
+    'Played songs are saved so rematches stay fresh. Tap the right track out of 3 choices first—a wrong pick lets your rival steal!',
+  ],
+};
+
+const GUESS_THE_FLAG_ENTRY: TwoPlayerCatalogEntry = {
+  id: 'guess_the_flag_2p',
+  title: 'Guess the Flag',
+  tagline: '110+ World Flag Blitz',
+  category: 'Reflex & Duel',
+  controlStyle: '4-Choice Tap',
+  description:
+    'Fast-paced world geography duel! Spot crisp national flags from 7 region & difficulty packs across 2P, 3P Live FFA, 4P FFA, and 4P 2v2 Teams.',
+  accentColor: '#0EA5E9',
+  cardBg: '#E0F2FE',
+  winTarget: 'First to 7',
+  howToPlay: [
+    'Pick a region pack (All World, Famous Flags, Europe, Asia, Americas, Africa, or Oceania).',
+    'Race to tap the matching country out of 4 choices before your rivals.',
+    'Wrong guesses lock you out for the round so opponents or teammates can steal!',
+  ],
+};
+
+const REAL_FAKE_FLAG_ENTRY: TwoPlayerCatalogEntry = {
+  id: 'real_fake_flag_2p',
+  title: 'Real or Fake Flag',
+  tagline: 'Vexillology Quiz Duel',
+  category: 'Board & Strategy',
+  controlStyle: 'REAL / FAKE Tap',
+  description:
+    'Test your flag IQ 100% offline with 200+ flags! Spot authentic country flags from clever fakes, inverted stripes, and color traps—with fun 1-line vexillology facts after every reveal.',
+  accentColor: '#22C55E',
+  cardBg: '#DCFCE7',
+  winTarget: 'First to 7',
+  howToPlay: [
+    'Choose Full Mix (200+ flags), Classic, or Tricky Vexillology mode.',
+    'Decide fast and tap REAL or FAKE—every reveal shows the name and a quick flag fact!',
+    'Playable in 2P, vs CPU, 3P Live FFA, 4P Live FFA, and 4P 2v2 Teams.',
+  ],
+};
+
 export const TWO_PLAYER_GAMES: TwoPlayerCatalogEntry[] = [
+  GUESS_THE_SONG_ENTRY,
+  GUESS_THE_FLAG_ENTRY,
+  REAL_FAKE_FLAG_ENTRY,
   ...TWO_PLAYER_UNIQUE_GAMES,
   ...NEW_CREATIVE_ENTRIES,
   ...mixTwoPlayerOrder(RAW_TWO_PLAYER_GAMES, 0x2026a73d),

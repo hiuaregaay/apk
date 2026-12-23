@@ -203,11 +203,17 @@ export const WordBlitz2P: React.FC<TwoPlayerGameProps> = ({
         </div>
       }
       centerContent={
-        <div className="w-full h-full rounded-3xl border-[4px] border-zinc-950 bg-[#1B2430] flex flex-col items-center justify-center gap-4 p-4">
+        <div className="w-full h-full rounded-3xl border-[4px] border-zinc-950 bg-[#1B2430] flex flex-col items-center justify-center gap-3 p-4">
           {mode === 'local_2p' && flipTopPlayer && (
-            <div className="rotate-180 font-display text-4xl font-black text-amber-300 tracking-widest">
-              {item.clue}
-            </div>
+            <>
+              <div className="rotate-180 flex flex-col items-center gap-1">
+                <div className="text-xs font-mono text-slate-300">TAP THE EXACT WORD! ({scores.p2} : {scores.p1})</div>
+                <div className="font-display text-4xl font-black text-amber-300 tracking-widest">
+                  {item.clue}
+                </div>
+              </div>
+              <div className="w-3/4 h-0.5 bg-white/15 rounded-full" />
+            </>
           )}
           <div className="text-xs font-mono text-slate-300">TAP THE EXACT WORD! ({scores.p1} : {scores.p2})</div>
           <div className="font-display text-5xl font-black text-amber-300 tracking-widest">

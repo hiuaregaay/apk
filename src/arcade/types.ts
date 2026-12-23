@@ -132,7 +132,10 @@ export type TwoPlayerGameId =
   | 'portal_pong_2p'
   | 'clock_slice_2p'
   | 'tether_climb_2p'
-  | 'color_mix_2p';
+  | 'color_mix_2p'
+  | 'guess_the_song_2p'
+  | 'guess_the_flag_2p'
+  | 'real_fake_flag_2p';
 
 export type TwoPlayerCategory = 'All' | 'Sports & Physics' | 'Board & Strategy' | 'Reflex & Duel';
 export type TwoPlayerOpponentMode = 'local_2p' | 'vs_cpu';

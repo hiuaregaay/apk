@@ -18,6 +18,16 @@ import { FullscreenButton } from '../components/FullscreenInstallControls';
 import { TwoPlayerGameId, TwoPlayerOpponentMode } from '../types';
 import { TWO_PLAYER_GAMES } from './twoPlayerCatalog';
 import { TwoPlayerCoverArt } from './TwoPlayerCoverArt';
+import {
+  MultiDuelFormat,
+  MultiDuelOverlay,
+  MultiDuelPodiumActions,
+  MultiDuelState,
+  advanceMultiDuelState,
+  computeMultiPlacements,
+  createInitialMultiDuelState,
+  getPlayerColor,
+} from './components/MultiDuelOverlay';
 import { AirHockey2P } from './games/AirHockey2P';
 import { Basketball2P } from './games/Basketball2P';
 import { Bowling2P } from './games/Bowling2P';
@@ -31,6 +41,9 @@ import { FingerJoust2P } from './games/FingerJoust2P';
 import { SlapHands2P } from './games/SlapHands2P';
 import { TicTacToe2P } from './games/TicTacToe2P';
 import { TugOfWar2P } from './games/TugOfWar2P';
+import { GuessTheSong2P } from './games/GuessTheSong2P';
+import { GuessTheFlag2P } from './games/GuessTheFlag2P';
+import { RealOrFakeFlag2P } from './games/RealOrFakeFlag2P';
 import { TowerStack2P } from './games/bonus/ArcadeActionPack';
 import { Battleship2P, Checkers2P, MemoryMatch2P, Reversi2P } from './games/bonus/BoardDuelPack';
 import {
@@ -104,6 +117,7 @@ import {
 
 interface TwoPlayerStageProps {
   gameId: TwoPlayerGameId;
+  playerCount?: 2 | 3 | 4;
   initialOpponentMode: TwoPlayerOpponentMode;
   flipTopDefault: boolean;
   muted: boolean;
@@ -115,43 +129,96 @@ interface TwoPlayerStageProps {
     p1Score: number,
     p2Score: number,
   ) => void;
+  onMultiTournamentComplete?: (
+    placements: { playerIndex: number; placement: 1 | 2 | 3 | 4; score: number }[],
+    reason: string,
+  ) => void;
   onToggleMute: () => void;
   onSelectAnotherGame: (id: TwoPlayerGameId) => void;
   onExit: () => void;
 }
 
+export const NATIVE_MULTI_GAMES = new Set<TwoPlayerGameId>([
+  'tug_of_war',
+  'air_hockey',
+  'guess_the_song_2p',
+  'guess_the_flag_2p',
+  'real_fake_flag_2p',
+  'reaction_duel_2p',
+  'math_sprint_2p',
+  'color_tap_2p',
+  'whack_mole_2p',
+]);
+
+const TEAM_ONLY_NATIVE_GAMES = new Set<TwoPlayerGameId>(['tug_of_war', 'air_hockey']);
+
 export const TwoPlayerStage: React.FC<TwoPlayerStageProps> = ({
   gameId,
+  playerCount = 2,
   initialOpponentMode,
   flipTopDefault,
   muted,
   audio,
   cupProgress,
   onTournamentGameComplete,
+  onMultiTournamentComplete,
   onToggleMute,
   onSelectAnotherGame,
   onExit,
 }) => {
+  const isMulti = playerCount > 2;
   const game = TWO_PLAYER_GAMES.find((g) => g.id === gameId) ?? TWO_PLAYER_GAMES[0];
-  const [opponentMode, setOpponentMode] = useState<TwoPlayerOpponentMode>(initialOpponentMode);
+  const isNativeMulti = isMulti && NATIVE_MULTI_GAMES.has(game.id);
+  const isTeamOnlyNative = TEAM_ONLY_NATIVE_GAMES.has(game.id);
+  const [nativeTeamMode, setNativeTeamMode] = useState<boolean>(playerCount === 4);
+  const isTeamActive = isNativeMulti
+    ? isTeamOnlyNative
+      ? playerCount === 4
+      : playerCount === 4 && nativeTeamMode
+    : false;
+
+  const [opponentMode, setOpponentMode] = useState<TwoPlayerOpponentMode>(
+    isMulti ? 'local_2p' : initialOpponentMode,
+  );
   const [flipTop, setFlipTop] = useState<boolean>(flipTopDefault);
   const [roundKey, setRoundKey] = useState(1);
   const [scores, setScores] = useState({ p1: 0, p2: 0, hint: game.winTarget });
+  const [multiScores, setMultiScores] = useState<number[]>([0, 0, 0, 0]);
+  const [nativeMultiResult, setNativeMultiResult] = useState<{
+    placements: { playerIndex: number; placement: 1 | 2 | 3 | 4; score: number }[];
+    reason: string;
+    isTeam: boolean;
+  } | null>(null);
   const [matchResult, setMatchResult] = useState<{
     winner: 1 | 2 | 'draw';
     reason: string;
     p1Score: number;
     p2Score: number;
   } | null>(null);
+  const [multiState, setMultiState] = useState<MultiDuelState | null>(() =>
+    !isNativeMulti && (playerCount === 3 || playerCount === 4)
+      ? createInitialMultiDuelState(playerCount)
+      : null,
+  );
   const [showRules, setShowRules] = useState(false);
 
   useEffect(() => {
+    const nextIsNative = playerCount > 2 && NATIVE_MULTI_GAMES.has(gameId);
     setRoundKey((k) => k + 1);
     setMatchResult(null);
+    setNativeMultiResult(null);
+    setMultiScores([0, 0, 0, 0]);
+    setNativeTeamMode(playerCount === 4);
     setScores({ p1: 0, p2: 0, hint: game.winTarget });
+    setOpponentMode(playerCount > 2 ? 'local_2p' : initialOpponentMode);
+    setMultiState(
+      !nextIsNative && (playerCount === 3 || playerCount === 4)
+        ? createInitialMultiDuelState(playerCount)
+        : null,
+    );
     audio.unlock();
     audio.setTheme('lobby', false);
-  }, [gameId, game.winTarget, audio]);
+  }, [gameId, game.winTarget, playerCount, initialOpponentMode, audio]);
 
   const handleScoreChange = useCallback(
     (p1: number, p2: number, statusHint?: string) => {
@@ -164,17 +231,91 @@ export const TwoPlayerStage: React.FC<TwoPlayerStageProps> = ({
     [],
   );
 
-  const handleGameOver = useCallback(
-    (winner: 1 | 2 | 'draw', reason: string, p1Score: number, p2Score: number) => {
-      setMatchResult({ winner, reason, p1Score, p2Score });
+  const handleMultiScoreChange = useCallback((nextScores: number[], statusHint?: string) => {
+    setMultiScores(nextScores);
+    if (statusHint) {
+      setScores((prev) => ({ ...prev, hint: statusHint }));
+    }
+  }, []);
+
+  const handleMultiGameOver = useCallback(
+    (
+      placements: { playerIndex: number; placement: 1 | 2 | 3 | 4; score: number }[],
+      reason: string,
+    ) => {
+      setNativeMultiResult({ placements, reason, isTeam: false });
     },
     [],
+  );
+
+  const handleGameOver = useCallback(
+    (winner: 1 | 2 | 'draw', reason: string, p1Score: number, p2Score: number) => {
+      if (isNativeMulti) {
+        if (playerCount === 4) {
+          const blueWon = winner === 1;
+          const tie = winner === 'draw';
+          const placements = [0, 1, 2, 3].map((pIdx) => {
+            const isBlue = pIdx === 0 || pIdx === 2;
+            const won = tie || (isBlue ? blueWon : !blueWon);
+            return {
+              playerIndex: pIdx,
+              placement: (won ? 1 : 3) as 1 | 2 | 3 | 4,
+              score: isBlue ? p1Score : p2Score,
+            };
+          });
+          setNativeMultiResult({ placements, reason, isTeam: true });
+        } else {
+          // 3P 2v1 balanced (P1+P3 vs solo P2)
+          const duoWon = winner === 1;
+          const tie = winner === 'draw';
+          const placements = [0, 2, 1].map((pIdx) => {
+            const isDuo = pIdx === 0 || pIdx === 2;
+            const won = tie || (isDuo ? duoWon : !duoWon);
+            return {
+              playerIndex: pIdx,
+              placement: (won ? 1 : 2) as 1 | 2 | 3 | 4,
+              score: isDuo ? p1Score : p2Score,
+            };
+          });
+          setNativeMultiResult({ placements, reason, isTeam: true });
+        }
+        return;
+      }
+
+      if (isMulti) {
+        setMultiState((prev) => {
+          if (!prev) return prev;
+          if (prev.format === 'teams_2v2') {
+            const blueW = winner === 1 ? 1 : winner === 'draw' ? 0.5 : 0;
+            const redW = winner === 2 ? 1 : winner === 'draw' ? 0.5 : 0;
+            return {
+              ...prev,
+              wins: [blueW, redW, blueW, redW],
+              diff: [p1Score - p2Score, p2Score - p1Score, p1Score - p2Score, p2Score - p1Score],
+              phase: 'done',
+              lastWinnerLabel: reason,
+            };
+          }
+          return advanceMultiDuelState(prev, winner, p1Score, p2Score);
+        });
+        return;
+      }
+      setMatchResult({ winner, reason, p1Score, p2Score });
+    },
+    [isMulti, isNativeMulti, playerCount],
   );
 
   const handleRestart = () => {
     audio.playUiClick();
     setMatchResult(null);
+    setNativeMultiResult(null);
+    setMultiScores([0, 0, 0, 0]);
     setScores({ p1: 0, p2: 0, hint: game.winTarget });
+    if (isMulti && !isNativeMulti && (playerCount === 3 || playerCount === 4)) {
+      setMultiState((prev) =>
+        createInitialMultiDuelState(playerCount, prev?.format ?? (playerCount === 4 ? 'teams_2v2' : 'bracket')),
+      );
+    }
     setRoundKey((k) => k + 1);
   };
 
@@ -185,17 +326,50 @@ export const TwoPlayerStage: React.FC<TwoPlayerStageProps> = ({
     onSelectAnotherGame(pick.id);
   };
 
+  const activeSlot = multiState ? multiState.matches[multiState.matchIndex] : null;
+  const bottomBadge = isNativeMulti
+    ? { label: isTeamActive || (playerCount === 3 && isTeamOnlyNative) ? 'P1+P3' : 'P1', hex: '#29B6F6' }
+    : isMulti && multiState
+      ? multiState.format === 'teams_2v2'
+        ? { label: 'P1+P3', hex: '#29B6F6' }
+        : {
+            label: getPlayerColor(activeSlot?.bottomIdx ?? 0).label,
+            hex: getPlayerColor(activeSlot?.bottomIdx ?? 0).hex,
+          }
+      : { label: 'P1', hex: '#29B6F6' };
+
+  const topBadge = isNativeMulti
+    ? { label: isTeamActive ? 'P2+P4' : 'P2', hex: '#FF3B30' }
+    : isMulti && multiState
+      ? multiState.format === 'teams_2v2'
+        ? { label: 'P2+P4', hex: '#FF3B30' }
+        : {
+            label: getPlayerColor(activeSlot?.topIdx ?? 1).label,
+            hex: getPlayerColor(activeSlot?.topIdx ?? 1).hex,
+          }
+      : { label: opponentMode === 'vs_cpu' ? 'CPU' : 'P2', hex: '#FF3B30' };
+
   const renderGame = () => {
     const props = {
       mode: opponentMode,
+      playerCount,
+      teamMode: isTeamActive,
       flipTopPlayer: flipTop,
       audio,
       roundKey,
       onScoreChange: handleScoreChange,
       onGameOver: handleGameOver,
+      onMultiScoreChange: handleMultiScoreChange,
+      onMultiGameOver: handleMultiGameOver,
     };
 
     switch (game.id) {
+      case 'guess_the_song_2p':
+        return <GuessTheSong2P {...props} />;
+      case 'guess_the_flag_2p':
+        return <GuessTheFlag2P {...props} />;
+      case 'real_fake_flag_2p':
+        return <RealOrFakeFlag2P {...props} />;
       case 'ping_pong':
         return <PingPong3D {...props} />;
       case 'air_hockey':
@@ -422,45 +596,97 @@ export const TwoPlayerStage: React.FC<TwoPlayerStageProps> = ({
           </div>
         </div>
 
-        {/* Iconic JindoBlu Blue vs Red Score Pill */}
-        <div className="flex items-center rounded-xl overflow-hidden border-[2px] sm:border-[2.5px] border-zinc-950 shadow-[0_2px_0_#111111] sm:shadow-[0_3px_0_#111111] shrink-0">
-          <div className="px-2 sm:px-3 py-0.5 sm:py-1 bg-[#29B6F6] text-zinc-950 font-display font-bold text-[11px] sm:text-sm tabular-nums flex items-center gap-1 sm:gap-1.5">
-            <span className="hidden sm:inline">P1</span>
-            <span className="text-sm sm:text-base">{scores.p1}</span>
+        {/* Dynamic Score Pill (4-player mini pills for native FFA, else 2-side / Team pill) */}
+        {isNativeMulti && !isTeamActive && !isTeamOnlyNative ? (
+          <div className="flex items-center gap-1 shrink-0">
+            {Array.from({ length: playerCount }, (_, idx) => {
+              const c = getPlayerColor(idx);
+              return (
+                <div
+                  key={idx}
+                  className="px-1.5 sm:px-2 py-0.5 rounded-lg text-zinc-950 font-display font-bold text-[11px] sm:text-xs tabular-nums border-[2px] border-zinc-950 shadow-[0_2px_0_#111]"
+                  style={{ backgroundColor: c.hex }}
+                >
+                  <span className="hidden sm:inline mr-1">{c.label}</span>
+                  <span>{multiScores[idx] ?? 0}</span>
+                </div>
+              );
+            })}
           </div>
-          <div className="px-1.5 sm:px-2 py-0.5 sm:py-1 bg-[#111822] text-slate-300 font-display font-bold text-[10px] sm:text-[11px]">
-            :
+        ) : (
+          <div className="flex items-center rounded-xl overflow-hidden border-[2px] sm:border-[2.5px] border-zinc-950 shadow-[0_2px_0_#111111] sm:shadow-[0_3px_0_#111111] shrink-0">
+            <div
+              className="px-2 sm:px-3 py-0.5 sm:py-1 text-zinc-950 font-display font-bold text-[11px] sm:text-sm tabular-nums flex items-center gap-1 sm:gap-1.5"
+              style={{ backgroundColor: bottomBadge.hex }}
+            >
+              <span className="hidden sm:inline">{bottomBadge.label}</span>
+              <span className="text-sm sm:text-base">{scores.p1}</span>
+            </div>
+            <div className="px-1.5 sm:px-2 py-0.5 sm:py-1 bg-[#111822] text-slate-300 font-display font-bold text-[10px] sm:text-[11px]">
+              :
+            </div>
+            <div
+              className="px-2 sm:px-3 py-0.5 sm:py-1 text-zinc-950 font-display font-bold text-[11px] sm:text-sm tabular-nums flex items-center gap-1 sm:gap-1.5"
+              style={{ backgroundColor: topBadge.hex }}
+            >
+              <span className="text-sm sm:text-base">{scores.p2}</span>
+              <span className="hidden sm:inline">{topBadge.label}</span>
+            </div>
           </div>
-          <div className="px-2 sm:px-3 py-0.5 sm:py-1 bg-[#FF3B30] text-white font-display font-bold text-[11px] sm:text-sm tabular-nums flex items-center gap-1 sm:gap-1.5">
-            <span className="text-sm sm:text-base">{scores.p2}</span>
-            <span className="hidden sm:inline">{opponentMode === 'vs_cpu' ? 'CPU' : 'P2'}</span>
-          </div>
-        </div>
+        )}
 
         {/* Mode, Flip & Utility Actions */}
         <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
-          <button
-            onClick={() => {
-              audio.playUiClick();
-              setOpponentMode((m) => (m === 'local_2p' ? 'vs_cpu' : 'local_2p'));
-              setRoundKey((k) => k + 1);
-              setMatchResult(null);
-            }}
-            title={opponentMode === 'local_2p' ? 'Switch to vs CPU Bot' : 'Switch to 2P Face-to-Face'}
-            className="px-1.5 sm:px-2.5 py-1 sm:py-1.5 rounded-xl bg-white hover:bg-amber-100 text-zinc-950 border-[2px] sm:border-[2.5px] border-zinc-950 text-xs font-display font-bold flex items-center gap-1 shadow-[0_2px_0_#111111] sm:shadow-[0_3px_0_#111111] cursor-pointer"
-          >
-            {opponentMode === 'local_2p' ? (
-              <>
-                <Users className="w-3.5 h-3.5 text-[#2979FF]" />
-                <span className="hidden md:inline">2P</span>
-              </>
-            ) : (
-              <>
-                <Bot className="w-3.5 h-3.5 text-[#FF3B30]" />
-                <span className="hidden md:inline">CPU</span>
-              </>
-            )}
-          </button>
+          {!isMulti ? (
+            <button
+              onClick={() => {
+                audio.playUiClick();
+                setOpponentMode((m) => (m === 'local_2p' ? 'vs_cpu' : 'local_2p'));
+                setRoundKey((k) => k + 1);
+                setMatchResult(null);
+              }}
+              title={opponentMode === 'local_2p' ? 'Switch to vs CPU Bot' : 'Switch to 2P Face-to-Face'}
+              className="px-1.5 sm:px-2.5 py-1 sm:py-1.5 rounded-xl bg-white hover:bg-amber-100 text-zinc-950 border-[2px] sm:border-[2.5px] border-zinc-950 text-xs font-display font-bold flex items-center gap-1 shadow-[0_2px_0_#111111] sm:shadow-[0_3px_0_#111111] cursor-pointer"
+            >
+              {opponentMode === 'local_2p' ? (
+                <>
+                  <Users className="w-3.5 h-3.5 text-[#2979FF]" />
+                  <span className="hidden md:inline">2P</span>
+                </>
+              ) : (
+                <>
+                  <Bot className="w-3.5 h-3.5 text-[#FF3B30]" />
+                  <span className="hidden md:inline">CPU</span>
+                </>
+              )}
+            </button>
+          ) : isNativeMulti && playerCount === 4 && !isTeamOnlyNative ? (
+            <button
+              type="button"
+              onClick={() => {
+                audio.playUiClick();
+                setNativeTeamMode((v) => !v);
+                setNativeMultiResult(null);
+                setMultiScores([0, 0, 0, 0]);
+                setScores({ p1: 0, p2: 0, hint: game.winTarget });
+                setRoundKey((k) => k + 1);
+              }}
+              title="Toggle 2v2 Teams vs 4P Free-For-All"
+              className={`px-2 py-1 rounded-xl border-[2px] border-zinc-950 font-mono font-bold text-[10px] sm:text-xs shadow-[0_2px_0_#111] cursor-pointer shrink-0 ${
+                nativeTeamMode ? 'bg-[#29B6F6] text-zinc-950' : 'bg-[#FFC107] text-zinc-950'
+              }`}
+            >
+              {nativeTeamMode ? '2v2' : '4P FFA'}
+            </button>
+          ) : (
+            <span className="px-2 py-1 rounded-xl bg-[#FFC107] text-zinc-950 border-[2px] border-zinc-950 font-mono font-bold text-[10px] sm:text-xs shadow-[0_2px_0_#111111] shrink-0">
+              {isTeamActive || multiState?.format === 'teams_2v2'
+                ? '2v2'
+                : isNativeMulti && isTeamOnlyNative
+                  ? '2v1'
+                  : `${playerCount}P`}
+            </span>
+          )}
 
           {opponentMode === 'local_2p' && (
             <button
@@ -520,7 +746,7 @@ export const TwoPlayerStage: React.FC<TwoPlayerStageProps> = ({
             : 'p-0.5 sm:p-1.5'
         }`}
       >
-        {renderGame()}
+        {(!isMulti || isNativeMulti || multiState?.phase === 'playing') ? renderGame() : null}
       </main>
 
       {/* Rules Modal */}
@@ -566,8 +792,159 @@ export const TwoPlayerStage: React.FC<TwoPlayerStageProps> = ({
         </div>
       )}
 
-      {/* Match Winner Animated Podium Overlay */}
-      {matchResult && (
+      {/* 3P / 4P Bracket & 2v2 Matchup Overlay (only for non-native multi duels) */}
+      {isMulti && !isNativeMulti && multiState && (multiState.phase === 'intro' || multiState.phase === 'between') && (
+        <MultiDuelOverlay
+          gameTitle={game.title}
+          state={multiState}
+          onSelectFormat={(fmt: MultiDuelFormat) => {
+            audio.playUiClick();
+            if (playerCount === 4) {
+              setMultiState({
+                ...createInitialMultiDuelState(4, fmt),
+                phase: 'intro',
+              });
+            }
+          }}
+          onStartMatch={() => {
+            audio.playPowerup();
+            setScores({ p1: 0, p2: 0, hint: game.winTarget });
+            setMultiState((prev) => (prev ? { ...prev, phase: 'playing' } : prev));
+            setRoundKey((k) => k + 1);
+          }}
+          onRestartTournament={handleRestart}
+          onExit={onExit}
+        />
+      )}
+
+      {/* Native Simultaneous 3P / 4P / 2v2 Podium Overlay */}
+      {isNativeMulti && nativeMultiResult && (
+        <CelebrationPodium
+          badgeText={
+            cupProgress
+              ? `Cup Game ${cupProgress.current} of ${cupProgress.total} Complete`
+              : `${playerCount}P ${nativeMultiResult.isTeam ? (playerCount === 4 ? '2v2 Teams' : '2v1 Match') : 'Live FFA'} Complete`
+          }
+          title={nativeMultiResult.reason}
+          subtitle={
+            nativeMultiResult.isTeam
+              ? 'Winning teammates share the victory!'
+              : `Simultaneous ${playerCount}-player match results`
+          }
+          standings={nativeMultiResult.placements.map((p) => ({
+            playerIndex: p.playerIndex,
+            label: nativeMultiResult.isTeam && playerCount === 4
+              ? `${getPlayerColor(p.playerIndex).label} ${p.playerIndex === 0 || p.playerIndex === 2 ? '🔵' : '🔴'}`
+              : getPlayerColor(p.playerIndex).label,
+            hex: getPlayerColor(p.playerIndex).hex,
+            score: p.score,
+            isWinner: p.placement === 1,
+          }))}
+          actions={
+            cupProgress && onMultiTournamentComplete ? (
+              <button
+                onClick={() => {
+                  audio.playPowerup();
+                  const r = nativeMultiResult;
+                  setNativeMultiResult(null);
+                  onMultiTournamentComplete(r.placements, r.reason);
+                }}
+                className="w-full py-3.5 rounded-2xl bg-[#FFC107] hover:bg-amber-300 text-zinc-950 font-display font-bold text-lg border-[3px] border-zinc-950 shadow-[0_5px_0_#111111] active:translate-y-0.5 cursor-pointer flex items-center justify-center gap-2"
+              >
+                <Trophy className="w-5 h-5" />
+                <span>
+                  {cupProgress.current >= cupProgress.total
+                    ? 'Reveal Cup Champion!'
+                    : 'Next: Cup Standings'}
+                </span>
+              </button>
+            ) : (
+              <MultiDuelPodiumActions
+                onRestart={handleRestart}
+                onNextGame={handleNextRandom}
+                onExit={onExit}
+                menuLabel={`${playerCount}P Menu`}
+              />
+            )
+          }
+        />
+      )}
+
+      {/* 3P / 4P Tournament Podium Overlay */}
+      {isMulti && !isNativeMulti && multiState && multiState.phase === 'done' && (() => {
+        const placements = computeMultiPlacements(multiState);
+        const winners = placements.filter((p) => p.isWinner);
+        const title =
+          multiState.format === 'teams_2v2'
+            ? multiState.wins[0] === multiState.wins[1]
+              ? '2v2 Teams Tied!'
+              : multiState.wins[0] > multiState.wins[1]
+                ? 'Team Blue (P1+P3) Wins!'
+                : 'Team Red (P2+P4) Wins!'
+            : winners.length > 1
+              ? `Tie: ${winners.map((w) => getPlayerColor(w.playerIndex).label).join(' & ')}`
+              : `${getPlayerColor(winners[0].playerIndex).label} Wins ${game.title}!`;
+        return (
+          <CelebrationPodium
+            badgeText={
+              cupProgress
+                ? `Cup Game ${cupProgress.current} of ${cupProgress.total} Complete`
+                : `${playerCount}P ${multiState.format === 'teams_2v2' ? '2v2 Teams' : 'Bracket'} Complete`
+            }
+            title={title}
+            subtitle={
+              multiState.format === 'teams_2v2'
+                ? 'Both winning teammates share the crown!'
+                : playerCount === 3
+                  ? '3-player round-robin standings'
+                  : '4-player knockout bracket results'
+            }
+            standings={placements.map((p) => ({
+              playerIndex: p.playerIndex,
+              label: getPlayerColor(p.playerIndex).label,
+              hex: getPlayerColor(p.playerIndex).hex,
+              score: p.score,
+              scoreUnit: multiState.format === 'teams_2v2' ? 'pt' : 'W',
+              isWinner: p.isWinner,
+            }))}
+            actions={
+              cupProgress && onMultiTournamentComplete ? (
+                <button
+                  onClick={() => {
+                    audio.playPowerup();
+                    onMultiTournamentComplete(
+                      placements.map((p) => ({
+                        playerIndex: p.playerIndex,
+                        placement: p.placement,
+                        score: p.score,
+                      })),
+                      title,
+                    );
+                  }}
+                  className="w-full py-3.5 rounded-2xl bg-[#FFC107] hover:bg-amber-300 text-zinc-950 font-display font-bold text-lg border-[3px] border-zinc-950 shadow-[0_5px_0_#111111] active:translate-y-0.5 cursor-pointer flex items-center justify-center gap-2"
+                >
+                  <Trophy className="w-5 h-5" />
+                  <span>
+                    {cupProgress.current >= cupProgress.total
+                      ? 'Reveal Cup Champion!'
+                      : 'Next: Cup Standings'}
+                  </span>
+                </button>
+              ) : (
+                <MultiDuelPodiumActions
+                  onRestart={handleRestart}
+                  onNextGame={handleNextRandom}
+                  onExit={onExit}
+                  menuLabel={`${playerCount}P Menu`}
+                />
+              )
+            }
+          />
+        );
+      })()}
+
+      {/* 2P Match Winner Animated Podium Overlay */}
+      {!isMulti && matchResult && (
         <CelebrationPodium
           badgeText={
             cupProgress

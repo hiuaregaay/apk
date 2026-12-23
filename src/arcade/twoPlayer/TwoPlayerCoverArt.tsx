@@ -35,6 +35,9 @@ import portalRallyIcon from '../../assets/images/icon_portal_rally_1797776069785
 import sliceMasterIcon from '../../assets/images/icon_slice_master_1797776071471.jpg';
 import grappleClimbIcon from '../../assets/images/icon_grapple_climb_1797776069004.jpg';
 import alchemyDuelIcon from '../../assets/images/icon_alchemy_duel_1797776068419.jpg';
+import guessSongIcon from '../../assets/images/icon_guess_song_1797829542431.jpg';
+import guessFlagIcon from '../../assets/images/icon_guess_flag_1797935743770.jpg';
+import realFakeFlagIcon from '../../assets/images/icon_real_fake_flag_1797935745253.jpg';
 import { TwoPlayerCatalogEntry } from '../types';
 import { TwoPlayerBonusArt } from './TwoPlayerBonusArt';
 
@@ -115,6 +118,9 @@ const RASTER_TWO_PLAYER_MAP: Partial<Record<TwoPlayerCatalogEntry['id'], { src: 
   clock_slice_2p: { src: sliceMasterIcon, scale: 'scale-[1.06]' },
   tether_climb_2p: { src: grappleClimbIcon, scale: 'scale-[1.16]' },
   color_mix_2p: { src: alchemyDuelIcon, scale: 'scale-[1.16]' },
+  guess_the_song_2p: { src: guessSongIcon, scale: 'scale-[1.16]' },
+  guess_the_flag_2p: { src: guessFlagIcon, scale: 'scale-[1.12]' },
+  real_fake_flag_2p: { src: realFakeFlagIcon, scale: 'scale-[1.12]' },
 };
 
 const VectorTwoPlayerArt: React.FC<{ game: TwoPlayerCatalogEntry; className?: string }> = ({ game, className = '' }) => {

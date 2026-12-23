@@ -37,21 +37,19 @@ export const PartyCupModal: React.FC<PartyCupModalProps> = ({
   onExit,
 }) => {
   const renderGameIcon = (id: GameId | TwoPlayerGameId) => {
-    if (tournament.mode === '2p') {
-      const g = TWO_PLAYER_GAMES.find((x) => x.id === id);
-      if (!g) return null;
-      return <TwoPlayerCoverArt game={g} />;
-    }
-    const g = GAMES_CATALOG.find((x) => x.id === id);
-    if (!g) return null;
-    return <GameCoverArt game={g} />;
+    const duel = TWO_PLAYER_GAMES.find((x) => x.id === id);
+    if (duel) return <TwoPlayerCoverArt game={duel} />;
+    const arena = GAMES_CATALOG.find((x) => x.id === id);
+    if (arena) return <GameCoverArt game={arena} />;
+    return null;
   };
 
   const getGameTitle = (id: GameId | TwoPlayerGameId): string => {
-    if (tournament.mode === '2p') {
-      return TWO_PLAYER_GAMES.find((x) => x.id === id)?.title ?? String(id);
-    }
-    return GAMES_CATALOG.find((x) => x.id === id)?.title ?? String(id);
+    return (
+      TWO_PLAYER_GAMES.find((x) => x.id === id)?.title ??
+      GAMES_CATALOG.find((x) => x.id === id)?.title ??
+      String(id)
+    );
   };
 
   // ===================== PHASE 4: GRAND FINALE PODIUM =====================

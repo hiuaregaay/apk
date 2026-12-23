@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import {
   Bot,
+  Crosshair,
   Crown,
   Play,
   Settings,
@@ -14,6 +15,7 @@ import {
 import airHockeyIcon from '../../assets/images/icon_air_hockey_1797612424621.jpg';
 import pingPongIcon from '../../assets/images/icon_ping_pong_1797612424584.jpg';
 import tugOfWarIcon from '../../assets/images/icon_tug_of_war_1797612424055.jpg';
+import jadeSightCover from '../../assets/images/solo_jade_fps_cover_1797937318550.jpg';
 import { TwoPlayerOpponentMode } from '../types';
 import { FullscreenButton, PWAInstallButton } from './FullscreenInstallControls';
 
@@ -21,8 +23,10 @@ interface StartMenuProps {
   muted: boolean;
   twoPlayerCount: number;
   partyGameCount: number;
+  soloGameCount: number;
   onToggleMute: () => void;
   onOpenSettings: () => void;
+  onEnterSolo: () => void;
   onEnterMode: (playerCount: 2 | 3 | 4, opponent?: TwoPlayerOpponentMode) => void;
   onStartPartyCup: (playerCount: 2 | 3 | 4, opponent?: TwoPlayerOpponentMode) => void;
 }
@@ -33,8 +37,10 @@ export const StartMenu: React.FC<StartMenuProps> = ({
   muted,
   twoPlayerCount,
   partyGameCount,
+  soloGameCount,
   onToggleMute,
   onOpenSettings,
+  onEnterSolo,
   onEnterMode,
   onStartPartyCup,
 }) => {
@@ -116,7 +122,7 @@ export const StartMenu: React.FC<StartMenuProps> = ({
       <header className="relative z-10 w-full max-w-5xl mx-auto px-4 sm:px-6 pt-3 pb-1 flex items-center justify-between">
         <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-[#111822]/90 border-2 border-slate-700 text-xs font-display font-bold tracking-wide text-slate-200">
           <Sparkles className="w-3.5 h-3.5 text-[#FFC107]" />
-          <span>{twoPlayerCount + partyGameCount} Local Arcade Games</span>
+          <span>{twoPlayerCount + partyGameCount + soloGameCount} Local & Solo Games</span>
         </div>
 
         <div className="flex items-center gap-2">
@@ -178,7 +184,7 @@ export const StartMenu: React.FC<StartMenuProps> = ({
           </div>
 
           <p className="mt-2.5 text-sm sm:text-base font-display font-semibold text-slate-200 tracking-wide">
-            Same-Device 2P Duels & 3–4P Party Arenas
+            All {twoPlayerCount + partyGameCount} Games Playable in 2P, 3P & 4P
           </p>
         </div>
 
@@ -226,7 +232,40 @@ export const StartMenu: React.FC<StartMenuProps> = ({
         </div>
 
         {/* Primary Player-Count Selection Cards */}
-        <div className="w-full max-w-3xl grid grid-cols-1 sm:grid-cols-3 gap-3.5 sm:gap-4">
+        <div className="w-full max-w-4xl grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4">
+          {/* 1 PLAYER FPS */}
+          <button
+            onClick={onEnterSolo}
+            className="group relative rounded-[28px] border-[4px] border-zinc-950 bg-[#121614] overflow-hidden p-4 sm:p-5 text-left shadow-[0_7px_0_#111111] hover:-translate-y-1 active:translate-y-1 transition-transform cursor-pointer animate-tile-enter"
+            style={{ animationDelay: '90ms' }}
+          >
+            <img
+              src={jadeSightCover}
+              alt="Jade Sight 1P FPS"
+              className="absolute inset-0 w-full h-full object-cover opacity-55 group-hover:opacity-70 group-hover:scale-105 transition-all duration-300"
+            />
+            <div className="absolute inset-0 bg-gradient-to-t from-[#090C0A] via-[#090C0A]/65 to-[#090C0A]/30" />
+            <div className="relative z-10 flex items-center justify-between mb-3">
+              <span className="w-12 h-12 rounded-2xl bg-[#16A34A] border-[3px] border-zinc-950 flex items-center justify-center font-display text-2xl font-bold text-white shadow-[0_3px_0_#111111]">
+                1P
+              </span>
+              <span className="px-2.5 py-1 rounded-xl bg-[#090C0A]/90 border border-[#22C55E]/70 text-[#86EFAC] text-[11px] font-mono font-bold">
+                {soloGameCount} Games
+              </span>
+            </div>
+            <div className="relative z-10 font-display text-2xl font-bold text-white comic-text-shadow leading-tight">
+              1 Player
+            </div>
+            <div className="relative z-10 text-xs font-bold text-[#D9F99D] mt-0.5 flex items-center gap-1">
+              <Crosshair className="w-3.5 h-3.5 text-[#4ADE80]" />
+              Roblox-Inspired Solo
+            </div>
+            <div className="relative z-10 mt-3 flex items-center gap-1.5 text-xs font-display font-bold text-white bg-[#15803D] border-2 border-zinc-950 rounded-xl px-3 py-1.5 w-fit shadow-[0_2px_0_#111111] group-hover:bg-[#22C55E] group-hover:text-zinc-950 transition-colors">
+              <Play className="w-3.5 h-3.5 fill-current" />
+              <span>Play 1P</span>
+            </div>
+          </button>
+
           {/* 2 PLAYERS */}
           <button
             onClick={() => onEnterMode(2, 'local_2p')}
@@ -238,14 +277,14 @@ export const StartMenu: React.FC<StartMenuProps> = ({
                 2P
               </span>
               <span className="px-2.5 py-1 rounded-xl bg-[#111822] text-white text-[11px] font-mono font-bold">
-                {twoPlayerCount} Games
+                {twoPlayerCount + partyGameCount} Games
               </span>
             </div>
             <div className="font-display text-2xl font-bold text-white comic-text-shadow leading-tight">
               2 Players
             </div>
             <div className="text-xs font-bold text-white/95 mt-0.5">
-              Head-to-Head Duels
+              Duels + Party Arenas
             </div>
             <div className="mt-3 flex items-center gap-1.5 text-xs font-display font-bold text-zinc-950 bg-white border-2 border-zinc-950 rounded-xl px-3 py-1.5 w-fit shadow-[0_2px_0_#111111] group-hover:bg-[#FFC107] transition-colors">
               <Play className="w-3.5 h-3.5 fill-current" />
@@ -264,14 +303,14 @@ export const StartMenu: React.FC<StartMenuProps> = ({
                 3P
               </span>
               <span className="px-2.5 py-1 rounded-xl bg-[#111822] text-white text-[11px] font-mono font-bold">
-                {partyGameCount} Games
+                {twoPlayerCount + partyGameCount} Games
               </span>
             </div>
             <div className="font-display text-2xl font-bold text-white comic-text-shadow leading-tight">
               3 Players
             </div>
             <div className="text-xs font-bold text-zinc-950 mt-0.5">
-              Shared Party Arenas
+              Arenas + Tri-Duel Brackets
             </div>
             <div className="mt-3 flex items-center gap-1.5 text-xs font-display font-bold text-zinc-950 bg-white border-2 border-zinc-950 rounded-xl px-3 py-1.5 w-fit shadow-[0_2px_0_#111111] group-hover:bg-[#FFC107] transition-colors">
               <Play className="w-3.5 h-3.5 fill-current" />
@@ -290,14 +329,14 @@ export const StartMenu: React.FC<StartMenuProps> = ({
                 4P
               </span>
               <span className="px-2.5 py-1 rounded-xl bg-[#111822] text-white text-[11px] font-mono font-bold">
-                {partyGameCount} Games
+                {twoPlayerCount + partyGameCount} Games
               </span>
             </div>
             <div className="font-display text-2xl font-bold text-zinc-950 leading-tight">
               4 Players
             </div>
             <div className="text-xs font-bold text-zinc-900 mt-0.5">
-              Full 4-Corner Chaos
+              Arenas + Brackets & 2v2
             </div>
             <div className="mt-3 flex items-center gap-1.5 text-xs font-display font-bold text-zinc-950 bg-white border-2 border-zinc-950 rounded-xl px-3 py-1.5 w-fit shadow-[0_2px_0_#111111] group-hover:bg-[#29B6F6] transition-colors">
               <Play className="w-3.5 h-3.5 fill-current" />

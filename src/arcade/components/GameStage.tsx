@@ -82,6 +82,52 @@ interface GameStageProps {
   onExitToLauncher: () => void;
 }
 
+const NATIVE_TEAM_PARTY_GAMES = new Set<GameId>(['chaos_arena', 'slimeball_scramble']);
+
+function withTeamHud(
+  raw: ArcadeHudSnapshot,
+  teamMode: boolean | undefined,
+  playerCount: number,
+): ArcadeHudSnapshot {
+  if (!teamMode || playerCount !== 4 || raw.teamScores) return raw;
+  const byIdx = new Map(raw.players.map((p) => [p.index, p.score]));
+  const blue = (byIdx.get(0) ?? 0) + (byIdx.get(2) ?? 0);
+  const red = (byIdx.get(1) ?? 0) + (byIdx.get(3) ?? 0);
+  return { ...raw, teamScores: [blue, red] };
+}
+
+function withTeamRoundResult(
+  raw: RoundResult,
+  gameId: GameId,
+  teamMode: boolean | undefined,
+  playerCount: number,
+): RoundResult {
+  if (!teamMode || playerCount !== 4 || raw.isCoopWin || NATIVE_TEAM_PARTY_GAMES.has(gameId)) {
+    return raw;
+  }
+  const byIdx = new Map(raw.entries.map((e) => [e.playerIndex, e.roundScore]));
+  const blue = (byIdx.get(0) ?? 0) + (byIdx.get(2) ?? 0);
+  const red = (byIdx.get(1) ?? 0) + (byIdx.get(3) ?? 0);
+  const blueWon = blue > red;
+  const redWon = red > blue;
+  const winnerIndices = blueWon ? [0, 2] : redWon ? [1, 3] : [0, 1, 2, 3];
+  const reason = blueWon
+    ? `Team Blue (P1+P3) Wins! (${blue}–${red})`
+    : redWon
+      ? `Team Red (P2+P4) Wins! (${red}–${blue})`
+      : `2v2 Teams Tied! (${blue}–${red})`;
+  const entries = raw.entries.map((e) => {
+    const isBlue = e.playerIndex === 0 || e.playerIndex === 2;
+    const won = blueWon ? isBlue : redWon ? !isBlue : true;
+    return {
+      ...e,
+      placement: (won ? 1 : 3) as 1 | 2 | 3 | 4,
+      statText: `${isBlue ? 'Team Blue' : 'Team Red'} · ${e.statText}`,
+    };
+  });
+  return { ...raw, winnerIndices, reason, entries };
+}
+
 function createGameInstance(gameId: GameId, ctx: GameContext): ArcadeGameInstance {
   switch (gameId) {
     case 'chaos_arena':
@@ -212,9 +258,9 @@ const BandCenterHud: React.FC<BandCenterHudProps> = ({
 
       {hud.teamScores && (
         <span className="text-[10px] font-mono font-bold text-white bg-[#1E293B] border border-zinc-950 px-1.5 py-0.5 rounded whitespace-nowrap">
-          <span className="text-sky-400">{hud.teamScores[0]}</span>
+          <span className="text-sky-400">B {hud.teamScores[0]}</span>
           <span className="text-slate-500 mx-1">:</span>
-          <span className="text-rose-400">{hud.teamScores[1]}</span>
+          <span className="text-rose-400">{hud.teamScores[1]} R</span>
         </span>
       )}
 
@@ -471,8 +517,9 @@ export const GameStage: React.FC<GameStageProps> = ({
         if (party3D) party3D.update(dt, inputs);
         else if (game2D) game2D.update(dt, inputs, stageW, stageH);
 
-        const over = activeRunner.isRoundOver();
-        if (over) {
+        const rawOver = activeRunner.isRoundOver();
+        if (rawOver) {
+          const over = withTeamRoundResult(rawOver, match.gameId, match.teamMode, match.playerCount);
           audio.playVictory();
           const nextWins = [...roundWins];
           over.winnerIndices.forEach((wi) => {
@@ -484,7 +531,7 @@ export const GameStage: React.FC<GameStageProps> = ({
             setMatchWinnerIdx(champ);
           }
           setRoundResult(over);
-          setHud(activeRunner.getHudSnapshot());
+          setHud(withTeamHud(activeRunner.getHudSnapshot(), match.teamMode, match.playerCount));
         }
       } else if (roundResultRef.current) {
         if (party3D) party3D.update(dt, input.sampleAll());
@@ -502,7 +549,7 @@ export const GameStage: React.FC<GameStageProps> = ({
       hudAccum += dt;
       if (hudAccum >= 0.08) {
         hudAccum = 0;
-        setHud(activeRunner.getHudSnapshot());
+        setHud(withTeamHud(activeRunner.getHudSnapshot(), match.teamMode, match.playerCount));
       }
 
       frameId = requestAnimationFrame(tick);
@@ -564,8 +611,8 @@ export const GameStage: React.FC<GameStageProps> = ({
 
   return (
     <div className="fixed inset-0 flex flex-col bg-[#0F172A] overflow-hidden select-none pt-safe pb-safe">
-      {/* LAYER 1: TOP PLAYER LAYER (Players 4 & 3 anchored in top-left and top-right corners) */}
-      <div className="shrink-0 bg-[#131C28] border-b-[3px] border-zinc-950 px-1 sm:px-3 py-1 z-20">
+      {/* LAYER 1: TOP PLAYER LAYER (P4 & P3 for 3P/4P, or P2 head-to-head for 2P) */}
+      <div className="shrink-0 bg-[#131C28] border-b-[3px] border-zinc-950 px-1.5 sm:px-3 py-1 z-20">
         {p3 ? (
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 sm:gap-2 w-full">
             <div className="flex items-center justify-between gap-2 w-full sm:contents">
@@ -616,7 +663,23 @@ export const GameStage: React.FC<GameStageProps> = ({
             />
           </div>
         ) : (
-          <div className="max-w-6xl mx-auto py-0.5">
+          <div className="flex items-center justify-between gap-2 w-full max-w-4xl mx-auto">
+            {p2 && inputRef.current ? (
+              <div className="shrink-0">
+                <PlayerControlPod
+                  profile={p2}
+                  hudPlayer={getHudPlayer(p2.index)}
+                  roundsToWin={match.roundsToWin}
+                  game={gameMeta}
+                  cornerSide="right"
+                  flip180={tabletop}
+                  showTouch={showTouch}
+                  arcadeSettings={arcadeSettings}
+                  inputManager={inputRef.current}
+                />
+              </div>
+            ) : null}
+
             <BandCenterHud
               gameMeta={gameMeta}
               hud={hud}
@@ -624,7 +687,8 @@ export const GameStage: React.FC<GameStageProps> = ({
               muted={arcadeSettings.muted}
               onToggleMute={onToggleMute}
               onPause={() => setPaused(true)}
-              rotated180={false}
+              rotated180={tabletop}
+              orderClass="flex-1 min-w-0"
             />
           </div>
         )}
@@ -651,23 +715,59 @@ export const GameStage: React.FC<GameStageProps> = ({
         )}
       </div>
 
-      {/* LAYER 3: BOTTOM PLAYER LAYER (Players 1 & 2 anchored in bottom-left and bottom-right corners) */}
-      <div className="shrink-0 bg-[#131C28] border-t-[3px] border-zinc-950 px-1 sm:px-3 py-1 z-20">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 sm:gap-2 w-full">
-          <BandCenterHud
-            gameMeta={gameMeta}
-            hud={hud}
-            profiles={profiles}
-            muted={arcadeSettings.muted}
-            onToggleMute={onToggleMute}
-            onPause={() => setPaused(true)}
-            rotated180={false}
-            orderClass="w-full sm:w-auto sm:flex-1 sm:order-2"
-          />
+      {/* LAYER 3: BOTTOM PLAYER LAYER (P1 & P2 for 3P/4P, or P1 head-to-head for 2P) */}
+      <div className="shrink-0 bg-[#131C28] border-t-[3px] border-zinc-950 px-1.5 sm:px-3 py-1 z-20">
+        {p3 ? (
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 sm:gap-2 w-full">
+            <BandCenterHud
+              gameMeta={gameMeta}
+              hud={hud}
+              profiles={profiles}
+              muted={arcadeSettings.muted}
+              onToggleMute={onToggleMute}
+              onPause={() => setPaused(true)}
+              rotated180={false}
+              orderClass="w-full sm:w-auto sm:flex-1 sm:order-2"
+            />
 
-          <div className="flex items-center justify-between gap-2 w-full sm:contents">
+            <div className="flex items-center justify-between gap-2 w-full sm:contents">
+              {p1 && inputRef.current && (
+                <div className="sm:order-1">
+                  <PlayerControlPod
+                    profile={p1}
+                    hudPlayer={getHudPlayer(p1.index)}
+                    roundsToWin={match.roundsToWin}
+                    game={gameMeta}
+                    cornerSide="left"
+                    flip180={false}
+                    showTouch={showTouch}
+                    arcadeSettings={arcadeSettings}
+                    inputManager={inputRef.current}
+                  />
+                </div>
+              )}
+
+              {p2 && inputRef.current && (
+                <div className="sm:order-3">
+                  <PlayerControlPod
+                    profile={p2}
+                    hudPlayer={getHudPlayer(p2.index)}
+                    roundsToWin={match.roundsToWin}
+                    game={gameMeta}
+                    cornerSide="right"
+                    flip180={false}
+                    showTouch={showTouch}
+                    arcadeSettings={arcadeSettings}
+                    inputManager={inputRef.current}
+                  />
+                </div>
+              )}
+            </div>
+          </div>
+        ) : (
+          <div className="flex items-center justify-between gap-2 w-full max-w-4xl mx-auto">
             {p1 && inputRef.current && (
-              <div className="sm:order-1">
+              <div className="shrink-0">
                 <PlayerControlPod
                   profile={p1}
                   hudPlayer={getHudPlayer(p1.index)}
@@ -682,23 +782,18 @@ export const GameStage: React.FC<GameStageProps> = ({
               </div>
             )}
 
-            {p2 && inputRef.current && (
-              <div className="sm:order-3">
-                <PlayerControlPod
-                  profile={p2}
-                  hudPlayer={getHudPlayer(p2.index)}
-                  roundsToWin={match.roundsToWin}
-                  game={gameMeta}
-                  cornerSide="right"
-                  flip180={false}
-                  showTouch={showTouch}
-                  arcadeSettings={arcadeSettings}
-                  inputManager={inputRef.current}
-                />
-              </div>
-            )}
+            <BandCenterHud
+              gameMeta={gameMeta}
+              hud={hud}
+              profiles={profiles}
+              muted={arcadeSettings.muted}
+              onToggleMute={onToggleMute}
+              onPause={() => setPaused(true)}
+              rotated180={false}
+              orderClass="flex-1 min-w-0"
+            />
           </div>
-        </div>
+        )}
       </div>
 
       {/* LAYER 4: GLOBAL INTERFACE LAYER (Countdown, Pause, Results/Victory) */}
@@ -768,17 +863,28 @@ export const GameStage: React.FC<GameStageProps> = ({
               ? `Cup Game ${cupProgress.current} of ${cupProgress.total} Complete`
               : roundResult.isCoopWin
               ? 'Co-op Victory!'
+              : match.teamMode && match.playerCount === 4
+              ? '2v2 Team Match Complete!'
               : 'Match Champion Crowned!'
           }
           title={
             roundResult.isCoopWin
               ? roundResult.reason
+              : match.teamMode && match.playerCount === 4
+              ? roundResult.winnerIndices.length === 4
+                ? `2v2 Teams Tied!`
+                : roundResult.winnerIndices.includes(0) && roundResult.winnerIndices.includes(2)
+                  ? `Team Blue (P1+P3) Wins!`
+                  : `Team Red (P2+P4) Wins!`
               : `${profiles[matchWinnerIdx].color.label} Wins ${gameMeta.title}!`
           }
           subtitle={roundResult.reason}
           standings={roundResult.entries.map((entry) => ({
             playerIndex: entry.playerIndex,
-            label: profiles[entry.playerIndex].color.label,
+            label:
+              match.teamMode && match.playerCount === 4
+                ? `${profiles[entry.playerIndex].color.label} ${entry.playerIndex === 0 || entry.playerIndex === 2 ? '🔵' : '🔴'}`
+                : profiles[entry.playerIndex].color.label,
             hex: profiles[entry.playerIndex].color.hex,
             score: entry.roundScore,
             isWinner: roundResult.winnerIndices.includes(entry.playerIndex),

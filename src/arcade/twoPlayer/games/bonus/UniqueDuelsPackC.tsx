@@ -252,7 +252,10 @@ export const SeesawDuel2P: React.FC<TwoPlayerGameProps> = ({
         </div>
       }
       centerContent={
-        <div className="w-full max-w-md flex flex-col items-center justify-center gap-6 px-4">
+        <div className="w-full max-w-md flex flex-col items-center justify-center gap-4 px-4">
+          {mode === 'local_2p' && flipTopPlayer && (
+            <div className="rotate-180 text-center font-display font-bold text-sm text-amber-300">{note}</div>
+          )}
           <div className="text-center font-display font-bold text-sm text-amber-300">{note}</div>
           <div className="relative w-full h-48 flex items-center justify-center">
             {/* Fulcrum */}
@@ -668,7 +671,10 @@ export const FuseRace2P: React.FC<TwoPlayerGameProps> = ({
       topControls={<div className="w-full text-center font-display font-bold text-rose-400 text-sm">🧨 RED TNT ({3 - s1} HP)</div>}
       bottomControls={<div className="w-full text-center font-display font-bold text-sky-400 text-sm">🧨 BLUE TNT ({3 - s2} HP)</div>}
       centerContent={
-        <div className="flex flex-col items-center gap-3">
+        <div className="flex flex-col items-center gap-2.5">
+          {mode === 'local_2p' && flipTopPlayer && (
+            <div className="rotate-180 text-xs font-mono text-amber-300 font-bold">TAP SWITCHES: ┃ STRAIGHT · ⇄ BOUNCE!</div>
+          )}
           <div className="text-xs font-mono text-amber-300 font-bold">TAP SWITCHES: ┃ STRAIGHT · ⇄ BOUNCE!</div>
           <div className="grid grid-cols-3 gap-2.5 p-3 rounded-3xl bg-[#1F2937] border-[4px] border-zinc-950 shadow-[0_6px_0_#111]">
             {tiles.map((v, idx) => {

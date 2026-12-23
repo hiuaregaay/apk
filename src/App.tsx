@@ -17,6 +17,13 @@ import {
   saveArcadeSettings,
   savePlayerCharacters,
 } from './arcade/storage';
+import { JadeSightStage } from './arcade/solo/jadeSight/JadeSightStage';
+import { SkylineTowerStage } from './arcade/solo/games/SkylineTowerStage';
+import { ParrySphereStage } from './arcade/solo/games/ParrySphereStage';
+import { HotelDoorsStage } from './arcade/solo/games/HotelDoorsStage';
+import { DisasterIslandStage } from './arcade/solo/games/DisasterIslandStage';
+import { GunLadderStage } from './arcade/solo/games/GunLadderStage';
+import { SOLO_GAMES, SoloGameId } from './arcade/solo/soloCatalog';
 import { TWO_PLAYER_GAMES } from './arcade/twoPlayer/twoPlayerCatalog';
 import { TwoPlayerStage } from './arcade/twoPlayer/TwoPlayerStage';
 import {
@@ -40,6 +47,15 @@ function pickRandomSeven<T>(items: T[]): T[] {
   return copy.slice(0, Math.min(7, copy.length));
 }
 
+const DUEL_ID_SET = new Set<string>(TWO_PLAYER_GAMES.map((g) => g.id));
+function isDuelId(id: GameId | TwoPlayerGameId): id is TwoPlayerGameId {
+  return DUEL_ID_SET.has(id);
+}
+const ALL_GAME_IDS: (GameId | TwoPlayerGameId)[] = [
+  ...TWO_PLAYER_GAMES.map((g) => g.id),
+  ...GAMES_CATALOG.map((g) => g.id),
+];
+
 export default function App() {
   const audioRef = useRef<ArcadeAudio | null>(null);
   if (!audioRef.current) {
@@ -49,6 +65,8 @@ export default function App() {
 
   const [arcadeSettings, setArcadeSettings] = useState<ArcadeSettings>(() => loadArcadeSettings());
   const [playerChars, setPlayerChars] = useState<CharacterId[]>(() => loadPlayerCharacters());
+  const [soloMode, setSoloMode] = useState(false);
+  const [activeSoloGameId, setActiveSoloGameId] = useState<SoloGameId | null>(null);
   const [playerCount, setPlayerCount] = useState<2 | 3 | 4>(2);
   const [twoPlayerOpponent, setTwoPlayerOpponent] = useState<TwoPlayerOpponentMode>('local_2p');
 
@@ -114,17 +132,63 @@ export default function App() {
     handleUpdateSettings({ ...arcadeSettings, muted: !arcadeSettings.muted });
   }, [audio, arcadeSettings, handleUpdateSettings]);
 
+  const handleEnterSolo = useCallback(() => {
+    audio.unlock();
+    audio.playPowerup();
+    runTransition(
+      '1P SOLO',
+      `${SOLO_GAMES.length} Roblox-Inspired 1P Games`,
+      '#22C55E',
+      () => {
+        setSoloMode(true);
+        setScreen('hub');
+      },
+      240,
+    );
+  }, [audio, runTransition]);
+
+  const handleSelectSoloGame = useCallback(
+    (gameId: SoloGameId) => {
+      audio.unlock();
+      audio.playPowerup();
+      const meta = SOLO_GAMES.find((g) => g.id === gameId);
+      runTransition(
+        meta?.title.toUpperCase() ?? '1P SOLO',
+        meta ? `${meta.inspiredBy} · ${meta.aspect}` : '16:9 Solo Mode',
+        meta?.accentHex ?? '#22C55E',
+        () => {
+          setActiveMatch(null);
+          setActiveTwoPlayerGameId(null);
+          setTournament(null);
+          setActiveSoloGameId(gameId);
+        },
+        260,
+      );
+    },
+    [audio, runTransition],
+  );
+
   const handleEnterMode = useCallback(
     (count: 2 | 3 | 4, opponent?: TwoPlayerOpponentMode) => {
       audio.unlock();
       audio.playPowerup();
-      const label = count === 2 ? (opponent === 'vs_cpu' ? '1P VS BOT' : '2P DUELS') : `${count}P PARTY ARENAS`;
+      const label = count === 2 ? (opponent === 'vs_cpu' ? '1P VS BOT' : '2P GAMES') : `${count}P GAMES`;
       const accent = count === 2 ? '#29B6F6' : count === 3 ? '#22C55E' : '#FFC107';
-      runTransition(label, count === 2 ? '92 Tabletop & Touch Games' : '40 Shared-Screen Arenas', accent, () => {
-        setPlayerCount(count);
-        if (opponent) setTwoPlayerOpponent(opponent);
-        setScreen('hub');
-      }, 240);
+      const total = TWO_PLAYER_GAMES.length + GAMES_CATALOG.length;
+      runTransition(
+        label,
+        opponent === 'vs_cpu'
+          ? `${TWO_PLAYER_GAMES.length} Bot-Ready Duels`
+          : `${total} Games · Duels + Party Arenas`,
+        accent,
+        () => {
+          setSoloMode(false);
+          setPlayerCount(count);
+          if (opponent) setTwoPlayerOpponent(opponent);
+          setScreen('hub');
+        },
+        240,
+      );
     },
     [audio, runTransition],
   );
@@ -138,9 +202,9 @@ export default function App() {
       const opp = opponent ?? twoPlayerOpponent;
       if (opponent) setTwoPlayerOpponent(opponent);
       const queue =
-        mode === '2p'
+        count === 2 && opp === 'vs_cpu'
           ? pickRandomSeven(TWO_PLAYER_GAMES.map((g) => g.id))
-          : pickRandomSeven(GAMES_CATALOG.map((g) => g.id));
+          : pickRandomSeven(ALL_GAME_IDS);
 
       setActiveMatch(null);
       setActiveTwoPlayerGameId(null);
@@ -165,9 +229,9 @@ export default function App() {
     setTournament((prev) => {
       if (!prev) return null;
       const queue =
-        prev.mode === '2p'
+        prev.playerCount === 2 && prev.opponentMode === 'vs_cpu'
           ? pickRandomSeven(TWO_PLAYER_GAMES.map((g) => g.id))
-          : pickRandomSeven(GAMES_CATALOG.map((g) => g.id));
+          : pickRandomSeven(ALL_GAME_IDS);
       return { ...prev, queue };
     });
   }, [audio]);
@@ -177,8 +241,8 @@ export default function App() {
     audio.playPowerup();
     if (!tournament) return;
     const nextId = tournament.queue[tournament.currentIndex];
-    const is2P = tournament.mode === '2p';
-    const nextTitle = is2P
+    const nextIsDuel = isDuelId(nextId);
+    const nextTitle = nextIsDuel
       ? TWO_PLAYER_GAMES.find((g) => g.id === nextId)?.title ?? 'Next Duel'
       : GAMES_CATALOG.find((g) => g.id === nextId)?.title ?? 'Next Arena';
     runTransition(
@@ -188,9 +252,9 @@ export default function App() {
       () => {
         setTournament((prev) => {
           if (!prev) return null;
-          if (prev.mode === '2p') {
+          if (isDuelId(nextId)) {
             setActiveMatch(null);
-            setActiveTwoPlayerGameId(nextId as TwoPlayerGameId);
+            setActiveTwoPlayerGameId(nextId);
           } else {
             const meta = GAMES_CATALOG.find((g) => g.id === nextId) ?? GAMES_CATALOG[0];
             setActiveTwoPlayerGameId(null);
@@ -290,6 +354,49 @@ export default function App() {
     [audio],
   );
 
+  const handleCupMultiDuelComplete = useCallback(
+    (placements: { playerIndex: number; placement: 1 | 2 | 3 | 4; score: number }[], reason: string) => {
+      setActiveTwoPlayerGameId(null);
+      setTournament((prev) => {
+        if (!prev) return null;
+        const gameId = prev.queue[prev.currentIndex];
+        const gameTitle = TWO_PLAYER_GAMES.find((g) => g.id === gameId)?.title ?? String(gameId);
+        const pointsAwarded = Array.from({ length: prev.playerCount }, () => 0);
+        const winners: number[] = [];
+
+        placements.forEach((p) => {
+          const pts = p.placement === 1 ? 3 : p.placement === 2 ? 2 : p.placement === 3 ? 1 : 0;
+          pointsAwarded[p.playerIndex] = pts;
+          if (p.placement === 1) winners.push(p.playerIndex);
+        });
+
+        const nextScores = prev.scores.map((s, i) => s + (pointsAwarded[i] ?? 0));
+        const nextIndex = prev.currentIndex + 1;
+        const done = nextIndex >= prev.queue.length;
+        if (done) audio.playCupFanfare();
+
+        return {
+          ...prev,
+          scores: nextScores,
+          currentIndex: nextIndex,
+          history: [
+            ...prev.history,
+            {
+              roundIndex: prev.currentIndex,
+              gameId,
+              gameTitle,
+              winners,
+              pointsAwarded,
+              summary: reason,
+            },
+          ],
+          phase: done ? 'podium' : 'standings',
+        };
+      });
+    },
+    [audio],
+  );
+
   const handleExitCup = useCallback(() => {
     audio.playUiClick();
     audio.setTheme('lobby', false);
@@ -303,15 +410,21 @@ export default function App() {
       audio.unlock();
       audio.playPowerup();
       const meta = TWO_PLAYER_GAMES.find((g) => g.id === gameId);
+      const subtitle =
+        playerCount > 2
+          ? `${playerCount}-Player ${playerCount === 4 ? 'Bracket / 2v2' : 'Round-Robin'} · Loading`
+          : twoPlayerOpponent === 'vs_cpu'
+            ? '1P vs Bot · Loading Arena'
+            : '2-Player Duel · Loading Arena';
       runTransition(
-        meta?.title ?? '2P Duel',
-        twoPlayerOpponent === 'vs_cpu' ? '1P vs Bot · Loading Arena' : '2-Player Duel · Loading Arena',
+        meta?.title ?? 'Duel Game',
+        subtitle,
         '#29B6F6',
         () => setActiveTwoPlayerGameId(gameId),
         340,
       );
     },
-    [audio, twoPlayerOpponent, runTransition],
+    [audio, playerCount, twoPlayerOpponent, runTransition],
   );
 
   const handleSelectPartyGame = useCallback(
@@ -380,29 +493,39 @@ export default function App() {
   return (
     <div className="relative w-full h-full bg-[#182230] text-white overflow-hidden select-none">
       {/* Starting Menu Title Screen */}
-      {!activeMatch && !activeTwoPlayerGameId && !tournament && screen === 'menu' && (
+      {!activeSoloGameId && !activeMatch && !activeTwoPlayerGameId && !tournament && screen === 'menu' && (
         <StartMenu
           muted={arcadeSettings.muted}
           twoPlayerCount={TWO_PLAYER_GAMES.length}
           partyGameCount={GAMES_CATALOG.length}
+          soloGameCount={SOLO_GAMES.length}
           onToggleMute={handleToggleMute}
           onOpenSettings={() => {
             audio.unlock();
             audio.playUiClick();
             setShowSettings(true);
           }}
+          onEnterSolo={handleEnterSolo}
           onEnterMode={handleEnterMode}
           onStartPartyCup={handleStartPartyCup}
         />
       )}
 
-      {/* 2P Challenge & 3P/4P Party Hub */}
-      {!activeMatch && !activeTwoPlayerGameId && !tournament && screen === 'hub' && (
+      {/* 1P Solo, 2P Challenge & 3P/4P Party Hub */}
+      {!activeSoloGameId && !activeMatch && !activeTwoPlayerGameId && !tournament && screen === 'hub' && (
         <ArcadeLauncher
+          soloMode={soloMode}
+          onEnterSoloMode={() => {
+            audio.unlock();
+            audio.playUiClick();
+            setSoloMode(true);
+          }}
+          onSelectSoloGame={handleSelectSoloGame}
           playerCount={playerCount}
           onChangePlayerCount={(cnt) => {
             audio.unlock();
             audio.playUiClick();
+            setSoloMode(false);
             setPlayerCount(cnt);
           }}
           twoPlayerOpponent={twoPlayerOpponent}
@@ -433,27 +556,108 @@ export default function App() {
         />
       )}
 
-      {/* Active 2-Player Game */}
-      {activeTwoPlayerGameId && !activeMatch && (
+      {/* Active 1P Solo Game */}
+      {activeSoloGameId && (
+        (() => {
+          const handleExitSolo = () => {
+            audio.playUiClick();
+            runTransition(
+              '1P SOLO',
+              'Back to Solo Arena',
+              '#22C55E',
+              () => {
+                setActiveSoloGameId(null);
+                setSoloMode(true);
+                setScreen('hub');
+              },
+              200,
+            );
+          };
+          if (activeSoloGameId === 'jade_sight_fps') {
+            return (
+              <JadeSightStage
+                muted={arcadeSettings.muted}
+                onToggleMute={handleToggleMute}
+                onExit={handleExitSolo}
+              />
+            );
+          }
+          if (activeSoloGameId === 'skyline_tower') {
+            return (
+              <SkylineTowerStage
+                muted={arcadeSettings.muted}
+                onToggleMute={handleToggleMute}
+                onExit={handleExitSolo}
+              />
+            );
+          }
+          if (activeSoloGameId === 'parry_sphere') {
+            return (
+              <ParrySphereStage
+                muted={arcadeSettings.muted}
+                onToggleMute={handleToggleMute}
+                onExit={handleExitSolo}
+              />
+            );
+          }
+          if (activeSoloGameId === 'hotel_doors') {
+            return (
+              <HotelDoorsStage
+                muted={arcadeSettings.muted}
+                onToggleMute={handleToggleMute}
+                onExit={handleExitSolo}
+              />
+            );
+          }
+          if (activeSoloGameId === 'disaster_island') {
+            return (
+              <DisasterIslandStage
+                muted={arcadeSettings.muted}
+                onToggleMute={handleToggleMute}
+                onExit={handleExitSolo}
+              />
+            );
+          }
+          if (activeSoloGameId === 'gun_ladder') {
+            return (
+              <GunLadderStage
+                muted={arcadeSettings.muted}
+                onToggleMute={handleToggleMute}
+                onExit={handleExitSolo}
+              />
+            );
+          }
+          return null;
+        })()
+      )}
+
+      {/* Active Duel Game (2P / 3P Round-Robin / 4P Bracket & 2v2) */}
+      {!activeSoloGameId && activeTwoPlayerGameId && !activeMatch && (
         <TwoPlayerStage
           gameId={activeTwoPlayerGameId}
+          playerCount={tournament ? tournament.playerCount : playerCount}
           initialOpponentMode={tournament ? tournament.opponentMode : twoPlayerOpponent}
           flipTopDefault={arcadeSettings.tabletopFlipTopPlayers}
           muted={arcadeSettings.muted}
           audio={audio}
           cupProgress={cupProgress}
-          onTournamentGameComplete={tournament ? handleCup2PGameComplete : undefined}
+          onTournamentGameComplete={
+            tournament && tournament.playerCount === 2 ? handleCup2PGameComplete : undefined
+          }
+          onMultiTournamentComplete={
+            tournament && tournament.playerCount > 2 ? handleCupMultiDuelComplete : undefined
+          }
           onToggleMute={handleToggleMute}
           onSelectAnotherGame={(nextId) => setActiveTwoPlayerGameId(nextId)}
           onExit={handleExitToLauncher}
         />
       )}
 
-      {/* Match Setup Modal (Standalone 3-4P Games) */}
+      {/* Match Setup Modal (Standalone 2–4P Party Arenas) */}
       {setupGame && !activeMatch && !activeTwoPlayerGameId && (
         <MatchSetupModal
           game={setupGame}
-          initialPlayerCount={playerCount === 2 ? 3 : playerCount}
+          initialPlayerCount={playerCount}
           initialChars={playerChars}
           tabletopFlip={arcadeSettings.tabletopFlipTopPlayers}
           onStartMatch={handleStartMatch}

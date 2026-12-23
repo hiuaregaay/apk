@@ -122,9 +122,13 @@ export const AirHockey2P: React.FC<TwoPlayerGameProps> = ({
   flipTopPlayer,
   audio,
   roundKey,
+  playerCount = 2,
   onScoreChange,
   onGameOver,
 }) => {
+  const is4P = playerCount === 4;
+  const is3P = playerCount === 3;
+  const isMulti = playerCount > 2;
   const mountRef = useRef<HTMLDivElement>(null);
   const [goalBanner, setGoalBanner] = useState<{ text: string; color: string } | null>(null);
 
@@ -219,8 +223,12 @@ export const AirHockey2P: React.FC<TwoPlayerGameProps> = ({
 
     const p1Actor = buildMalletMesh(0x0ea5e9, 0x38bdf8);
     const p2Actor = buildMalletMesh(0xef4444, 0xfb7185);
+    const p3Actor = isMulti ? buildMalletMesh(0x10b981, 0x34d399) : null;
+    const p4Actor = is4P ? buildMalletMesh(0xf59e0b, 0xfbbf24) : null;
     scene.add(p1Actor.group);
     scene.add(p2Actor.group);
+    if (p3Actor) scene.add(p3Actor.group);
+    if (p4Actor) scene.add(p4Actor.group);
 
     const puckGroup = new THREE.Group();
     const puckBase = new THREE.Mesh(
@@ -257,8 +265,10 @@ export const AirHockey2P: React.FC<TwoPlayerGameProps> = ({
       sparkPool.spawn(x, 0.16, z, 0xfacc15, count, 4.2);
     };
 
-    const m1 = { x: 0, z: HALF_L - 1.1, vx: 0, vz: 0, pid: -1 };
-    const m2 = { x: 0, z: -HALF_L + 1.1, vx: 0, vz: 0, pid: -1 };
+    const m1 = { x: isMulti ? -1.1 : 0, z: HALF_L - 1.1, vx: 0, vz: 0, pid: -1 };
+    const m2 = { x: is4P ? 1.1 : 0, z: -HALF_L + 1.1, vx: 0, vz: 0, pid: -1 };
+    const m3 = { x: 1.1, z: HALF_L - 1.1, vx: 0, vz: 0, pid: -1 };
+    const m4 = { x: -1.1, z: -HALF_L + 1.1, vx: 0, vz: 0, pid: -1 };
     const puck = { x: 0, z: 0, vx: 0, vz: 0 };
     const trailHistory: { x: number; z: number }[] = [];
 
@@ -270,17 +280,25 @@ export const AirHockey2P: React.FC<TwoPlayerGameProps> = ({
     let finished = false;
     const keys = new Set<string>();
 
-    onScoreChange(0, 0, 'First to 5');
+    onScoreChange(0, 0, is4P ? '2v2 · First to 5' : is3P ? '2v1 · First to 5' : 'First to 5');
 
     const resetRound = (toward: 1 | 2) => {
-      m1.x = 0;
+      m1.x = isMulti ? -1.1 : 0;
       m1.z = HALF_L - 1.1;
       m1.vx = 0;
       m1.vz = 0;
-      m2.x = 0;
+      m2.x = is4P ? 1.1 : 0;
       m2.z = -HALF_L + 1.1;
       m2.vx = 0;
       m2.vz = 0;
+      m3.x = 1.1;
+      m3.z = HALF_L - 1.1;
+      m3.vx = 0;
+      m3.vz = 0;
+      m4.x = -1.1;
+      m4.z = -HALF_L + 1.1;
+      m4.vx = 0;
+      m4.vz = 0;
       puck.x = 0;
       puck.z = toward === 1 ? 0.65 : -0.65;
       puck.vx = (Math.random() - 0.5) * 0.9;
@@ -318,11 +336,35 @@ export const AirHockey2P: React.FC<TwoPlayerGameProps> = ({
       const pt = toTable(e.clientX, e.clientY);
       if (!pt) return;
       if (pt.z >= 0) {
-        m1.pid = e.pointerId;
-        moveMallet(m1, false, pt.x, pt.z);
-      } else if (mode === 'local_2p') {
-        m2.pid = e.pointerId;
-        moveMallet(m2, true, pt.x, pt.z);
+        if (isMulti) {
+          const d1 = m1.pid === -1 ? Math.hypot(pt.x - m1.x, pt.z - m1.z) : 999;
+          const d3 = m3.pid === -1 ? Math.hypot(pt.x - m3.x, pt.z - m3.z) : 999;
+          if (d1 <= d3 && m1.pid === -1) {
+            m1.pid = e.pointerId;
+            moveMallet(m1, false, pt.x, pt.z);
+          } else if (m3.pid === -1) {
+            m3.pid = e.pointerId;
+            moveMallet(m3, false, pt.x, pt.z);
+          }
+        } else {
+          m1.pid = e.pointerId;
+          moveMallet(m1, false, pt.x, pt.z);
+        }
+      } else if (mode === 'local_2p' || isMulti) {
+        if (is4P) {
+          const d2 = m2.pid === -1 ? Math.hypot(pt.x - m2.x, pt.z - m2.z) : 999;
+          const d4 = m4.pid === -1 ? Math.hypot(pt.x - m4.x, pt.z - m4.z) : 999;
+          if (d2 <= d4 && m2.pid === -1) {
+            m2.pid = e.pointerId;
+            moveMallet(m2, true, pt.x, pt.z);
+          } else if (m4.pid === -1) {
+            m4.pid = e.pointerId;
+            moveMallet(m4, true, pt.x, pt.z);
+          }
+        } else {
+          m2.pid = e.pointerId;
+          moveMallet(m2, true, pt.x, pt.z);
+        }
       }
     };
 
@@ -330,12 +372,16 @@ export const AirHockey2P: React.FC<TwoPlayerGameProps> = ({
       const pt = toTable(e.clientX, e.clientY);
       if (!pt) return;
       if (e.pointerId === m1.pid) moveMallet(m1, false, pt.x, pt.z);
-      else if (e.pointerId === m2.pid && mode === 'local_2p') moveMallet(m2, true, pt.x, pt.z);
+      else if (e.pointerId === m3.pid && isMulti) moveMallet(m3, false, pt.x, pt.z);
+      else if (e.pointerId === m2.pid && (mode === 'local_2p' || isMulti)) moveMallet(m2, true, pt.x, pt.z);
+      else if (e.pointerId === m4.pid && is4P) moveMallet(m4, true, pt.x, pt.z);
     };
 
     const onPointerUp = (e: PointerEvent) => {
       if (e.pointerId === m1.pid) m1.pid = -1;
       if (e.pointerId === m2.pid) m2.pid = -1;
+      if (e.pointerId === m3.pid) m3.pid = -1;
+      if (e.pointerId === m4.pid) m4.pid = -1;
     };
 
     const onKeyDown = (e: KeyboardEvent) => keys.add(e.code);
@@ -451,7 +497,7 @@ export const AirHockey2P: React.FC<TwoPlayerGameProps> = ({
               onScoreChange(s1, s2, 'First to 5');
               if (s1 >= WIN_SCORE) {
                 finished = true;
-                onGameOver(1, 'Blue Wins 3D Air Hockey!', s1, s2);
+                onGameOver(1, is4P ? 'Team Blue (P1+P3) Wins Hockey!' : is3P ? 'P1+P3 Team Wins Hockey!' : 'Blue Wins 3D Air Hockey!', s1, s2);
               } else resetRound(2);
             } else {
               puck.z = -HALF_L + PUCK_R;
@@ -464,12 +510,23 @@ export const AirHockey2P: React.FC<TwoPlayerGameProps> = ({
               s2 += 1;
               shake = 0.28;
               bannerTimer = 0.85;
-              setGoalBanner({ text: 'RED GOAL!', color: '#FF3B30' });
+              setGoalBanner({ text: is4P ? 'TEAM RED GOAL!' : 'RED GOAL!', color: '#FF3B30' });
               audio.playGoal();
-              onScoreChange(s1, s2, 'First to 5');
+              onScoreChange(s1, s2, is4P ? '2v2 · First to 5' : 'First to 5');
               if (s2 >= WIN_SCORE) {
                 finished = true;
-                onGameOver(2, mode === 'vs_cpu' ? 'CPU Wins 3D Air Hockey!' : 'Red Wins 3D Air Hockey!', s1, s2);
+                onGameOver(
+                  2,
+                  is4P
+                    ? 'Team Red (P2+P4) Wins Hockey!'
+                    : is3P
+                      ? 'P2 Red Solo Wins Hockey!'
+                      : mode === 'vs_cpu'
+                        ? 'CPU Wins 3D Air Hockey!'
+                        : 'Red Wins 3D Air Hockey!',
+                  s1,
+                  s2,
+                );
               } else resetRound(1);
             } else {
               puck.z = HALF_L - PUCK_R;
@@ -481,6 +538,8 @@ export const AirHockey2P: React.FC<TwoPlayerGameProps> = ({
 
           hitMallet(m1);
           hitMallet(m2);
+          if (isMulti) hitMallet(m3);
+          if (is4P) hitMallet(m4);
         }
       }
 
@@ -488,11 +547,23 @@ export const AirHockey2P: React.FC<TwoPlayerGameProps> = ({
       m1.vz *= 0.72;
       m2.vx *= 0.72;
       m2.vz *= 0.72;
+      m3.vx *= 0.72;
+      m3.vz *= 0.72;
+      m4.vx *= 0.72;
+      m4.vz *= 0.72;
 
       p1Actor.group.position.set(m1.x, 0, m1.z);
       p2Actor.group.position.set(m2.x, 0, m2.z);
       p1Actor.glowMat.emissiveIntensity = m1.pid !== -1 ? 1.8 : 0.65;
       p2Actor.glowMat.emissiveIntensity = m2.pid !== -1 ? 1.8 : 0.65;
+      if (p3Actor) {
+        p3Actor.group.position.set(m3.x, 0, m3.z);
+        p3Actor.glowMat.emissiveIntensity = m3.pid !== -1 ? 1.8 : 0.65;
+      }
+      if (p4Actor) {
+        p4Actor.group.position.set(m4.x, 0, m4.z);
+        p4Actor.glowMat.emissiveIntensity = m4.pid !== -1 ? 1.8 : 0.65;
+      }
       puckGroup.position.set(puck.x, 0, puck.z);
 
       for (let i = 0; i < trailNodes.length; i++) {
@@ -530,7 +601,7 @@ export const AirHockey2P: React.FC<TwoPlayerGameProps> = ({
       window.removeEventListener('keyup', onKeyUp);
       handle.dispose();
     };
-  }, [mode, roundKey, audio, onScoreChange, onGameOver]);
+  }, [mode, roundKey, playerCount, isMulti, is3P, is4P, audio, onScoreChange, onGameOver]);
 
   return (
     <div className="relative w-full h-full overflow-hidden rounded-[26px] border-[4px] border-zinc-950 shadow-[0_8px_0_#111111] bg-[#0b1220] select-none">

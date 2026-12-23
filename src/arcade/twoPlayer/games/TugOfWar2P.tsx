@@ -17,11 +17,16 @@ export const TugOfWar2P: React.FC<TwoPlayerGameProps> = ({
   flipTopPlayer,
   audio,
   roundKey,
+  playerCount = 2,
+  teamMode = false,
   onScoreChange,
   onGameOver,
 }) => {
+  const is4P = playerCount === 4;
+  const is3P = playerCount === 3;
+  const isMulti = playerCount > 2;
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const pullRef = useRef<(player: 1 | 2) => void>(() => {});
+  const pullRef = useRef<(player: 1 | 2 | 3 | 4) => void>(() => {});
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -81,19 +86,22 @@ export const TugOfWar2P: React.FC<TwoPlayerGameProps> = ({
       });
     };
 
-    const doPull = (player: 1 | 2) => {
+    const doPull = (player: 1 | 2 | 3 | 4) => {
       if (finished || roundPause > 0) return;
-      if (player === 1) {
-        ropeVel += 126;
+      // Team Blue (bottom): P1 (1) & P3 (3) | Team Red (top): P2 (2) & P4 (4)
+      const isBottom = player === 1 || player === 3;
+      const pullPower = isMulti ? (is3P && player === 2 ? 156 : 86) : 126;
+      if (isBottom) {
+        ropeVel += pullPower;
         p1Pulse = 1;
-        spawnPullFX(W / 2, H - 110 + ropeOffset, true);
+        spawnPullFX(isMulti ? (player === 1 ? W * 0.36 : W * 0.64) : W / 2, H - 110 + ropeOffset, true);
       } else {
-        ropeVel -= 126;
+        ropeVel -= pullPower;
         p2Pulse = 1;
-        spawnPullFX(W / 2, 110 + ropeOffset, false);
+        spawnPullFX(is4P ? (player === 4 ? W * 0.36 : W * 0.64) : W / 2, 110 + ropeOffset, false);
       }
-      shake = Math.min(0.65, shake + 0.18);
-      audio.playRopeGrunt(player);
+      shake = Math.min(0.65, shake + 0.14);
+      audio.playRopeGrunt(isBottom ? 1 : 2);
     };
 
     pullRef.current = doPull;
@@ -103,6 +111,12 @@ export const TugOfWar2P: React.FC<TwoPlayerGameProps> = ({
       if (e.code === 'Space' || e.code === 'KeyW' || e.code === 'KeyS') {
         e.preventDefault();
         doPull(1);
+      } else if (isMulti && (e.code === 'KeyI' || e.code === 'KeyK')) {
+        e.preventDefault();
+        doPull(3);
+      } else if (is4P && (e.code === 'KeyT' || e.code === 'KeyG')) {
+        e.preventDefault();
+        doPull(4);
       } else if (mode === 'local_2p' && (e.code === 'ArrowUp' || e.code === 'ArrowDown' || e.code === 'Enter')) {
         e.preventDefault();
         doPull(2);
@@ -115,6 +129,7 @@ export const TugOfWar2P: React.FC<TwoPlayerGameProps> = ({
 
     // Helper: draw expressive comic tug-of-war athlete with jersey stripes, straining face & muscular gripping arms
     const drawComicTugger = (
+      x: number,
       y: number,
       col: string,
       light: string,
@@ -125,7 +140,7 @@ export const TugOfWar2P: React.FC<TwoPlayerGameProps> = ({
     ) => {
       const pullShift = isTop ? -pulse * 9 : pulse * 9;
       ctx.save();
-      ctx.translate(W / 2, y + pullShift);
+      ctx.translate(x, y + pullShift);
 
       // Soft contact shadow
       const shg = ctx.createRadialGradient(0, isTop ? -10 : 10, 6, 0, isTop ? -10 : 10, 42);
@@ -290,10 +305,11 @@ export const TugOfWar2P: React.FC<TwoPlayerGameProps> = ({
             s1 += 1;
             shake = 0.9;
             audio.playGoal();
-            onScoreChange(s1, s2, 'Best of 3');
+            onScoreChange(s1, s2, teamMode || is4P ? 'Team Blue vs Team Red' : 'Best of 3');
             if (s1 >= WIN_ROUNDS) {
               finished = true;
-              onGameOver(1, 'Blue Wins Tug of War!', s1, s2);
+              const winMsg = is4P ? 'Team Blue (P1+P3) Wins!' : is3P ? 'P1+P3 Team Wins!' : 'Blue Wins Tug of War!';
+              onGameOver(1, winMsg, s1, s2);
             } else {
               roundPause = 1.0;
             }
@@ -301,10 +317,17 @@ export const TugOfWar2P: React.FC<TwoPlayerGameProps> = ({
             s2 += 1;
             shake = 0.9;
             audio.playGoal();
-            onScoreChange(s1, s2, 'Best of 3');
+            onScoreChange(s1, s2, teamMode || is4P ? 'Team Blue vs Team Red' : 'Best of 3');
             if (s2 >= WIN_ROUNDS) {
               finished = true;
-              onGameOver(2, mode === 'vs_cpu' ? 'CPU Wins Tug of War!' : 'Red Wins Tug of War!', s1, s2);
+              const winMsg = is4P
+                ? 'Team Red (P2+P4) Wins!'
+                : is3P
+                  ? 'P2 Red Solo Anchor Wins!'
+                  : mode === 'vs_cpu'
+                    ? 'CPU Wins Tug of War!'
+                    : 'Red Wins Tug of War!';
+              onGameOver(2, winMsg, s1, s2);
             } else {
               roundPause = 1.0;
             }
@@ -462,9 +485,20 @@ export const TugOfWar2P: React.FC<TwoPlayerGameProps> = ({
       ctx.stroke();
       ctx.restore();
 
-      // Expressive Comic Tuggers
-      drawComicTugger(rTop - 6, '#EF4444', '#FCA5A5', '#991B1B', true, p2Pulse, now);
-      drawComicTugger(rBot + 6, '#0EA5E9', '#7DD3FC', '#0369A1', false, p1Pulse, now);
+      // Expressive Comic Tuggers (1v1, 2v1 for 3P, or 2v2 Teams for 4P!)
+      if (is4P) {
+        drawComicTugger(W / 2 - 42, rTop - 8, '#FBBF24', '#FEF08A', '#B45309', true, p2Pulse, now);
+        drawComicTugger(W / 2 + 42, rTop + 14, '#EF4444', '#FCA5A5', '#991B1B', true, p2Pulse, now);
+        drawComicTugger(W / 2 - 42, rBot - 14, '#0EA5E9', '#7DD3FC', '#0369A1', false, p1Pulse, now);
+        drawComicTugger(W / 2 + 42, rBot + 8, '#10B981', '#6EE7B7', '#047857', false, p1Pulse, now);
+      } else if (is3P) {
+        drawComicTugger(W / 2, rTop - 6, '#EF4444', '#FCA5A5', '#991B1B', true, p2Pulse, now);
+        drawComicTugger(W / 2 - 40, rBot - 12, '#0EA5E9', '#7DD3FC', '#0369A1', false, p1Pulse, now);
+        drawComicTugger(W / 2 + 40, rBot + 8, '#10B981', '#6EE7B7', '#047857', false, p1Pulse, now);
+      } else {
+        drawComicTugger(W / 2, rTop - 6, '#EF4444', '#FCA5A5', '#991B1B', true, p2Pulse, now);
+        drawComicTugger(W / 2, rBot + 6, '#0EA5E9', '#7DD3FC', '#0369A1', false, p1Pulse, now);
+      }
 
       // Sweat droplets & dust puffs
       for (const p of puffs) {
@@ -490,31 +524,65 @@ export const TugOfWar2P: React.FC<TwoPlayerGameProps> = ({
       cancelAnimationFrame(raf);
       window.removeEventListener('keydown', onKeyDown);
     };
-  }, [mode, roundKey, audio, onScoreChange, onGameOver]);
+  }, [mode, roundKey, playerCount, teamMode, isMulti, is3P, is4P, audio, onScoreChange, onGameOver]);
 
   return (
     <div className="w-full h-full flex flex-col items-center justify-center gap-2 p-2">
-      {mode === 'local_2p' && (
-        <button
-          onPointerDown={() => pullRef.current(2)}
-          className={`w-full max-w-[420px] py-3.5 sm:py-4 rounded-2xl bg-[#FF3B30] hover:bg-rose-500 text-white font-display font-bold text-lg sm:text-xl border-[3px] border-zinc-950 shadow-[0_5px_0_#111111] active:translate-y-1 active:shadow-[0_1px_0_#111111] cursor-pointer touch-manipulation ${
-            flipTopPlayer ? 'rotate-180' : ''
-          }`}
-        >
-          TAP FAST TO PULL! (RED)
-        </button>
+      {(mode === 'local_2p' || isMulti) && (
+        is4P ? (
+          <div className={`w-full max-w-[460px] grid grid-cols-2 gap-2 ${flipTopPlayer ? 'rotate-180' : ''}`}>
+            <button
+              onPointerDown={() => pullRef.current(4)}
+              className="py-3 sm:py-3.5 rounded-2xl bg-[#FBBF24] hover:bg-amber-300 text-zinc-950 font-display font-bold text-sm sm:text-base border-[3px] border-zinc-950 shadow-[0_4px_0_#111] active:translate-y-1 cursor-pointer touch-manipulation"
+            >
+              P4 PULL! (RED TEAM)
+            </button>
+            <button
+              onPointerDown={() => pullRef.current(2)}
+              className="py-3 sm:py-3.5 rounded-2xl bg-[#FF3B30] hover:bg-rose-500 text-white font-display font-bold text-sm sm:text-base border-[3px] border-zinc-950 shadow-[0_4px_0_#111] active:translate-y-1 cursor-pointer touch-manipulation"
+            >
+              P2 PULL! (RED TEAM)
+            </button>
+          </div>
+        ) : (
+          <button
+            onPointerDown={() => pullRef.current(2)}
+            className={`w-full max-w-[420px] py-3.5 sm:py-4 rounded-2xl bg-[#FF3B30] hover:bg-rose-500 text-white font-display font-bold text-lg sm:text-xl border-[3px] border-zinc-950 shadow-[0_5px_0_#111111] active:translate-y-1 active:shadow-[0_1px_0_#111111] cursor-pointer touch-manipulation ${
+              flipTopPlayer ? 'rotate-180' : ''
+            }`}
+          >
+            {is3P ? 'P2 SOLO ANCHOR · PULL! (1.8x)' : 'TAP FAST TO PULL! (RED)'}
+          </button>
+        )
       )}
 
       <div className="flex-1 min-h-0 aspect-[440/600] max-w-full rounded-3xl border-[4px] border-zinc-950 shadow-[0_7px_0_#111111] overflow-hidden bg-emerald-600">
         <canvas ref={canvasRef} className="w-full h-full block" />
       </div>
 
-      <button
-        onPointerDown={() => pullRef.current(1)}
-        className="w-full max-w-[420px] py-3.5 sm:py-4 rounded-2xl bg-[#29B6F6] hover:bg-sky-300 text-zinc-950 font-display font-bold text-lg sm:text-xl border-[3px] border-zinc-950 shadow-[0_5px_0_#111111] active:translate-y-1 active:shadow-[0_1px_0_#111111] cursor-pointer touch-manipulation"
-      >
-        TAP FAST TO PULL! (BLUE)
-      </button>
+      {isMulti ? (
+        <div className="w-full max-w-[460px] grid grid-cols-2 gap-2">
+          <button
+            onPointerDown={() => pullRef.current(1)}
+            className="py-3 sm:py-3.5 rounded-2xl bg-[#29B6F6] hover:bg-sky-300 text-zinc-950 font-display font-bold text-sm sm:text-base border-[3px] border-zinc-950 shadow-[0_4px_0_#111] active:translate-y-1 cursor-pointer touch-manipulation"
+          >
+            P1 PULL! (BLUE TEAM)
+          </button>
+          <button
+            onPointerDown={() => pullRef.current(3)}
+            className="py-3 sm:py-3.5 rounded-2xl bg-[#34D399] hover:bg-emerald-300 text-zinc-950 font-display font-bold text-sm sm:text-base border-[3px] border-zinc-950 shadow-[0_4px_0_#111] active:translate-y-1 cursor-pointer touch-manipulation"
+          >
+            P3 PULL! (BLUE TEAM)
+          </button>
+        </div>
+      ) : (
+        <button
+          onPointerDown={() => pullRef.current(1)}
+          className="w-full max-w-[420px] py-3.5 sm:py-4 rounded-2xl bg-[#29B6F6] hover:bg-sky-300 text-zinc-950 font-display font-bold text-lg sm:text-xl border-[3px] border-zinc-950 shadow-[0_5px_0_#111111] active:translate-y-1 active:shadow-[0_1px_0_#111111] cursor-pointer touch-manipulation"
+        >
+          TAP FAST TO PULL! (BLUE)
+        </button>
+      )}
     </div>
   );
 };

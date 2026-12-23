@@ -432,7 +432,10 @@ export const SliceMaster2P: React.FC<TwoPlayerGameProps> = ({
       topControls={<div className="w-full text-center font-display font-bold text-rose-400 text-sm">RED {s2}/5 {res2 !== null ? `(${res2}%)` : ''}</div>}
       bottomControls={<div className="w-full text-center font-display font-bold text-sky-400 text-sm">BLUE {s1}/5 {res1 !== null ? `(${res1}%)` : ''}</div>}
       centerContent={
-        <div className="flex flex-col items-center gap-3">
+        <div className="flex flex-col items-center gap-2.5">
+          {mode === 'local_2p' && flipTopPlayer && (
+            <div className="rotate-180 font-display font-bold text-sm text-amber-300 text-center px-3">{msg}</div>
+          )}
           <div className="font-display font-bold text-sm text-amber-300 text-center px-3">{msg}</div>
           <canvas
             ref={canvasRef}
@@ -657,10 +660,19 @@ export const AlchemyDuel2P: React.FC<TwoPlayerGameProps> = ({
       topControls={renderControls(2, p2Mix, setP2Mix, l2)}
       bottomControls={renderControls(1, p1Mix, setP1Mix, l1)}
       centerContent={
-        <div className="flex flex-col items-center gap-4 p-6 rounded-3xl bg-[#1E1B4B] border-[4px] border-zinc-950 shadow-[0_8px_0_#111] w-72 text-center">
+        <div className="flex flex-col items-center gap-3 p-5 rounded-3xl bg-[#1E1B4B] border-[4px] border-zinc-950 shadow-[0_8px_0_#111] w-72 text-center">
+          {mode === 'local_2p' && flipTopPlayer && (
+            <>
+              <div className="rotate-180 flex flex-col items-center gap-0.5">
+                <div className="text-[10px] font-mono text-fuchsia-300 font-bold">TARGET POTION</div>
+                <div className="font-display font-bold text-xs text-amber-300">{note}</div>
+              </div>
+              <div className="w-3/4 h-0.5 bg-white/15 rounded-full" />
+            </>
+          )}
           <div className="text-xs font-mono text-fuchsia-300 font-bold">TARGET POTION</div>
-          <div className="w-32 h-32 rounded-3xl border-[5px] border-white shadow-inner" style={{ background: cmyToRgb(target) }} />
-          <div className="font-display font-bold text-sm text-amber-300">{note}</div>
+          <div className="w-28 h-28 rounded-3xl border-[5px] border-white shadow-inner" style={{ background: cmyToRgb(target) }} />
+          <div className="font-display font-bold text-xs text-amber-300">{note}</div>
         </div>
       }
     />
