@@ -5,6 +5,9 @@ on:
     branches: [main, master]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build-apk:
     name: Build Fullscreen Android APK
@@ -17,16 +20,27 @@ jobs:
       - name: Setup Node.js 22
         uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: '22'
 
       - name: Setup Java 17 (Required by Capacitor 6 / Gradle)
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: 17
+          java-version: '17'
 
       - name: Setup Android SDK
         uses: android-actions/setup-android@v3
+
+      - name: Accept Android SDK Licenses & Install API 34
+        run: |
+          SDKMANAGER="${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager"
+          if [ ! -x "$SDKMANAGER" ]; then
+            SDKMANAGER="$(command -v sdkmanager || true)"
+          fi
+          if [ -n "$SDKMANAGER" ]; then
+            yes | "$SDKMANAGER" --licenses >/dev/null 2>&1 || true
+            "$SDKMANAGER" "platforms;android-34" "build-tools;34.0.0" || true
+          fi
 
       - name: Install Project Dependencies
         run: npm install --legacy-peer-deps
@@ -34,9 +48,8 @@ jobs:
       - name: Build Production Web Bundle
         run: npm run build
 
-      - name: Install Capacitor & Generate Android Project
+      - name: Generate Android Project & Fullscreen Config
         run: |
-          npm install --no-save --legacy-peer-deps @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
           rm -rf android
           npx cap add android
           npx cap sync android
@@ -44,14 +57,20 @@ jobs:
 
       - name: Generate Android App Icons
         run: |
-          if [ -f resources/icon.png ] && command -v convert >/dev/null 2>&1; then
+          IMG_CMD=""
+          if command -v magick >/dev/null 2>&1; then
+            IMG_CMD="magick"
+          elif command -v convert >/dev/null 2>&1; then
+            IMG_CMD="convert"
+          fi
+          if [ -f resources/icon.png ] && [ -n "$IMG_CMD" ]; then
             for pair in "mdpi:48" "hdpi:72" "xhdpi:96" "xxhdpi:144" "xxxhdpi:192"; do
               d="${pair%%:*}"
               s="${pair##*:}"
               mkdir -p "android/app/src/main/res/mipmap-$d"
-              convert resources/icon.png -resize "${s}x${s}" "android/app/src/main/res/mipmap-$d/ic_launcher.png"
-              convert resources/icon.png -resize "${s}x${s}" "android/app/src/main/res/mipmap-$d/ic_launcher_round.png"
-              convert resources/icon.png -resize "${s}x${s}" -background '#182230' -gravity center -extent "$((s + s / 4))x$((s + s / 4))" "android/app/src/main/res/mipmap-$d/ic_launcher_foreground.png"
+              "$IMG_CMD" resources/icon.png -resize "${s}x${s}" "android/app/src/main/res/mipmap-$d/ic_launcher.png"
+              "$IMG_CMD" resources/icon.png -resize "${s}x${s}" "android/app/src/main/res/mipmap-$d/ic_launcher_round.png"
+              "$IMG_CMD" resources/icon.png -resize "${s}x${s}" -background '#182230' -gravity center -extent "$((s + s / 4))x$((s + s / 4))" "android/app/src/main/res/mipmap-$d/ic_launcher_foreground.png"
             done
           fi
 
@@ -61,8 +80,10 @@ jobs:
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon
 
-      - name: Rename APK
-        run: cp android/app/build/outputs/apk/debug/app-debug.apk DUELBOX-fullscreen.apk
+      - name: Prepare Downloadable APK
+        run: |
+          cp android/app/build/outputs/apk/debug/app-debug.apk DUELBOX-fullscreen.apk
+          ls -lh DUELBOX-fullscreen.apk
 
       - name: Upload Downloadable APK Artifact
         uses: actions/upload-artifact@v4
@@ -70,3 +91,16 @@ jobs:
           name: DUELBOX-Android-APK
           path: DUELBOX-fullscreen.apk
           retention-days: 30
+
+      - name: Publish Direct APK Download to GitHub Releases
+        if: github.event_name != 'pull_request'
+        uses: softprops/action-gh-release@v2
+        continue-on-error: true
+        with:
+          tag_name: latest
+          name: DUELBOX Android APK (Latest)
+          body: |
+            Direct Android APK build for **DUELBOX**.
+            Tap **DUELBOX-fullscreen.apk** below to download and install directly on Android.
+          files: DUELBOX-fullscreen.apk
+          make_latest: true

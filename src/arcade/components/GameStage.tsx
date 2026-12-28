@@ -241,8 +241,8 @@ const BandCenterHud: React.FC<BandCenterHudProps> = React.memo(({
       rotated180 ? 'rotate-180' : ''
     }`}
   >
-    <div className="flex items-center justify-center gap-1.5 sm:gap-2 flex-nowrap px-2.5 py-1 rounded-2xl bg-[#FFFDF7] border-[3px] border-[#111111] shadow-[0_3px_0_#111111]">
-      <span className="text-[11px] sm:text-xs font-display font-bold text-[#111111] whitespace-nowrap truncate max-w-[115px] sm:max-w-none">
+    <div className="flex items-center justify-center gap-1.5 sm:gap-2 flex-nowrap px-2.5 py-1 short-landscape:px-2 short-landscape:py-0.5 rounded-2xl bg-[#FFFDF7] border-[3px] border-[#111111] shadow-[0_3px_0_#111111]">
+      <span className="text-[11px] sm:text-xs short-landscape:text-[10.5px] font-display font-bold text-[#111111] whitespace-nowrap truncate max-w-[115px] sm:max-w-[190px] short-landscape:max-w-[140px]">
         {gameMeta.title} · R{hud.roundNumber}
       </span>
 
@@ -665,223 +665,209 @@ export const GameStage: React.FC<GameStageProps> = ({
     idx !== undefined ? hud.players.find((hp) => hp.index === idx) : undefined;
 
   return (
-    <div className="fixed inset-0 flex flex-col bg-[#152033] overflow-hidden select-none pt-safe pb-safe">
-      {/* LAYER 1: TOP PLAYER LAYER (P4 TL & P3 TR for 3P/4P, or P2 TR head-to-head for 2P) */}
-      <div className="shrink-0 bg-[#1D2B3E] border-b-[3.5px] border-[#111111] px-1.5 sm:px-3 py-1.5 z-20 shadow-[0_3px_0_#111111]">
-        {p3 ? (
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 sm:gap-2 w-full">
-            <div className="flex items-center justify-between gap-2 w-full sm:contents">
-              {p4 && inputRef.current ? (
-                <div className="sm:order-1">
-                  <PlayerControlPod
-                    profile={p4}
-                    hudPlayer={getHudPlayer(p4.index)}
-                    roundsToWin={match.roundsToWin}
-                    game={gameMeta}
-                    cornerSide="left"
-                    flip180={tabletop}
-                    showTouch={showTouch}
-                    arcadeSettings={arcadeSettings}
-                    inputManager={inputRef.current}
-                    isBot={botSet.has(p4.index)}
-                  />
-                </div>
-              ) : (
-                <div className="w-20 sm:w-28 shrink-0 sm:order-1" />
-              )}
+    <div className="fixed inset-0 grid grid-cols-2 grid-rows-[auto_auto_minmax(0,1fr)_auto_auto] landscape:grid-cols-[auto_minmax(0,1fr)_auto] landscape:grid-rows-2 bg-[#1D2B3E] overflow-hidden select-none pt-safe pb-safe landscape:pl-safe landscape:pr-safe">
+      {/* Landscape Console Wing Bezels */}
+      <div
+        className="hidden landscape:block col-start-1 row-start-1 row-span-2 bg-[#1D2B3E] border-r-[3.5px] border-[#111111] shadow-[3px_0_0_#111111] z-10 pointer-events-none"
+        aria-hidden="true"
+      />
+      <div
+        className="hidden landscape:block col-start-3 row-start-1 row-span-2 bg-[#1D2B3E] border-l-[3.5px] border-[#111111] shadow-[-3px_0_0_#111111] z-10 pointer-events-none"
+        aria-hidden="true"
+      />
 
-              {inputRef.current && (
-                <div className="sm:order-3">
-                  <PlayerControlPod
-                    profile={p3}
-                    hudPlayer={getHudPlayer(p3.index)}
-                    roundsToWin={match.roundsToWin}
-                    game={gameMeta}
-                    cornerSide="right"
-                    flip180={tabletop}
-                    showTouch={showTouch}
-                    arcadeSettings={arcadeSettings}
-                    inputManager={inputRef.current}
-                    isBot={botSet.has(p3.index)}
-                  />
-                </div>
-              )}
-            </div>
+      {/* Portrait Top/Bottom Band Backdrops */}
+      <div
+        className={`landscape:hidden col-start-1 col-span-2 bg-[#1D2B3E] border-b-[3.5px] border-[#111111] shadow-[0_3px_0_#111111] z-10 pointer-events-none ${
+          p3 ? 'row-start-1 row-span-2' : 'row-start-1'
+        }`}
+        aria-hidden="true"
+      />
+      <div
+        className={`landscape:hidden col-start-1 col-span-2 bg-[#1D2B3E] border-t-[3.5px] border-[#111111] shadow-[0_-3px_0_#111111] z-10 pointer-events-none ${
+          p3 ? 'row-start-4 row-span-2' : 'row-start-5'
+        }`}
+        aria-hidden="true"
+      />
 
-            <BandCenterHud
-              gameMeta={gameMeta}
-              hud={hud}
-              profiles={profiles}
-              muted={arcadeSettings.muted}
-              onToggleMute={onToggleMute}
-              onPause={handleOpenPause}
-              rotated180={tabletop}
-              orderClass="w-full sm:w-auto sm:flex-1 sm:order-2"
-            />
-          </div>
-        ) : (
-          <div className="flex items-center justify-between gap-2 w-full max-w-5xl mx-auto">
-            <BandCenterHud
-              gameMeta={gameMeta}
-              hud={hud}
-              profiles={profiles}
-              muted={arcadeSettings.muted}
-              onToggleMute={onToggleMute}
-              onPause={handleOpenPause}
-              rotated180={tabletop}
-              orderClass="flex-1 min-w-0"
-            />
+      {/* P4 (Top-Left, 3P/4P) */}
+      {p3 && p4 && inputRef.current && (
+        <div className="col-start-1 row-start-1 justify-self-start self-center px-1.5 sm:px-3 pt-1.5 pb-1 landscape:col-start-1 landscape:row-start-1 landscape:justify-self-center landscape:self-start landscape:px-2 landscape:pt-2 landscape:pb-1 short-landscape:px-1.5 short-landscape:pt-1.5 z-20">
+          <PlayerControlPod
+            profile={p4}
+            hudPlayer={getHudPlayer(p4.index)}
+            roundsToWin={match.roundsToWin}
+            game={gameMeta}
+            cornerSide="left"
+            flip180={tabletop}
+            showTouch={showTouch}
+            arcadeSettings={arcadeSettings}
+            inputManager={inputRef.current}
+            isBot={botSet.has(p4.index)}
+          />
+        </div>
+      )}
 
-            {p2 && inputRef.current ? (
-              <div className="shrink-0">
-                <PlayerControlPod
-                  profile={p2}
-                  hudPlayer={getHudPlayer(p2.index)}
-                  roundsToWin={match.roundsToWin}
-                  game={gameMeta}
-                  cornerSide="right"
-                  cornerLabel="↗TR"
-                  flip180={tabletop}
-                  showTouch={showTouch}
-                  arcadeSettings={arcadeSettings}
-                  inputManager={inputRef.current}
-                  isBot={botSet.has(p2.index)}
-                />
-              </div>
-            ) : null}
-          </div>
-        )}
+      {/* P3 (Top-Right, 3P/4P) */}
+      {p3 && inputRef.current && (
+        <div className="col-start-2 row-start-1 justify-self-end self-center px-1.5 sm:px-3 pt-1.5 pb-1 landscape:col-start-3 landscape:row-start-1 landscape:justify-self-center landscape:self-start landscape:px-2 landscape:pt-2 landscape:pb-1 short-landscape:px-1.5 short-landscape:pt-1.5 z-20">
+          <PlayerControlPod
+            profile={p3}
+            hudPlayer={getHudPlayer(p3.index)}
+            roundsToWin={match.roundsToWin}
+            game={gameMeta}
+            cornerSide="right"
+            flip180={tabletop}
+            showTouch={showTouch}
+            arcadeSettings={arcadeSettings}
+            inputManager={inputRef.current}
+            isBot={botSet.has(p3.index)}
+          />
+        </div>
+      )}
+
+      {/* P2 (Top-Right in 2P, Bottom-Right in 3P/4P) */}
+      {p2 && inputRef.current && (
+        <div
+          className={
+            p3
+              ? 'col-start-2 row-start-5 justify-self-end self-center px-1.5 sm:px-3 pt-1 pb-1.5 landscape:col-start-3 landscape:row-start-2 landscape:justify-self-center landscape:self-end landscape:px-2 landscape:pb-2 landscape:pt-1 short-landscape:px-1.5 short-landscape:pb-1.5 z-20'
+              : 'col-start-2 row-start-1 justify-self-end self-center px-1.5 sm:px-3 py-1.5 landscape:col-start-3 landscape:row-start-1 landscape:justify-self-center landscape:self-start landscape:px-2 landscape:pt-2 short-landscape:px-1.5 short-landscape:pt-1.5 z-20'
+          }
+        >
+          <PlayerControlPod
+            profile={p2}
+            hudPlayer={getHudPlayer(p2.index)}
+            roundsToWin={match.roundsToWin}
+            game={gameMeta}
+            cornerSide="right"
+            cornerLabel={!p3 ? '↗TR' : undefined}
+            flip180={p3 ? false : tabletop}
+            showTouch={showTouch}
+            arcadeSettings={arcadeSettings}
+            inputManager={inputRef.current}
+            isBot={botSet.has(p2.index)}
+          />
+        </div>
+      )}
+
+      {/* P1 (Bottom-Left) */}
+      {p1 && inputRef.current && (
+        <div className="col-start-1 row-start-5 justify-self-start self-center px-1.5 sm:px-3 pt-1 pb-1.5 landscape:col-start-1 landscape:row-start-2 landscape:justify-self-center landscape:self-end landscape:px-2 landscape:pb-2 landscape:pt-1 short-landscape:px-1.5 short-landscape:pb-1.5 z-20">
+          <PlayerControlPod
+            profile={p1}
+            hudPlayer={getHudPlayer(p1.index)}
+            roundsToWin={match.roundsToWin}
+            game={gameMeta}
+            cornerSide="left"
+            cornerLabel={!p3 ? '↙BL' : undefined}
+            flip180={false}
+            showTouch={showTouch}
+            arcadeSettings={arcadeSettings}
+            inputManager={inputRef.current}
+            isBot={botSet.has(p1.index)}
+          />
+        </div>
+      )}
+
+      {/* Portrait Top HUD */}
+      <div
+        className={`landscape:hidden z-20 px-1.5 sm:px-3 pb-1.5 flex items-center justify-center ${
+          p3 ? 'col-start-1 col-span-2 row-start-2' : 'col-start-1 row-start-1 py-1.5'
+        }`}
+      >
+        <BandCenterHud
+          gameMeta={gameMeta}
+          hud={hud}
+          profiles={profiles}
+          muted={arcadeSettings.muted}
+          onToggleMute={onToggleMute}
+          onPause={handleOpenPause}
+          rotated180={tabletop}
+          orderClass="w-full"
+        />
       </div>
 
-      {/* LAYER 2: SHARED TOP-DOWN 2.5D / 3D ARENA */}
-      <div ref={stageRef} className="flex-1 relative min-h-0 overflow-hidden bg-slate-950">
+      {/* Portrait Bottom HUD */}
+      <div
+        className={`landscape:hidden z-20 px-1.5 sm:px-3 pt-1.5 flex items-center justify-center ${
+          p3 ? 'col-start-1 col-span-2 row-start-4' : 'col-start-2 row-start-5 py-1.5'
+        }`}
+      >
+        <BandCenterHud
+          gameMeta={gameMeta}
+          hud={hud}
+          profiles={profiles}
+          muted={arcadeSettings.muted}
+          onToggleMute={onToggleMute}
+          onPause={handleOpenPause}
+          rotated180={false}
+          orderClass="w-full"
+        />
+      </div>
+
+      {/* SHARED TOP-DOWN 2.5D / 3D ARENA (Full Vertical Height in Landscape!) */}
+      <div
+        ref={stageRef}
+        className={`relative min-h-0 min-w-0 overflow-hidden bg-slate-950 col-start-1 col-span-2 landscape:col-start-2 landscape:col-span-1 landscape:row-start-1 landscape:row-span-2 ${
+          p3 ? 'row-start-3' : 'row-start-2 row-span-3'
+        }`}
+      >
         {is3DMode ? (
           <div ref={threeMountRef} className="w-full h-full" />
         ) : (
           <canvas ref={canvasRef} className="block w-full h-full" />
         )}
 
+        {/* Landscape Floating Center HUD Capsule */}
+        <div className="hidden landscape:flex absolute top-1.5 left-1/2 -translate-x-1/2 z-20 max-w-[96%] pointer-events-auto">
+          <BandCenterHud
+            gameMeta={gameMeta}
+            hud={hud}
+            profiles={profiles}
+            muted={arcadeSettings.muted}
+            onToggleMute={onToggleMute}
+            onPause={handleOpenPause}
+            rotated180={false}
+          />
+        </div>
+
         {cupProgress && (
-          <div className="absolute top-2.5 left-3 z-20 px-3 py-1 bg-[#FFC107] border-2 border-zinc-950 rounded-xl text-[11px] font-display font-bold text-zinc-950 pointer-events-none shadow-[0_3px_0_#111111]">
+          <div className="absolute top-2.5 landscape:top-12 left-3 z-20 px-3 py-1 bg-[#FFC107] border-2 border-zinc-950 rounded-xl text-[11px] font-display font-bold text-zinc-950 pointer-events-none shadow-[0_3px_0_#111111]">
             CUP {cupProgress.current}/{cupProgress.total}
           </div>
         )}
 
         {adventureProgress && (
-          <div className="absolute top-2.5 left-3 z-20 px-3 py-1 bg-[#FFCC00] border-[2.5px] border-[#1a1a2e] rounded-xl text-[11px] font-display font-bold text-[#1a1a2e] pointer-events-none shadow-[0_3px_0_#1a1a2e] flex items-center gap-1.5">
+          <div className="absolute top-2.5 landscape:top-12 left-2.5 z-20 px-2.5 py-1 bg-[#FFCC00] border-[2.5px] border-[#1a1a2e] rounded-xl text-[10px] sm:text-[11px] font-display font-bold text-[#1a1a2e] pointer-events-none shadow-[0_3px_0_#1a1a2e] flex items-center gap-1.5">
             <Coins className="w-3.5 h-3.5 text-amber-700" />
             <span>
-              ADVENTURE R{adventureProgress.round} · {adventureProgress.mapName}
+              R{adventureProgress.round} · {adventureProgress.mapName}
             </span>
           </div>
         )}
 
         {hud.bannerText && (
-          <div className="absolute top-2.5 left-1/2 -translate-x-1/2 z-20 px-4 py-1 bg-amber-300 border-2 border-zinc-900 rounded-xl text-xs font-display font-bold tracking-wider text-zinc-950 pointer-events-none whitespace-nowrap shadow-[0_3px_0_#18181b]">
+          <div className="absolute top-2.5 landscape:top-12 left-1/2 -translate-x-1/2 z-20 px-4 py-1 bg-amber-300 border-2 border-zinc-900 rounded-xl text-xs font-display font-bold tracking-wider text-zinc-950 pointer-events-none whitespace-nowrap shadow-[0_3px_0_#18181b]">
             {hud.bannerText}
           </div>
         )}
       </div>
 
-      {/* LAYER 3: BOTTOM PLAYER LAYER (P1 BL & P2 BR for 3P/4P, or P1 BL head-to-head for 2P) */}
-      <div className="shrink-0 bg-[#1D2B3E] border-t-[3.5px] border-[#111111] px-1.5 sm:px-3 py-1.5 z-20 shadow-[0_-3px_0_#111111]">
-        {p3 ? (
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 sm:gap-2 w-full">
-            <BandCenterHud
-              gameMeta={gameMeta}
-              hud={hud}
-              profiles={profiles}
-              muted={arcadeSettings.muted}
-              onToggleMute={onToggleMute}
-              onPause={handleOpenPause}
-              rotated180={false}
-              orderClass="w-full sm:w-auto sm:flex-1 sm:order-2"
-            />
-
-            <div className="flex items-center justify-between gap-2 w-full sm:contents">
-              {p1 && inputRef.current && (
-                <div className="sm:order-1">
-                  <PlayerControlPod
-                    profile={p1}
-                    hudPlayer={getHudPlayer(p1.index)}
-                    roundsToWin={match.roundsToWin}
-                    game={gameMeta}
-                    cornerSide="left"
-                    flip180={false}
-                    showTouch={showTouch}
-                    arcadeSettings={arcadeSettings}
-                    inputManager={inputRef.current}
-                    isBot={botSet.has(p1.index)}
-                  />
-                </div>
-              )}
-
-              {p2 && inputRef.current && (
-                <div className="sm:order-3">
-                  <PlayerControlPod
-                    profile={p2}
-                    hudPlayer={getHudPlayer(p2.index)}
-                    roundsToWin={match.roundsToWin}
-                    game={gameMeta}
-                    cornerSide="right"
-                    flip180={false}
-                    showTouch={showTouch}
-                    arcadeSettings={arcadeSettings}
-                    inputManager={inputRef.current}
-                    isBot={botSet.has(p2.index)}
-                  />
-                </div>
-              )}
-            </div>
-          </div>
-        ) : (
-          <div className="flex items-center justify-between gap-2 w-full max-w-5xl mx-auto">
-            {p1 && inputRef.current && (
-              <div className="shrink-0">
-                <PlayerControlPod
-                  profile={p1}
-                  hudPlayer={getHudPlayer(p1.index)}
-                  roundsToWin={match.roundsToWin}
-                  game={gameMeta}
-                  cornerSide="left"
-                  cornerLabel="↙BL"
-                  flip180={false}
-                  showTouch={showTouch}
-                  arcadeSettings={arcadeSettings}
-                  inputManager={inputRef.current}
-                  isBot={botSet.has(p1.index)}
-                />
-              </div>
-            )}
-
-            <BandCenterHud
-              gameMeta={gameMeta}
-              hud={hud}
-              profiles={profiles}
-              muted={arcadeSettings.muted}
-              onToggleMute={onToggleMute}
-              onPause={handleOpenPause}
-              rotated180={false}
-              orderClass="flex-1 min-w-0"
-            />
-          </div>
-        )}
-      </div>
-
-      {/* LAYER 4: GLOBAL INTERFACE LAYER (Countdown, Pause, Results/Victory) */}
+      {/* GLOBAL INTERFACE LAYER (Countdown, Pause, Results/Victory) */}
       {countdown > 0 && !paused && !roundResult && (
         <div className="fixed inset-0 z-40 flex items-center justify-center p-4 pointer-events-none">
-          <div className="text-center bg-[#FFFDF7] border-[4px] border-[#111111] px-8 py-5 rounded-3xl shadow-[0_8px_0_#111111] flex flex-col items-center gap-2 text-[#111111] animate-pop-in">
-            <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl p-1.5 bg-white border-[3px] border-[#111111] shadow-[0_4px_0_#111111]">
+          <div className="text-center bg-[#FFFDF7] border-[4px] border-[#111111] px-8 py-5 short-landscape:px-6 short-landscape:py-3 rounded-3xl shadow-[0_8px_0_#111111] flex flex-col items-center gap-2 short-landscape:gap-1 text-[#111111] animate-pop-in">
+            <div className="w-16 h-16 sm:w-20 sm:h-20 short-landscape:w-12 short-landscape:h-12 rounded-2xl p-1.5 bg-white border-[3px] border-[#111111] shadow-[0_4px_0_#111111]">
               <GameCoverArt game={gameMeta} />
             </div>
             <div className="px-3 py-0.5 rounded-full bg-[#111111] text-[#FFCC00] text-[11px] font-mono font-bold mt-1">
               Round {roundNumber} · {gameMeta.arenas[match.arenaIndex]?.name}
             </div>
-            <div className="font-display text-6xl sm:text-7xl font-bold text-[#007AFF] leading-none">
+            <div className="font-display text-6xl sm:text-7xl short-landscape:text-5xl font-bold text-[#007AFF] leading-none">
               {countdown}
             </div>
-            <div className="text-xs text-zinc-700 font-display font-bold">
+            <div className="text-xs short-landscape:hidden text-zinc-700 font-display font-bold">
               Match Your Corner Color · Move + Dash / Jump
             </div>
           </div>
@@ -890,39 +876,41 @@ export const GameStage: React.FC<GameStageProps> = ({
 
       {paused && !roundResult && (
         <div className="fixed inset-0 z-40 bg-[#0F172A]/65 flex items-center justify-center p-4">
-          <div className="w-full max-w-xs bg-[#FFFDF7] border-[4px] border-[#111111] rounded-3xl p-6 space-y-3 text-center shadow-[0_8px_0_#111111] text-[#111111] animate-pop-in">
+          <div className="w-full max-w-xs landscape:max-w-sm bg-[#FFFDF7] border-[4px] border-[#111111] rounded-3xl p-6 short-landscape:p-4 space-y-3 short-landscape:space-y-2 text-center shadow-[0_8px_0_#111111] text-[#111111] animate-pop-in max-h-[92dvh] overflow-y-auto">
             <div>
               <div className="text-xs font-mono font-bold uppercase text-amber-700">
                 {gameMeta.title} · Round {roundNumber}
               </div>
-              <h2 className="font-display text-3xl font-bold text-[#111111]">Paused</h2>
+              <h2 className="font-display text-3xl short-landscape:text-2xl font-bold text-[#111111]">Paused</h2>
             </div>
             <button
               onClick={() => setPaused(false)}
-              className="w-full min-h-[48px] py-3 bg-[#34C759] hover:bg-emerald-400 text-[#111111] font-display font-bold text-lg rounded-2xl flex items-center justify-center gap-2 border-[3px] border-[#111111] shadow-[0_4px_0_#111111] active:translate-y-0.5 cursor-pointer"
+              className="w-full min-h-[48px] short-landscape:min-h-[42px] py-3 short-landscape:py-2 bg-[#34C759] hover:bg-emerald-400 text-[#111111] font-display font-bold text-lg short-landscape:text-base rounded-2xl flex items-center justify-center gap-2 border-[3px] border-[#111111] shadow-[0_4px_0_#111111] active:translate-y-0.5 cursor-pointer"
             >
               <Play className="w-5 h-5 fill-current" />
               <span>Resume</span>
             </button>
-            <button
-              onClick={onOpenSettings}
-              className="w-full min-h-[44px] py-2.5 bg-[#FFCC00] hover:bg-amber-300 border-[3px] border-[#111111] text-[#111111] font-display font-bold text-sm rounded-2xl shadow-[0_4px_0_#111111] active:translate-y-0.5 cursor-pointer"
-            >
-              Controls & Visuals
-            </button>
-            <button
-              onClick={() => {
-                setPaused(false);
-                handleRematch();
-              }}
-              className="w-full min-h-[44px] py-2.5 bg-white hover:bg-zinc-100 border-[3px] border-[#111111] text-[#111111] font-display font-bold text-sm rounded-2xl flex items-center justify-center gap-2 shadow-[0_4px_0_#111111] active:translate-y-0.5 cursor-pointer"
-            >
-              <RotateCcw className="w-4 h-4" />
-              <span>Restart Match</span>
-            </button>
+            <div className="grid grid-cols-1 short-landscape:grid-cols-2 gap-3 short-landscape:gap-2">
+              <button
+                onClick={onOpenSettings}
+                className="w-full min-h-[44px] short-landscape:min-h-[40px] py-2.5 short-landscape:py-2 bg-[#FFCC00] hover:bg-amber-300 border-[3px] border-[#111111] text-[#111111] font-display font-bold text-sm rounded-2xl shadow-[0_4px_0_#111111] active:translate-y-0.5 cursor-pointer"
+              >
+                Controls & Visuals
+              </button>
+              <button
+                onClick={() => {
+                  setPaused(false);
+                  handleRematch();
+                }}
+                className="w-full min-h-[44px] short-landscape:min-h-[40px] py-2.5 short-landscape:py-2 bg-white hover:bg-zinc-100 border-[3px] border-[#111111] text-[#111111] font-display font-bold text-sm rounded-2xl flex items-center justify-center gap-2 shadow-[0_4px_0_#111111] active:translate-y-0.5 cursor-pointer"
+              >
+                <RotateCcw className="w-4 h-4" />
+                <span>Restart Match</span>
+              </button>
+            </div>
             <button
               onClick={onExitToLauncher}
-              className="w-full min-h-[44px] py-2.5 bg-[#FF3B30] hover:bg-rose-500 border-[3px] border-[#111111] text-white font-display font-bold text-sm rounded-2xl shadow-[0_4px_0_#111111] active:translate-y-0.5 cursor-pointer"
+              className="w-full min-h-[44px] short-landscape:min-h-[40px] py-2.5 short-landscape:py-2 bg-[#FF3B30] hover:bg-rose-500 border-[3px] border-[#111111] text-white font-display font-bold text-sm rounded-2xl shadow-[0_4px_0_#111111] active:translate-y-0.5 cursor-pointer"
             >
               Back to Party Menu
             </button>
@@ -976,10 +964,10 @@ export const GameStage: React.FC<GameStageProps> = ({
             adventureProgress && onAdventureGameComplete ? (
               <div className="space-y-2.5">
                 <div className="flex flex-wrap items-center justify-center gap-2 text-[11px] font-display font-bold text-[#1a1a2e]">
-                  <span className="px-2.5 py-1 rounded-full bg-[#FFCC00] border-2 border-[#1a1a2e]">1st: +10 Coins</span>
-                  <span className="px-2.5 py-1 rounded-full bg-slate-200 border-2 border-[#1a1a2e]">2nd: +6 Coins</span>
-                  <span className="px-2.5 py-1 rounded-full bg-amber-200 border-2 border-[#1a1a2e]">3rd: +3 Coins</span>
-                  <span className="px-2.5 py-1 rounded-full bg-slate-100 border-2 border-[#1a1a2e]">4th: +1 Coin</span>
+                  <span className="px-2.5 py-1 rounded-full bg-[#FFCC00] border-2 border-[#1a1a2e]">1st: +10 C + Item</span>
+                  <span className="px-2.5 py-1 rounded-full bg-slate-200 border-2 border-[#1a1a2e]">2nd: +6 C + Item</span>
+                  <span className="px-2.5 py-1 rounded-full bg-amber-200 border-2 border-[#1a1a2e]">3rd: +3 C</span>
+                  <span className="px-2.5 py-1 rounded-full bg-slate-100 border-2 border-[#1a1a2e]">4th: +1 C</span>
                 </div>
                 <button
                   onClick={() => {
@@ -991,7 +979,7 @@ export const GameStage: React.FC<GameStageProps> = ({
                   className="w-full min-h-[48px] py-3.5 rounded-2xl bg-[#34C759] hover:bg-emerald-400 text-[#1a1a2e] font-display font-bold text-lg border-[3.5px] border-[#1a1a2e] shadow-[0_5px_0_#1a1a2e] active:translate-y-1 cursor-pointer flex items-center justify-center gap-2"
                 >
                   <Coins className="w-5 h-5" />
-                  <span>Collect Coins & Back to Board</span>
+                  <span>Collect Rewards & Back to Board</span>
                 </button>
               </div>
             ) : cupProgress && onTournamentGameComplete ? (
@@ -1032,17 +1020,17 @@ export const GameStage: React.FC<GameStageProps> = ({
       )}
 
       {roundResult && matchWinnerIdx === null && (
-        <div className="fixed inset-0 z-40 bg-[#0F172A]/75 flex items-center justify-center p-4">
-          <div className="w-full max-w-md bg-[#FFFDF7] border-[4px] border-[#111111] rounded-3xl p-5 sm:p-6 space-y-4 max-h-[90vh] overflow-y-auto shadow-[0_8px_0_#111111] text-[#111111] animate-pop-in">
-            <div className="text-center space-y-2 flex flex-col items-center">
-              <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl p-1 bg-white border-[3px] border-[#111111] shadow-[0_4px_0_#111111]">
+        <div className="fixed inset-0 z-40 bg-[#0F172A]/75 flex items-center justify-center p-4 short-landscape:p-2">
+          <div className="w-full max-w-md bg-[#FFFDF7] border-[4px] border-[#111111] rounded-3xl p-5 sm:p-6 short-landscape:p-3.5 space-y-4 short-landscape:space-y-2.5 max-h-[92dvh] overflow-y-auto shadow-[0_8px_0_#111111] text-[#111111] animate-pop-in">
+            <div className="text-center space-y-2 short-landscape:space-y-1 flex flex-col items-center">
+              <div className="w-14 h-14 sm:w-16 sm:h-16 short-landscape:w-11 short-landscape:h-11 rounded-2xl p-1 bg-white border-[3px] border-[#111111] shadow-[0_4px_0_#111111]">
                 <GameCoverArt game={gameMeta} />
               </div>
               <div className="inline-flex items-center justify-center gap-2 px-3 py-0.5 rounded-full bg-[#FEF3C7] border-2 border-[#111111] text-[#111111] text-xs font-display font-bold">
                 <Crown className="w-3.5 h-3.5 text-[#D97706] animate-crown-bounce" />
                 <span>{roundResult.isCoopWin ? 'Co-op Victory!' : `Round ${roundNumber} Complete`}</span>
               </div>
-              <h2 className="font-display text-2xl sm:text-3xl font-bold text-[#111111]">
+              <h2 className="font-display text-2xl sm:text-3xl short-landscape:text-xl font-bold text-[#111111]">
                 {roundResult.reason}
               </h2>
             </div>

@@ -794,10 +794,10 @@ export const PhysicsNumberWheel: React.FC<PhysicsNumberWheelProps> = ({
     >
       {/* Active Player Header Banner attached directly to Wheel */}
       <div
-        className="mb-1 px-3 py-1 rounded-full border-[3px] border-[#111111] shadow-[0_3px_0_#111111] flex items-center gap-1.5"
+        className="mb-1 short-landscape:mb-0.5 px-3 py-1 short-landscape:px-2 short-landscape:py-0.5 rounded-full border-[3px] border-[#111111] shadow-[0_3px_0_#111111] flex items-center gap-1.5"
         style={{ backgroundColor: playerColor, color: labelTextColor }}
       >
-        <div className="w-5 h-5 rounded-full bg-white border-[2px] border-[#111111] flex items-center justify-center shrink-0">
+        <div className="w-5 h-5 short-landscape:w-4 short-landscape:h-4 rounded-full bg-white border-[2px] border-[#111111] flex items-center justify-center shrink-0">
           <StickmanIcon
             color={playerColor}
             size={15}
@@ -808,7 +808,7 @@ export const PhysicsNumberWheel: React.FC<PhysicsNumberWheelProps> = ({
             weapon={weapon}
           />
         </div>
-        <span className="font-display font-bold text-xs whitespace-nowrap">
+        <span className="font-display font-bold text-xs short-landscape:text-[10px] whitespace-nowrap">
           {phase === 'tie_respin'
             ? 'TIE! RE-SPIN!'
             : phase === 'settled'
@@ -828,7 +828,7 @@ export const PhysicsNumberWheel: React.FC<PhysicsNumberWheelProps> = ({
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}
         onPointerCancel={handlePointerUp}
-        className={`w-[184px] h-[184px] sm:w-[208px] sm:h-[208px] block touch-none ${
+        className={`w-[184px] h-[184px] sm:w-[208px] sm:h-[208px] short-landscape:w-[118px] short-landscape:h-[118px] tablet-landscape:w-[164px] tablet-landscape:h-[164px] block touch-none ${
           !isBot && phase === 'idle' && !disabled
             ? 'cursor-grab active:cursor-grabbing hover:scale-[1.03] transition-transform'
             : 'cursor-default'

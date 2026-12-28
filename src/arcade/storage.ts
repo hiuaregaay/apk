@@ -97,6 +97,10 @@ export function loadAdventureMatch(): AdventureMatchState | null {
     }
     const players = parsed.players.map((p, idx) => ({
       ...p,
+      hp: typeof p.hp === 'number' ? p.hp : 100,
+      maxHp: typeof p.maxHp === 'number' ? p.maxHp : 100,
+      shield: Boolean(p.shield),
+      items: Array.isArray(p.items) ? p.items : [],
       weapon: p.weapon ?? 'none',
       headgear: p.headgear ?? 'none',
       aura: p.aura ?? 'none',
@@ -109,6 +113,7 @@ export function loadAdventureMatch(): AdventureMatchState | null {
     return {
       ...(parsed as AdventureMatchState),
       winMode: parsed.winMode ?? 'trophy_hunt',
+      traps: Array.isArray(parsed.traps) ? parsed.traps : [],
       turnOrder,
       players,
     };

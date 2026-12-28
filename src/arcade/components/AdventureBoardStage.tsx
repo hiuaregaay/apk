@@ -10,12 +10,16 @@ import {
   Map as MapIcon,
   Pause,
   Play,
+  Shield,
   Trophy,
   Volume2,
   VolumeX,
+  X,
   Zap,
   ZoomIn,
   ZoomOut,
+  Crosshair,
+  Heart,
 } from 'lucide-react';
 import { ArcadeAudio } from '../audio/ArcadeAudio';
 import {
@@ -29,8 +33,16 @@ import {
   pickNextTrophyNodeId,
   shortestStepsToTarget,
 } from '../data/adventureBoards';
+import {
+  ADVENTURE_ITEMS,
+  ADVENTURE_MAX_HP,
+  GRENADE_BLAST_RADIUS,
+  GRENADE_MAX_RANGE,
+} from '../data/adventureItems';
 import { drawSoftShadow } from '../engine/canvas25d';
 import {
+  AdventureBoardTrap,
+  AdventureItemId,
   AdventureMatchState,
   AuraId,
   BoardNode,
@@ -1749,6 +1761,437 @@ function getBoardPlayer(state: AdventureMatchState, pIdx: number): BoardPlayerSt
   return state.players.find((p) => p.playerIndex === pIdx) ?? state.players[0];
 }
 
+function getPawnRestingWorldPos(
+  state: AdventureMatchState,
+  playerIndex: number,
+): { x: number; y: number } {
+  const pl = getBoardPlayer(state, playerIndex);
+  const node = getBoardNode(state.mapId, pl.currentNodeId);
+  const sibs = state.players.filter((p) => p.currentNodeId === pl.currentNodeId);
+  const slotIdx = sibs.findIndex((s) => s.playerIndex === pl.playerIndex);
+  const angleOffset = sibs.length > 1 ? (slotIdx / sibs.length) * Math.PI * 2 : 0;
+  const spread = sibs.length > 1 ? 18 : 0;
+  return {
+    x: node.x + Math.cos(angleOffset) * spread,
+    y: node.y + Math.sin(angleOffset) * spread * 0.55 - 4,
+  };
+}
+
+interface DamageOutcome {
+  nextState: AdventureMatchState;
+  blocked: boolean;
+  knockedOut: boolean;
+  actualDmg: number;
+  droppedCoins: number;
+  backNodeId?: string;
+}
+
+function applyPlayerDamage(
+  state: AdventureMatchState,
+  targetIdx: number,
+  rawDamage: number,
+  coinLoss = 0,
+): DamageOutcome {
+  const target = getBoardPlayer(state, targetIdx);
+  if (!target) {
+    return { nextState: state, blocked: false, knockedOut: false, actualDmg: 0, droppedCoins: 0 };
+  }
+
+  if (target.shield) {
+    const players = state.players.map((p) =>
+      p.playerIndex === targetIdx ? { ...p, shield: false } : p,
+    );
+    return {
+      nextState: { ...state, players, updatedAt: Date.now() },
+      blocked: true,
+      knockedOut: false,
+      actualDmg: 0,
+      droppedCoins: 0,
+    };
+  }
+
+  const maxHp = typeof target.maxHp === 'number' ? target.maxHp : ADVENTURE_MAX_HP;
+  const curHp = typeof target.hp === 'number' ? target.hp : maxHp;
+  const afterHp = curHp - rawDamage;
+  const actualDmg = Math.min(curHp, rawDamage);
+
+  if (afterHp <= 0) {
+    const backNodeId = findReverseNodeId(state.mapId, target.currentNodeId, 4);
+    const totalCoinLoss = coinLoss + 5;
+    const droppedCoins = Math.min(target.coins, totalCoinLoss);
+    const players = state.players.map((p) =>
+      p.playerIndex === targetIdx
+        ? {
+            ...p,
+            hp: 60,
+            coins: Math.max(0, p.coins - totalCoinLoss),
+            currentNodeId: backNodeId,
+          }
+        : p,
+    );
+    return {
+      nextState: { ...state, players, updatedAt: Date.now() },
+      blocked: false,
+      knockedOut: true,
+      actualDmg,
+      droppedCoins,
+      backNodeId,
+    };
+  }
+
+  const droppedCoins = Math.min(target.coins, coinLoss);
+  const players = state.players.map((p) =>
+    p.playerIndex === targetIdx
+      ? {
+          ...p,
+          hp: afterHp,
+          coins: Math.max(0, p.coins - coinLoss),
+        }
+      : p,
+  );
+  return {
+    nextState: { ...state, players, updatedAt: Date.now() },
+    blocked: false,
+    knockedOut: false,
+    actualDmg,
+    droppedCoins,
+  };
+}
+
+function consumePlayerItem(
+  state: AdventureMatchState,
+  playerIndex: number,
+  itemIndex: number,
+): AdventureMatchState {
+  const players = state.players.map((p) => {
+    if (p.playerIndex !== playerIndex) return p;
+    const items = Array.isArray(p.items) ? [...p.items] : [];
+    items.splice(itemIndex, 1);
+    return { ...p, items };
+  });
+  return { ...state, players, updatedAt: Date.now() };
+}
+
+interface ExplosionFx {
+  x: number;
+  y: number;
+  startAt: number;
+  durationMs: number;
+  radius: number;
+  color: string;
+}
+
+interface LightningFx {
+  x: number;
+  y: number;
+  startAt: number;
+  durationMs: number;
+}
+
+interface GrenadeFlightFx {
+  fromX: number;
+  fromY: number;
+  toX: number;
+  toY: number;
+  startAt: number;
+  durationMs: number;
+}
+
+function drawCanvasTrap(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  timeSec: number,
+) {
+  ctx.save();
+  ctx.translate(x, y + 2);
+  const pulse = 1 + Math.sin(timeSec * 6) * 0.1;
+
+  ctx.strokeStyle = 'rgba(255, 59, 48, 0.85)';
+  ctx.lineWidth = 3;
+  ctx.setLineDash([5, 4]);
+  ctx.beginPath();
+  ctx.ellipse(0, 2, 24 * pulse, 13 * pulse, 0, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  ctx.fillStyle = '#FFCC00';
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.arc(0, -3, 12, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.font = '15px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('🍌', 0, -2);
+  ctx.restore();
+}
+
+function drawCanvasPawnExtras(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  hp: number,
+  maxHp: number,
+  shield: boolean,
+  isRocketRiding: boolean,
+  timeSec: number,
+) {
+  // Energy Shield bubble aura around pawn
+  if (shield) {
+    ctx.save();
+    const pulse = 1 + Math.sin(timeSec * 5) * 0.05;
+    ctx.fillStyle = 'rgba(56, 189, 248, 0.22)';
+    ctx.strokeStyle = '#38BDF8';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(x, y - 22, 30 * pulse, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,255,255,0.75)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(x - 7, y - 30, 12, Math.PI * 1.05, Math.PI * 1.55);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // Roaring Rocket Ship sprite underneath riding pawn
+  if (isRocketRiding) {
+    ctx.save();
+    const bob = Math.sin(timeSec * 22) * 3;
+    ctx.translate(x, y - 6 + bob);
+
+    // Exhaust flame burst
+    const flameLen = 20 + Math.sin(timeSec * 40) * 8;
+    ctx.fillStyle = '#FF9500';
+    ctx.beginPath();
+    ctx.moveTo(-18, 4);
+    ctx.lineTo(-18 - flameLen, 9);
+    ctx.lineTo(-18, 14);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#FFCC00';
+    ctx.beginPath();
+    ctx.moveTo(-18, 6);
+    ctx.lineTo(-18 - flameLen * 0.65, 9);
+    ctx.lineTo(-18, 12);
+    ctx.closePath();
+    ctx.fill();
+
+    // Rocket hull
+    ctx.fillStyle = '#FFFDF7';
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.roundRect(-20, -4, 38, 22, 10);
+    ctx.fill();
+    ctx.stroke();
+
+    // Red nose cone
+    ctx.fillStyle = '#FF3B30';
+    ctx.beginPath();
+    ctx.moveTo(16, -4);
+    ctx.lineTo(31, 7);
+    ctx.lineTo(16, 18);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Red fins
+    ctx.beginPath();
+    ctx.moveTo(-16, -4);
+    ctx.lineTo(-24, -12);
+    ctx.lineTo(-6, -4);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // Compact HP bar beneath pawn
+  const ratio = Math.max(0, Math.min(1, hp / Math.max(1, maxHp)));
+  const barW = 42;
+  const barH = 7;
+  const bx = x - barW / 2;
+  const by = y + 10;
+
+  ctx.save();
+  ctx.fillStyle = '#111111';
+  ctx.beginPath();
+  ctx.roundRect(bx - 1.5, by - 1.5, barW + 3, barH + 3, 5);
+  ctx.fill();
+
+  ctx.fillStyle = '#27272A';
+  ctx.beginPath();
+  ctx.roundRect(bx, by, barW, barH, 3.5);
+  ctx.fill();
+
+  if (ratio > 0) {
+    ctx.fillStyle = ratio > 0.55 ? '#34C759' : ratio > 0.28 ? '#FFCC00' : '#FF3B30';
+    ctx.beginPath();
+    ctx.roundRect(bx, by, Math.max(4, barW * ratio), barH, 3.5);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+function drawCanvasGrenadeAimOverlay(
+  ctx: CanvasRenderingContext2D,
+  originX: number,
+  originY: number,
+  aimX: number,
+  aimY: number,
+  lockedCount: number,
+  timeSec: number,
+) {
+  ctx.save();
+
+  // Max launch range dashed circle
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.55)';
+  ctx.lineWidth = 3;
+  ctx.setLineDash([12, 10]);
+  ctx.beginPath();
+  ctx.arc(originX, originY, GRENADE_MAX_RANGE, 0, Math.PI * 2);
+  ctx.stroke();
+
+  // Parabolic arc from shooter to reticle
+  const midX = (originX + aimX) / 2;
+  const dist = Math.hypot(aimX - originX, aimY - originY);
+  const midY = (originY + aimY) / 2 - Math.max(70, dist * 0.42);
+  ctx.strokeStyle = lockedCount > 0 ? '#FFCC00' : '#FF3B30';
+  ctx.lineWidth = 5;
+  ctx.setLineDash([10, 8]);
+  ctx.lineDashOffset = -timeSec * 48;
+  ctx.beginPath();
+  ctx.moveTo(originX, originY - 26);
+  ctx.quadraticCurveTo(midX, midY, aimX, aimY);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Blast radius circle
+  const pulse = 1 + Math.sin(timeSec * 8) * 0.04;
+  const hasLock = lockedCount > 0;
+  ctx.fillStyle = hasLock ? 'rgba(52, 199, 89, 0.24)' : 'rgba(255, 59, 48, 0.18)';
+  ctx.strokeStyle = hasLock ? '#34C759' : '#FF3B30';
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.arc(aimX, aimY, GRENADE_BLAST_RADIUS * pulse, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  // Crisp Crosshair reticle center
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 5;
+  ctx.beginPath();
+  ctx.arc(aimX, aimY, 16, 0, Math.PI * 2);
+  ctx.moveTo(aimX - 26, aimY);
+  ctx.lineTo(aimX - 9, aimY);
+  ctx.moveTo(aimX + 9, aimY);
+  ctx.lineTo(aimX + 26, aimY);
+  ctx.moveTo(aimX, aimY - 26);
+  ctx.lineTo(aimX, aimY - 9);
+  ctx.moveTo(aimX, aimY + 9);
+  ctx.lineTo(aimX, aimY + 26);
+  ctx.stroke();
+
+  ctx.strokeStyle = hasLock ? '#FFCC00' : '#FFFDF7';
+  ctx.lineWidth = 2.5;
+  ctx.stroke();
+
+  if (hasLock) {
+    ctx.font = '900 16px "Fredoka", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.lineWidth = 5;
+    ctx.strokeStyle = INK;
+    ctx.strokeText(`LOCKED (${lockedCount})!`, aimX, aimY - GRENADE_BLAST_RADIUS - 14);
+    ctx.fillStyle = '#FFCC00';
+    ctx.fillText(`LOCKED (${lockedCount})!`, aimX, aimY - GRENADE_BLAST_RADIUS - 14);
+  }
+
+  ctx.restore();
+}
+
+interface GrenadeAimJoystickProps {
+  flipped?: boolean;
+  onChange: (normX: number, normY: number) => void;
+}
+
+const GrenadeAimJoystick: React.FC<GrenadeAimJoystickProps> = ({ flipped = false, onChange }) => {
+  const padRef = useRef<HTMLDivElement>(null);
+  const knobRef = useRef<HTMLDivElement>(null);
+  const activePtrRef = useRef<number | null>(null);
+  const maxRadius = 42;
+
+  const updateFromClient = useCallback(
+    (clientX: number, clientY: number) => {
+      const el = padRef.current;
+      if (!el) return;
+      const rect = el.getBoundingClientRect();
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height / 2;
+      let dx = clientX - cx;
+      let dy = clientY - cy;
+      const dist = Math.hypot(dx, dy);
+      if (dist > maxRadius) {
+        dx = (dx / dist) * maxRadius;
+        dy = (dy / dist) * maxRadius;
+      }
+      // Update knob visual transform respecting CSS rotate-180 wrapper
+      const kx = flipped ? -dx : dx;
+      const ky = flipped ? -dy : dy;
+      if (knobRef.current) {
+        knobRef.current.style.transform = `translate(${kx}px, ${ky}px)`;
+      }
+      // Always map world reticle direction cleanly to screen drag vector
+      onChange(dx / maxRadius, dy / maxRadius);
+    },
+    [flipped, onChange],
+  );
+
+  return (
+    <div
+      ref={padRef}
+      onPointerDown={(e) => {
+        e.stopPropagation();
+        activePtrRef.current = e.pointerId;
+        e.currentTarget.setPointerCapture(e.pointerId);
+        updateFromClient(e.clientX, e.clientY);
+      }}
+      onPointerMove={(e) => {
+        if (activePtrRef.current !== e.pointerId) return;
+        e.stopPropagation();
+        updateFromClient(e.clientX, e.clientY);
+      }}
+      onPointerUp={(e) => {
+        if (activePtrRef.current === e.pointerId) {
+          activePtrRef.current = null;
+          if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+            e.currentTarget.releasePointerCapture(e.pointerId);
+          }
+        }
+      }}
+      onPointerCancel={() => {
+        activePtrRef.current = null;
+      }}
+      className="relative w-28 h-28 short-landscape:w-24 short-landscape:h-24 rounded-full bg-[#111111]/75 border-[4px] border-[#FFFDF7] shadow-[0_6px_0_#111111] touch-none flex items-center justify-center cursor-crosshair select-none"
+      aria-label="Grenade Aim Joystick"
+    >
+      <div className="w-16 h-16 rounded-full border-2 border-dashed border-white/35 pointer-events-none" />
+      <div
+        ref={knobRef}
+        className="absolute w-12 h-12 short-landscape:w-10 short-landscape:h-10 rounded-full bg-[#FF3B30] border-[3.5px] border-[#FFFDF7] shadow-[0_4px_0_#111111] flex items-center justify-center pointer-events-none"
+      >
+        <Crosshair className="w-6 h-6 short-landscape:w-5 short-landscape:h-5 text-white stroke-[2.5]" />
+      </div>
+    </div>
+  );
+};
+
 export const AdventureBoardStage: React.FC<AdventureBoardStageProps> = ({
   match,
   muted,
@@ -1811,6 +2254,33 @@ export const AdventureBoardStage: React.FC<AdventureBoardStageProps> = ({
     Boolean(match.lastMiniGamePayouts && match.lastMiniGamePayouts.length > 0),
   );
   const warpFlashRef = useRef<{ x: number; y: number; startAt: number } | null>(null);
+  const explosionsRef = useRef<ExplosionFx[]>([]);
+  const lightningRef = useRef<LightningFx | null>(null);
+  const grenadeFlightRef = useRef<GrenadeFlightFx | null>(null);
+  const isRocketRidingRef = useRef<boolean>(false);
+  const rocketHitSetRef = useRef<Set<number>>(new Set());
+  const botItemTurnKeyRef = useRef<string>('');
+
+  const [isRocketRiding, setIsRocketRiding] = useState(false);
+  const [isBotUsingItem, setIsBotUsingItem] = useState(false);
+  const [aimingGrenade, setAimingGrenade] = useState<{
+    playerIndex: number;
+    itemIndex: number;
+    lockedCount: number;
+  } | null>(null);
+  const aimRef = useRef<{
+    active: boolean;
+    playerIndex: number;
+    aimX: number;
+    aimY: number;
+    originX: number;
+    originY: number;
+    lockedCount: number;
+  }>({ active: false, playerIndex: 0, aimX: 0, aimY: 0, originX: 0, originY: 0, lockedCount: 0 });
+  const [targetingItem, setTargetingItem] = useState<{
+    itemId: 'teleporter' | 'lightning_zap' | 'swap_wand';
+    itemIndex: number;
+  } | null>(null);
 
   const hopAnimRef = useRef<PawnHopAnim | null>(null);
   const dustPuffsRef = useRef<DustPuff[]>([]);
@@ -2122,6 +2592,8 @@ export const AdventureBoardStage: React.FC<AdventureBoardStageProps> = ({
         curNode.id === curBoard.finishNodeId &&
         player.tilesMoved > 0
       ) {
+        isRocketRidingRef.current = false;
+        setIsRocketRiding(false);
         setStepsLeft(0);
         audio.playCupFanfare();
         spawnFloatingDelta(curNode.x, curNode.y, 'FINISH WINNER!', '#FFCC00');
@@ -2164,6 +2636,8 @@ export const AdventureBoardStage: React.FC<AdventureBoardStageProps> = ({
               updatedAt: Date.now(),
             };
             if (newTrophies >= curState.targetTrophies) {
+              isRocketRidingRef.current = false;
+              setIsRocketRiding(false);
               audio.playCupFanfare();
               const winState: AdventureMatchState = {
                 ...boughtState,
@@ -2248,14 +2722,25 @@ export const AdventureBoardStage: React.FC<AdventureBoardStageProps> = ({
       }
 
       if (remaining <= 0) {
+        if (isRocketRidingRef.current) {
+          isRocketRidingRef.current = false;
+          setIsRocketRiding(false);
+        }
         setStepsLeft(0);
         resolveLandingTile(curState);
         return;
       }
 
-      // Single hop timing helper: 450ms jump arc + land tap + dust puff + 150ms pause = 600ms per step
+      // Single hop timing helper: faster turbo ride during Rocket Ship!
       const performHop = (targetNode: BoardNode, baseState: AdventureMatchState) => {
-        audio.playJump();
+        const rocketActive = isRocketRidingRef.current;
+        const hopMs = rocketActive ? 250 : 450;
+        const stepDelayMs = rocketActive ? 320 : 600;
+        if (rocketActive) {
+          audio.playPowerup();
+        } else {
+          audio.playJump();
+        }
         hopAnimRef.current = {
           playerIndex: pIdx,
           fromX: curNode.x,
@@ -2263,7 +2748,7 @@ export const AdventureBoardStage: React.FC<AdventureBoardStageProps> = ({
           toX: targetNode.x,
           toY: targetNode.y,
           startAt: performance.now(),
-          durationMs: 450,
+          durationMs: hopMs,
         };
         camRef.current.autoFollow = true;
         camRef.current.targetX = targetNode.x;
@@ -2276,23 +2761,105 @@ export const AdventureBoardStage: React.FC<AdventureBoardStageProps> = ({
             ? { ...p, currentNodeId: targetNode.id, tilesMoved: p.tilesMoved + 1 }
             : p,
         );
-        const movedState: AdventureMatchState = {
+        let movedState: AdventureMatchState = {
           ...baseState,
           players,
           phase: 'MOVING',
           updatedAt: Date.now(),
         };
+
+        // Rocket Ship ramming collision: hit any opponent passed through (-20 HP)
+        if (rocketActive) {
+          const hitVictims = movedState.players.filter(
+            (op) =>
+              op.playerIndex !== pIdx &&
+              op.currentNodeId === targetNode.id &&
+              !rocketHitSetRef.current.has(op.playerIndex),
+          );
+          if (hitVictims.length > 0) {
+            for (const victim of hitVictims) {
+              rocketHitSetRef.current.add(victim.playerIndex);
+              const out = applyPlayerDamage(movedState, victim.playerIndex, 20, 0);
+              movedState = out.nextState;
+              audio.playHit();
+              explosionsRef.current.push({
+                x: targetNode.x,
+                y: targetNode.y - 10,
+                startAt: performance.now(),
+                durationMs: 520,
+                radius: 52,
+                color: '#FF9500',
+              });
+              spawnFloatingDelta(
+                targetNode.x,
+                targetNode.y - 24,
+                out.blocked
+                  ? `P${victim.playerIndex + 1} BLOCKED!`
+                  : out.knockedOut
+                    ? `P${victim.playerIndex + 1} KO! -4 TILES`
+                    : `RAM! P${victim.playerIndex + 1} -20 HP`,
+                out.blocked ? '#38BDF8' : '#FF3B30',
+              );
+            }
+          }
+        }
+
+        // Banana Bomb trap trigger when stepping onto a rival's placed trap
+        const hitTrap = (movedState.traps ?? []).find(
+          (t) => t.nodeId === targetNode.id && t.ownerIndex !== pIdx,
+        );
+        if (hitTrap) {
+          const remainingTraps = (movedState.traps ?? []).filter((t) => t !== hitTrap);
+          const out = applyPlayerDamage(
+            { ...movedState, traps: remainingTraps },
+            pIdx,
+            20,
+            4,
+          );
+          movedState = out.nextState;
+          scheduleTimer(() => {
+            audio.playHit();
+            explosionsRef.current.push({
+              x: targetNode.x,
+              y: targetNode.y,
+              startAt: performance.now(),
+              durationMs: 520,
+              radius: 58,
+              color: '#FFCC00',
+            });
+            spawnFloatingDelta(
+              targetNode.x,
+              targetNode.y,
+              out.blocked
+                ? 'TRAP BLOCKED!'
+                : out.knockedOut
+                  ? `TRAP KO! -${out.droppedCoins}C`
+                  : `TRAP! -20 HP -${out.droppedCoins}C`,
+              out.blocked ? '#38BDF8' : '#FF3B30',
+            );
+          }, hopMs - 30);
+        }
+
         onUpdateMatch(movedState);
         setStepsLeft(remaining - 1);
 
         scheduleTimer(() => {
           audio.playWoodTap();
-          spawnDustPuff(targetNode.x, targetNode.y);
-        }, 440);
+          spawnDustPuff(targetNode.x, targetNode.y, rocketActive ? '#FDBA74' : '#FFFDF7');
+        }, hopMs - 10);
 
         scheduleTimer(() => {
+          // If knocked out by a trap, end turn immediately so pawn lands cleanly on respawn tile
+          if (hitTrap && !isRocketRidingRef.current) {
+            const afterVictim = getBoardPlayer(movedState, pIdx);
+            if (afterVictim.currentNodeId !== targetNode.id) {
+              setStepsLeft(0);
+              advanceToNextTurn(movedState);
+              return;
+            }
+          }
           stepMovePawn(movedState, remaining - 1, false);
-        }, 600);
+        }, stepDelayMs);
       };
 
       if (curNode.nextNodeIds.length > 1) {
@@ -2329,7 +2896,7 @@ export const AdventureBoardStage: React.FC<AdventureBoardStageProps> = ({
       const nextNode = getBoardNode(curState.mapId, curNode.nextNodeIds[0]);
       performHop(nextNode, curState);
     },
-    [audio, onUpdateMatch, onFinishVictory, resolveLandingTile, scheduleTimer, spawnDustPuff, spawnFloatingDelta],
+    [audio, advanceToNextTurn, onUpdateMatch, onFinishVictory, resolveLandingTile, scheduleTimer, spawnDustPuff, spawnFloatingDelta],
   );
 
   const handleChooseJunction = useCallback(
@@ -2591,6 +3158,595 @@ export const AdventureBoardStage: React.FC<AdventureBoardStageProps> = ({
     [audio, onUpdateMatch, scheduleTimer, spawnFloatingDelta, stepMovePawn],
   );
 
+  // ===== ADVENTURE MODE 10-ITEM HANDLERS =====
+  const launchGrenadeAtWorldPoint = useCallback(
+    (
+      baseState: AdventureMatchState,
+      shooterIdx: number,
+      targetX: number,
+      targetY: number,
+    ) => {
+      const origin = getPawnRestingWorldPos(baseState, shooterIdx);
+      audio.unlock();
+      audio.playJump();
+
+      aimRef.current.active = false;
+      setAimingGrenade(null);
+      setIsBotUsingItem(true);
+
+      const flightMs = 520;
+      grenadeFlightRef.current = {
+        fromX: origin.x,
+        fromY: origin.y - 26,
+        toX: targetX,
+        toY: targetY,
+        startAt: performance.now(),
+        durationMs: flightMs,
+      };
+      camRef.current.autoFollow = false;
+      camRef.current.targetX = targetX;
+      camRef.current.targetY = targetY;
+
+      scheduleTimer(() => {
+        grenadeFlightRef.current = null;
+        audio.playHit();
+        explosionsRef.current.push({
+          x: targetX,
+          y: targetY,
+          startAt: performance.now(),
+          durationMs: 650,
+          radius: GRENADE_BLAST_RADIUS,
+          color: '#FF3B30',
+        });
+        spawnDustPuff(targetX, targetY, '#FFCC00');
+        spawnDustPuff(targetX, targetY, '#FCA5A5');
+
+        let latest = matchRef.current;
+        const hitList: { playerIndex: number; outcome: DamageOutcome }[] = [];
+        for (const p of latest.players) {
+          if (p.playerIndex === shooterIdx) continue;
+          const pos = getPawnRestingWorldPos(latest, p.playerIndex);
+          if (Math.hypot(pos.x - targetX, pos.y - targetY) <= GRENADE_BLAST_RADIUS) {
+            const outcome = applyPlayerDamage(latest, p.playerIndex, 30, 0);
+            latest = outcome.nextState;
+            hitList.push({ playerIndex: p.playerIndex, outcome });
+          }
+        }
+
+        if (hitList.length > 0) {
+          const hitNames = hitList
+            .map((h) =>
+              h.outcome.blocked
+                ? `P${h.playerIndex + 1} Shielded`
+                : h.outcome.knockedOut
+                  ? `P${h.playerIndex + 1} KO!`
+                  : `P${h.playerIndex + 1} -30 HP`,
+            )
+            .join(' · ');
+          for (const h of hitList) {
+            const pPos = getPawnRestingWorldPos(latest, h.playerIndex);
+            spawnFloatingDelta(
+              pPos.x,
+              pPos.y,
+              h.outcome.blocked ? 'BLOCKED!' : h.outcome.knockedOut ? 'KO! -4 TILES' : '-30 HP!',
+              h.outcome.blocked ? '#38BDF8' : '#FF3B30',
+            );
+          }
+          setEventBanner({
+            title: `💣 P${shooterIdx + 1} Direct Hit!`,
+            detail: hitNames,
+            color: '#FF3B30',
+          });
+        } else {
+          spawnFloatingDelta(targetX, targetY, 'MISS!', '#FFFDF7');
+          setEventBanner({
+            title: `💣 P${shooterIdx + 1} Grenade Missed!`,
+            detail: 'No rivals in the blast zone.',
+            color: '#FF9500',
+          });
+        }
+
+        onUpdateMatch(latest);
+        scheduleTimer(() => {
+          setEventBanner(null);
+          setIsBotUsingItem(false);
+          recenterCamera();
+        }, 1450);
+      }, flightMs);
+    },
+    [audio, onUpdateMatch, recenterCamera, scheduleTimer, spawnDustPuff, spawnFloatingDelta],
+  );
+
+  const handleUpdateGrenadeAim = useCallback((normX: number, normY: number) => {
+    const ar = aimRef.current;
+    if (!ar.active) return;
+    const dist = Math.hypot(normX, normY);
+    const clamped = dist > 1 ? 1 / dist : 1;
+    ar.aimX = ar.originX + normX * clamped * GRENADE_MAX_RANGE;
+    ar.aimY = ar.originY + normY * clamped * GRENADE_MAX_RANGE;
+
+    const cur = matchRef.current;
+    let locked = 0;
+    for (const p of cur.players) {
+      if (p.playerIndex === ar.playerIndex) continue;
+      const pos = getPawnRestingWorldPos(cur, p.playerIndex);
+      if (Math.hypot(pos.x - ar.aimX, pos.y - ar.aimY) <= GRENADE_BLAST_RADIUS) {
+        locked++;
+      }
+    }
+    if (locked !== ar.lockedCount) {
+      ar.lockedCount = locked;
+      setAimingGrenade((prev) => (prev ? { ...prev, lockedCount: locked } : null));
+    }
+
+    // Gently bias camera between shooter and reticle so targets stay clearly framed
+    camRef.current.targetX = ar.originX + (ar.aimX - ar.originX) * 0.55;
+    camRef.current.targetY = ar.originY + (ar.aimY - ar.originY) * 0.55;
+  }, []);
+
+  const handleFireGrenade = useCallback(() => {
+    if (!aimingGrenade || !aimRef.current.active) return;
+    const cur = matchRef.current;
+    const consumed = consumePlayerItem(cur, aimingGrenade.playerIndex, aimingGrenade.itemIndex);
+    onUpdateMatch(consumed);
+    launchGrenadeAtWorldPoint(
+      consumed,
+      aimingGrenade.playerIndex,
+      aimRef.current.aimX,
+      aimRef.current.aimY,
+    );
+  }, [aimingGrenade, launchGrenadeAtWorldPoint, onUpdateMatch]);
+
+  const handleCancelGrenadeAim = useCallback(() => {
+    aimRef.current.active = false;
+    setAimingGrenade(null);
+    recenterCamera();
+  }, [recenterCamera]);
+
+  const executeInstantOrTargetItem = useCallback(
+    (
+      baseState: AdventureMatchState,
+      pIdx: number,
+      itemId: AdventureItemId,
+      itemIndex: number,
+      targetIdx?: number,
+    ) => {
+      const def = ADVENTURE_ITEMS[itemId];
+      const consumed = consumePlayerItem(baseState, pIdx, itemIndex);
+      const actor = getBoardPlayer(consumed, pIdx);
+      const actorNode = getBoardNode(consumed.mapId, actor.currentNodeId);
+      const curBoard = ADVENTURE_BOARDS[consumed.mapId];
+
+      setShowPayoutBanner(false);
+      setTargetingItem(null);
+      setIsBotUsingItem(true);
+
+      const finishItemBeat = (nextState: AdventureMatchState, delayMs = 1350) => {
+        onUpdateMatch(nextState);
+        scheduleTimer(() => {
+          setEventBanner(null);
+          setIsBotUsingItem(false);
+          recenterCamera();
+        }, delayMs);
+      };
+
+      if (itemId === 'medkit') {
+        audio.playPowerup();
+        const maxHp = actor.maxHp ?? ADVENTURE_MAX_HP;
+        const nextHp = Math.min(maxHp, (actor.hp ?? maxHp) + 35);
+        const players = consumed.players.map((p) =>
+          p.playerIndex === pIdx ? { ...p, hp: nextHp } : p,
+        );
+        spawnFloatingDelta(actorNode.x, actorNode.y, '+35 HP!', '#34C759');
+        setEventBanner({
+          title: `🩹 P${pIdx + 1} Used Medkit!`,
+          detail: `Healed to ${nextHp}/${maxHp} HP`,
+          color: '#34C759',
+        });
+        finishItemBeat({ ...consumed, players, updatedAt: Date.now() });
+        return;
+      }
+
+      if (itemId === 'mega_potion') {
+        audio.playGoal();
+        const maxHp = actor.maxHp ?? ADVENTURE_MAX_HP;
+        const nextHp = Math.min(maxHp, (actor.hp ?? maxHp) + 60);
+        const players = consumed.players.map((p) =>
+          p.playerIndex === pIdx ? { ...p, hp: nextHp, shield: true } : p,
+        );
+        spawnFloatingDelta(actorNode.x, actorNode.y, '+60 HP + SHIELD!', '#10B981');
+        setEventBanner({
+          title: `🧪 P${pIdx + 1} Drank Mega Elixir!`,
+          detail: `${nextHp}/${maxHp} HP & Energy Shield ON!`,
+          color: '#34C759',
+        });
+        finishItemBeat({ ...consumed, players, updatedAt: Date.now() });
+        return;
+      }
+
+      if (itemId === 'shield_bubble') {
+        audio.playPowerup();
+        const players = consumed.players.map((p) =>
+          p.playerIndex === pIdx ? { ...p, shield: true } : p,
+        );
+        spawnFloatingDelta(actorNode.x, actorNode.y, 'SHIELD ON!', '#38BDF8');
+        setEventBanner({
+          title: `🛡️ P${pIdx + 1} Shield Bubble!`,
+          detail: 'Blocks the next attack or trap hit!',
+          color: '#007AFF',
+        });
+        finishItemBeat({ ...consumed, players, updatedAt: Date.now() });
+        return;
+      }
+
+      if (itemId === 'coin_magnet') {
+        audio.playCoin();
+        const rivals = consumed.players.filter((p) => p.playerIndex !== pIdx && p.coins > 0);
+        rivals.sort((a, b) => b.coins - a.coins);
+        const richest = rivals[0];
+        if (!richest) {
+          setEventBanner({
+            title: `🧲 P${pIdx + 1} Coin Magnet!`,
+            detail: 'No rivals had coins to steal!',
+            color: '#FFCC00',
+          });
+          finishItemBeat(consumed);
+          return;
+        }
+        const stolen = Math.min(6, richest.coins);
+        const players = consumed.players.map((p) => {
+          if (p.playerIndex === richest.playerIndex) return { ...p, coins: p.coins - stolen };
+          if (p.playerIndex === pIdx) return { ...p, coins: p.coins + stolen };
+          return p;
+        });
+        spawnFloatingDelta(actorNode.x, actorNode.y, `+${stolen}C STOLEN!`, '#FFCC00');
+        setEventBanner({
+          title: `🧲 P${pIdx + 1} Magnet Steal!`,
+          detail: `Pulled ${stolen} Coins from P${richest.playerIndex + 1}!`,
+          color: '#FFCC00',
+        });
+        finishItemBeat({ ...consumed, players, updatedAt: Date.now() });
+        return;
+      }
+
+      if (itemId === 'banana_trap') {
+        audio.playWoodTap();
+        const trap: AdventureBoardTrap = {
+          id: `trap_${Date.now()}_${pIdx}`,
+          nodeId: actor.currentNodeId,
+          ownerIndex: pIdx,
+          itemId: 'banana_trap',
+        };
+        const nextTraps = [...(consumed.traps ?? []), trap];
+        spawnFloatingDelta(actorNode.x, actorNode.y, 'TRAP SET!', '#FFCC00');
+        setEventBanner({
+          title: `🍌 P${pIdx + 1} Placed Banana Bomb!`,
+          detail: 'Next rival on this spot loses -20 HP & -4 C!',
+          color: '#FFCC00',
+        });
+        finishItemBeat({ ...consumed, traps: nextTraps, updatedAt: Date.now() });
+        return;
+      }
+
+      if (itemId === 'rocket_ship') {
+        audio.playPowerup();
+        isRocketRidingRef.current = true;
+        rocketHitSetRef.current = new Set();
+        setIsRocketRiding(true);
+        setIsBotUsingItem(false);
+        setStepsLeft(10);
+        spawnFloatingDelta(actorNode.x, actorNode.y, '🚀 ROCKET +10!', '#FF9500');
+        setEventBanner({
+          title: `🚀 P${pIdx + 1} Rocket Ship!`,
+          detail: 'Blasting forward 10 tiles & ramming rivals (-20 HP)!',
+          color: '#FF9500',
+        });
+        const rideState: AdventureMatchState = {
+          ...consumed,
+          phase: 'MOVING',
+          updatedAt: Date.now(),
+        };
+        onUpdateMatch(rideState);
+        scheduleTimer(() => {
+          setEventBanner(null);
+          stepMovePawn(rideState, 10, true);
+        }, 700);
+        return;
+      }
+
+      if (typeof targetIdx !== 'number') {
+        setIsBotUsingItem(false);
+        return;
+      }
+      const targetPlayer = getBoardPlayer(consumed, targetIdx);
+      const targetNode = getBoardNode(consumed.mapId, targetPlayer.currentNodeId);
+
+      if (itemId === 'teleporter') {
+        audio.playPowerup();
+        warpFlashRef.current = { x: targetNode.x, y: targetNode.y, startAt: performance.now() };
+        hopAnimRef.current = {
+          playerIndex: pIdx,
+          fromX: actorNode.x,
+          fromY: actorNode.y,
+          toX: targetNode.x,
+          toY: targetNode.y,
+          startAt: performance.now(),
+          durationMs: 420,
+        };
+        camRef.current.autoFollow = false;
+        camRef.current.targetX = targetNode.x;
+        camRef.current.targetY = targetNode.y;
+        const players = consumed.players.map((p) =>
+          p.playerIndex === pIdx ? { ...p, currentNodeId: targetNode.id } : p,
+        );
+        const warpedState = { ...consumed, players, updatedAt: Date.now() };
+        spawnFloatingDelta(targetNode.x, targetNode.y, 'TELEPORT!', '#38BDF8');
+
+        if (consumed.winMode === 'race_to_end' && targetNode.id === curBoard.finishNodeId) {
+          onUpdateMatch(warpedState);
+          scheduleTimer(() => {
+            setIsBotUsingItem(false);
+            audio.playCupFanfare();
+            const winState: AdventureMatchState = {
+              ...warpedState,
+              phase: 'VICTORY',
+              winnerIndex: pIdx,
+              updatedAt: Date.now(),
+            };
+            onUpdateMatch(winState);
+            onFinishVictory(winState);
+          }, 560);
+          return;
+        }
+        setEventBanner({
+          title: `🌀 P${pIdx + 1} Teleported!`,
+          detail: `Warped right to P${targetIdx + 1}'s tile!`,
+          color: '#007AFF',
+        });
+        finishItemBeat(warpedState);
+        return;
+      }
+
+      if (itemId === 'lightning_zap') {
+        audio.playHit();
+        lightningRef.current = {
+          x: targetNode.x,
+          y: targetNode.y,
+          startAt: performance.now(),
+          durationMs: 560,
+        };
+        camRef.current.autoFollow = false;
+        camRef.current.targetX = targetNode.x;
+        camRef.current.targetY = targetNode.y;
+        const out = applyPlayerDamage(consumed, targetIdx, 25, 4);
+        spawnFloatingDelta(
+          targetNode.x,
+          targetNode.y,
+          out.blocked
+            ? 'ZAP BLOCKED!'
+            : out.knockedOut
+              ? `ZAP KO! -${out.droppedCoins}C`
+              : `⚡ -25 HP -${out.droppedCoins}C`,
+          out.blocked ? '#38BDF8' : '#FFCC00',
+        );
+        setEventBanner({
+          title: `⚡ P${pIdx + 1} Zapped P${targetIdx + 1}!`,
+          detail: out.blocked
+            ? 'Blocked by Energy Shield!'
+            : out.knockedOut
+              ? `KO! Knocked back 4 tiles & dropped ${out.droppedCoins} C`
+              : `-25 HP & -${out.droppedCoins} Coins!`,
+          color: '#FFCC00',
+        });
+        finishItemBeat(out.nextState);
+        return;
+      }
+
+      if (itemId === 'swap_wand') {
+        audio.playPowerup();
+        warpFlashRef.current = { x: targetNode.x, y: targetNode.y, startAt: performance.now() };
+        const actorNodeId = actor.currentNodeId;
+        const targetNodeId = targetPlayer.currentNodeId;
+        const players = consumed.players.map((p) => {
+          if (p.playerIndex === pIdx) return { ...p, currentNodeId: targetNodeId };
+          if (p.playerIndex === targetIdx) return { ...p, currentNodeId: actorNodeId };
+          return p;
+        });
+        spawnFloatingDelta(targetNode.x, targetNode.y, 'SWAP!', '#E879F9');
+        spawnFloatingDelta(actorNode.x, actorNode.y, 'SWAP!', '#E879F9');
+        setEventBanner({
+          title: `${def.emoji} P${pIdx + 1} Swapped Spots!`,
+          detail: `Traded tiles with P${targetIdx + 1}!`,
+          color: '#A855F7',
+        });
+        finishItemBeat({ ...consumed, players, updatedAt: Date.now() });
+      }
+    },
+    [audio, onFinishVictory, onUpdateMatch, recenterCamera, scheduleTimer, spawnFloatingDelta, stepMovePawn],
+  );
+
+  const handleUseItem = useCallback(
+    (itemId: AdventureItemId, itemIndex: number) => {
+      const cur = matchRef.current;
+      if (cur.phase !== 'TURN_START' || isWheelSpinning || isRocketRiding) return;
+      const pIdx = getActivePlayerIndex(cur);
+      const def = ADVENTURE_ITEMS[itemId];
+      audio.unlock();
+      audio.playUiClick();
+      setShowPayoutBanner(false);
+
+      if (def.kind === 'aim') {
+        const origin = getPawnRestingWorldPos(cur, pIdx);
+        // Pre-aim toward nearest opponent within range if one exists
+        let initAimX = origin.x + 150;
+        let initAimY = origin.y;
+        let bestDist = Infinity;
+        for (const op of cur.players) {
+          if (op.playerIndex === pIdx) continue;
+          const opPos = getPawnRestingWorldPos(cur, op.playerIndex);
+          const d = Math.hypot(opPos.x - origin.x, opPos.y - origin.y);
+          if (d < bestDist) {
+            bestDist = d;
+            if (d <= GRENADE_MAX_RANGE) {
+              initAimX = opPos.x;
+              initAimY = opPos.y;
+            } else {
+              initAimX = origin.x + ((opPos.x - origin.x) / d) * GRENADE_MAX_RANGE * 0.85;
+              initAimY = origin.y + ((opPos.y - origin.y) / d) * GRENADE_MAX_RANGE * 0.85;
+            }
+          }
+        }
+        let locked = 0;
+        for (const op of cur.players) {
+          if (op.playerIndex === pIdx) continue;
+          const opPos = getPawnRestingWorldPos(cur, op.playerIndex);
+          if (Math.hypot(opPos.x - initAimX, opPos.y - initAimY) <= GRENADE_BLAST_RADIUS) locked++;
+        }
+        aimRef.current = {
+          active: true,
+          playerIndex: pIdx,
+          originX: origin.x,
+          originY: origin.y,
+          aimX: initAimX,
+          aimY: initAimY,
+          lockedCount: locked,
+        };
+        camRef.current.autoFollow = false;
+        camRef.current.targetX = origin.x + (initAimX - origin.x) * 0.55;
+        camRef.current.targetY = origin.y + (initAimY - origin.y) * 0.55;
+        camRef.current.targetZoom = Math.min(camRef.current.zoom, 0.72);
+        setAutoFollowUi(false);
+        setAimingGrenade({ playerIndex: pIdx, itemIndex, lockedCount: locked });
+        return;
+      }
+
+      if (def.kind === 'target') {
+        setTargetingItem({
+          itemId: itemId as 'teleporter' | 'lightning_zap' | 'swap_wand',
+          itemIndex,
+        });
+        return;
+      }
+
+      executeInstantOrTargetItem(cur, pIdx, itemId, itemIndex);
+    },
+    [audio, executeInstantOrTargetItem, isRocketRiding, isWheelSpinning],
+  );
+
+  // Smart Bot AI Item Usage once per turn before wheel auto-spins
+  useEffect(() => {
+    if (
+      match.phase !== 'TURN_START' ||
+      !activePlayer.isBot ||
+      isWheelSpinning ||
+      isRocketRiding ||
+      isBotUsingItem ||
+      showPayoutBanner ||
+      showPauseMenu ||
+      eventBanner ||
+      trophyPrompt ||
+      shopPrompt ||
+      aimingGrenade ||
+      targetingItem
+    ) {
+      return;
+    }
+    const items = activePlayer.items ?? [];
+    if (items.length === 0) return;
+
+    const turnKey = `${match.roundNumber}-${activePlayerIndex}`;
+    if (botItemTurnKeyRef.current === turnKey) return;
+    botItemTurnKeyRef.current = turnKey;
+
+    const hp = activePlayer.hp ?? ADVENTURE_MAX_HP;
+    const rivals = match.players.filter((p) => p.playerIndex !== activePlayerIndex);
+    const botPos = getPawnRestingWorldPos(match, activePlayerIndex);
+
+    let chosenIdx = -1;
+    let chosenId: AdventureItemId | null = null;
+    const tryPick = (id: AdventureItemId, ok: boolean) => {
+      if (chosenIdx >= 0 || !ok) return;
+      const idx = items.indexOf(id);
+      if (idx >= 0) {
+        chosenIdx = idx;
+        chosenId = id;
+      }
+    };
+
+    const nearRival = rivals.find((r) => {
+      const rp = getPawnRestingWorldPos(match, r.playerIndex);
+      return Math.hypot(rp.x - botPos.x, rp.y - botPos.y) <= GRENADE_MAX_RANGE;
+    });
+    const richestRival = [...rivals].sort((a, b) => b.coins - a.coins)[0];
+    const leadRival = [...rivals].sort(
+      (a, b) =>
+        b.trophies - a.trophies ||
+        getRaceProgressPct(match.mapId, b.currentNodeId) -
+          getRaceProgressPct(match.mapId, a.currentNodeId),
+    )[0];
+    const myPct = getRaceProgressPct(match.mapId, activePlayer.currentNodeId);
+
+    tryPick('mega_potion', hp <= 55);
+    tryPick('medkit', hp <= 65);
+    tryPick('shield_bubble', !activePlayer.shield);
+    tryPick('rocket_ship', true);
+    tryPick('grenade_launcher', Boolean(nearRival));
+    tryPick('lightning_zap', Boolean(leadRival));
+    tryPick('coin_magnet', Boolean(richestRival && richestRival.coins >= 4));
+    tryPick('banana_trap', !(match.traps ?? []).some((t) => t.nodeId === activePlayer.currentNodeId));
+    tryPick(
+      'teleporter',
+      Boolean(leadRival && getRaceProgressPct(match.mapId, leadRival.currentNodeId) > myPct + 8),
+    );
+    tryPick(
+      'swap_wand',
+      Boolean(leadRival && getRaceProgressPct(match.mapId, leadRival.currentNodeId) > myPct + 12),
+    );
+
+    if (chosenIdx < 0 || !chosenId) return;
+    setIsBotUsingItem(true);
+
+    const pickIdx = chosenIdx;
+    const pickId = chosenId as AdventureItemId;
+    scheduleTimer(() => {
+      const cur = matchRef.current;
+      if (cur.phase !== 'TURN_START') {
+        setIsBotUsingItem(false);
+        return;
+      }
+      if (pickId === 'grenade_launcher' && nearRival) {
+        const consumed = consumePlayerItem(cur, activePlayerIndex, pickIdx);
+        onUpdateMatch(consumed);
+        const rp = getPawnRestingWorldPos(consumed, nearRival.playerIndex);
+        launchGrenadeAtWorldPoint(consumed, activePlayerIndex, rp.x, rp.y);
+      } else if (pickId === 'lightning_zap' && leadRival) {
+        executeInstantOrTargetItem(cur, activePlayerIndex, pickId, pickIdx, leadRival.playerIndex);
+      } else if ((pickId === 'teleporter' || pickId === 'swap_wand') && leadRival) {
+        executeInstantOrTargetItem(cur, activePlayerIndex, pickId, pickIdx, leadRival.playerIndex);
+      } else {
+        executeInstantOrTargetItem(cur, activePlayerIndex, pickId, pickIdx);
+      }
+    }, 550);
+  }, [
+    activePlayer,
+    activePlayerIndex,
+    aimingGrenade,
+    eventBanner,
+    executeInstantOrTargetItem,
+    isBotUsingItem,
+    isRocketRiding,
+    isWheelSpinning,
+    launchGrenadeAtWorldPoint,
+    match,
+    onUpdateMatch,
+    scheduleTimer,
+    shopPrompt,
+    showPauseMenu,
+    showPayoutBanner,
+    targetingItem,
+    trophyPrompt,
+  ]);
+
   const dragRef = useRef<{ active: boolean; lastX: number; lastY: number }>({
     active: false,
     lastX: 0,
@@ -2837,6 +3993,20 @@ export const AdventureBoardStage: React.FC<AdventureBoardStageProps> = ({
         );
       }
 
+      // Draw placed Banana Bomb traps on board nodes
+      for (const trap of curState.traps ?? []) {
+        const tNode = getBoardNode(curState.mapId, trap.nodeId);
+        if (
+          tNode.x + 60 < view.minX ||
+          tNode.x - 60 > view.maxX ||
+          tNode.y + 60 < view.minY ||
+          tNode.y - 60 > view.maxY
+        ) {
+          continue;
+        }
+        drawCanvasTrap(ctx, tNode.x, tNode.y, timeSec);
+      }
+
       const wf = warpFlashRef.current;
       if (wf && now - wf.startAt < 750) {
         const p = (now - wf.startAt) / 750;
@@ -2910,6 +4080,7 @@ export const AdventureBoardStage: React.FC<AdventureBoardStageProps> = ({
 
       pawnDraws.sort((a, b) => a.y - b.y);
       for (const pd of pawnDraws) {
+        const isRocket = isRocketRidingRef.current && pd.isActive;
         drawCanvasStickmanPawn(
           ctx,
           pd.x,
@@ -2925,6 +4096,100 @@ export const AdventureBoardStage: React.FC<AdventureBoardStageProps> = ({
           pd.player.weapon,
           curState.phase === 'TURN_ORDER_ROLL' ? pd.player.turnOrderRoll : undefined,
         );
+        drawCanvasPawnExtras(
+          ctx,
+          pd.x,
+          pd.y,
+          pd.player.hp ?? ADVENTURE_MAX_HP,
+          pd.player.maxHp ?? ADVENTURE_MAX_HP,
+          Boolean(pd.player.shield),
+          isRocket,
+          timeSec,
+        );
+      }
+
+      // Live Grenade Aim Overlay (range ring, parabolic arc, blast radius, lock badge)
+      const ar = aimRef.current;
+      if (ar.active) {
+        drawCanvasGrenadeAimOverlay(
+          ctx,
+          ar.originX,
+          ar.originY,
+          ar.aimX,
+          ar.aimY,
+          ar.lockedCount,
+          timeSec,
+        );
+      }
+
+      // Flying Grenade Projectile along parabolic arc
+      const gf = grenadeFlightRef.current;
+      if (gf && now < gf.startAt + gf.durationMs) {
+        const t = Math.min(1, (now - gf.startAt) / gf.durationMs);
+        const mx = (gf.fromX + gf.toX) / 2;
+        const dist = Math.hypot(gf.toX - gf.fromX, gf.toY - gf.fromY);
+        const my = (gf.fromY + gf.toY) / 2 - Math.max(70, dist * 0.42);
+        const u = 1 - t;
+        const gx = u * u * gf.fromX + 2 * u * t * mx + t * t * gf.toX;
+        const gy = u * u * gf.fromY + 2 * u * t * my + t * t * gf.toY;
+        ctx.save();
+        ctx.translate(gx, gy);
+        ctx.rotate(t * Math.PI * 6);
+        ctx.fillStyle = '#111111';
+        ctx.strokeStyle = '#FFCC00';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(0, 0, 12, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.font = '15px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('💣', 0, 1);
+        ctx.restore();
+      }
+
+      // Explosion Shockwave Rings
+      explosionsRef.current = explosionsRef.current.filter((ex) => now < ex.startAt + ex.durationMs);
+      for (const ex of explosionsRef.current) {
+        const t = (now - ex.startAt) / ex.durationMs;
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, 1 - t);
+        ctx.fillStyle = t < 0.35 ? '#FFFDF7' : ex.color;
+        ctx.beginPath();
+        ctx.arc(ex.x, ex.y, ex.radius * (0.25 + t * 0.95), 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#FFCC00';
+        ctx.lineWidth = 8 * (1 - t);
+        ctx.beginPath();
+        ctx.arc(ex.x, ex.y, ex.radius * (0.3 + t * 1.15), 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Lightning Bolt Strike FX
+      const lx = lightningRef.current;
+      if (lx && now < lx.startAt + lx.durationMs) {
+        const t = (now - lx.startAt) / lx.durationMs;
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, 1 - t);
+        ctx.strokeStyle = '#FFCC00';
+        ctx.lineWidth = 10 * (1 - t * 0.5);
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.beginPath();
+        ctx.moveTo(lx.x - 18, lx.y - 320);
+        ctx.lineTo(lx.x + 20, lx.y - 210);
+        ctx.lineTo(lx.x - 16, lx.y - 115);
+        ctx.lineTo(lx.x + 12, lx.y - 52);
+        ctx.lineTo(lx.x, lx.y - 6);
+        ctx.stroke();
+        ctx.strokeStyle = '#FFFFFF';
+        ctx.lineWidth = 4 * (1 - t * 0.5);
+        ctx.stroke();
+        ctx.restore();
+      } else if (lx && now >= lx.startAt + lx.durationMs) {
+        lightningRef.current = null;
       }
 
       // PASS 3: Rising Animated Floating Numbers & Compact Step Counter Pill during movement
@@ -2981,14 +4246,50 @@ export const AdventureBoardStage: React.FC<AdventureBoardStageProps> = ({
   const cornerSlots =
     match.playerCount === 2
       ? [
-          { badge: 'bottom-2.5 left-2.5', wheel: 'bottom-[76px] sm:bottom-[86px] left-2.5', isTop: false, arrow: '↙BL' },
-          { badge: 'top-2.5 right-2.5', wheel: 'top-[86px] sm:top-[82px] right-2.5', isTop: true, arrow: '↗TR' },
+          {
+            badge: 'bottom-2.5 left-2.5 short-landscape:bottom-2 short-landscape:left-2',
+            wheel:
+              'bottom-[76px] sm:bottom-[86px] left-2.5 landscape:bottom-2 landscape:top-auto short-landscape:left-[122px] tablet-landscape:left-[152px] xl:landscape:left-[160px]',
+            isTop: false,
+            arrow: '↙BL',
+          },
+          {
+            badge: 'top-2.5 right-2.5 short-landscape:top-2 short-landscape:right-2',
+            wheel:
+              'top-[86px] sm:top-[82px] right-2.5 landscape:top-2 landscape:bottom-auto short-landscape:right-[122px] tablet-landscape:right-[152px] xl:landscape:right-[160px]',
+            isTop: true,
+            arrow: '↗TR',
+          },
         ]
       : [
-          { badge: 'bottom-2.5 left-2.5', wheel: 'bottom-[76px] sm:bottom-[86px] left-2.5', isTop: false, arrow: '↙BL' },
-          { badge: 'bottom-2.5 right-2.5', wheel: 'bottom-[76px] sm:bottom-[86px] right-2.5', isTop: false, arrow: '↘BR' },
-          { badge: 'top-2.5 right-2.5', wheel: 'top-[86px] sm:top-[82px] right-2.5', isTop: true, arrow: '↗TR' },
-          { badge: 'top-2.5 left-2.5', wheel: 'top-[86px] sm:top-[82px] left-2.5', isTop: true, arrow: '↖TL' },
+          {
+            badge: 'bottom-2.5 left-2.5 short-landscape:bottom-2 short-landscape:left-2',
+            wheel:
+              'bottom-[76px] sm:bottom-[86px] left-2.5 landscape:bottom-2 landscape:top-auto short-landscape:left-[122px] tablet-landscape:left-[152px] xl:landscape:left-[160px]',
+            isTop: false,
+            arrow: '↙BL',
+          },
+          {
+            badge: 'bottom-2.5 right-2.5 short-landscape:bottom-2 short-landscape:right-2',
+            wheel:
+              'bottom-[76px] sm:bottom-[86px] right-2.5 landscape:bottom-2 landscape:top-auto short-landscape:right-[122px] tablet-landscape:right-[152px] xl:landscape:right-[160px]',
+            isTop: false,
+            arrow: '↘BR',
+          },
+          {
+            badge: 'top-2.5 right-2.5 short-landscape:top-2 short-landscape:right-2',
+            wheel:
+              'top-[86px] sm:top-[82px] right-2.5 landscape:top-2 landscape:bottom-auto short-landscape:right-[122px] tablet-landscape:right-[152px] xl:landscape:right-[160px]',
+            isTop: true,
+            arrow: '↗TR',
+          },
+          {
+            badge: 'top-2.5 left-2.5 short-landscape:top-2 short-landscape:left-2',
+            wheel:
+              'top-[86px] sm:top-[82px] left-2.5 landscape:top-2 landscape:bottom-auto short-landscape:left-[122px] tablet-landscape:left-[152px] xl:landscape:left-[160px]',
+            isTop: true,
+            arrow: '↖TL',
+          },
         ];
 
   const activeSlot = cornerSlots[activePlayerIndex] ?? cornerSlots[0];
@@ -3009,9 +4310,24 @@ export const AdventureBoardStage: React.FC<AdventureBoardStageProps> = ({
       isWheelSpinning) &&
     !trophyPrompt &&
     !shopPrompt &&
-    !eventBanner;
+    !eventBanner &&
+    !aimingGrenade &&
+    !targetingItem &&
+    !isRocketRiding;
 
   const isWheelFacingTop = tabletopFlip && activeSlot.isTop;
+  const activeItems = activePlayer.items ?? [];
+  const showItemDock =
+    match.phase === 'TURN_START' &&
+    !activePlayer.isBot &&
+    !isWheelSpinning &&
+    !trophyPrompt &&
+    !shopPrompt &&
+    !eventBanner &&
+    !aimingGrenade &&
+    !targetingItem &&
+    !isRocketRiding &&
+    activeItems.length > 0;
 
   const stepsLabel = stepsLeft === 1 ? '1 LEFT' : `${stepsLeft} LEFT`;
   const isRace = match.winMode === 'race_to_end';
@@ -3048,9 +4364,9 @@ export const AdventureBoardStage: React.FC<AdventureBoardStageProps> = ({
               className="pointer-events-auto absolute flex flex-col items-center cursor-pointer group"
               aria-label={`Choose ${opt.label}`}
             >
-              <div className="w-16 h-16 rounded-full bg-[#FFCC00] hover:bg-amber-300 border-[4px] border-[#111111] shadow-[0_6px_0_#111111] flex items-center justify-center animate-bounce group-hover:scale-110 transition-transform">
+              <div className="w-16 h-16 short-landscape:w-12 short-landscape:h-12 rounded-full bg-[#FFCC00] hover:bg-amber-300 border-[4px] border-[#111111] shadow-[0_6px_0_#111111] flex items-center justify-center animate-bounce group-hover:scale-110 transition-transform">
                 <div style={{ transform: `rotate(${opt.angleDeg}deg)` }}>
-                  <ArrowRight className="w-9 h-9 text-[#111111] stroke-[3.5]" />
+                  <ArrowRight className="w-9 h-9 short-landscape:w-6 short-landscape:h-6 text-[#111111] stroke-[3.5]" />
                 </div>
               </div>
             </button>
@@ -3058,7 +4374,7 @@ export const AdventureBoardStage: React.FC<AdventureBoardStageProps> = ({
         </div>
       )}
 
-      {/* 4-CORNER STICKMAN PARTY PLAYER BADGES (Top Players Rotated 180deg to Face Players) */}
+      {/* 4-CORNER STICKMAN PARTY PLAYER BADGES (with HP Bar + Shield + Top 180deg Flip) */}
       {match.players.map((pl) => {
         const isActive = pl.playerIndex === activePlayerIndex;
         const isYellow = pl.playerIndex === 3;
@@ -3066,77 +4382,111 @@ export const AdventureBoardStage: React.FC<AdventureBoardStageProps> = ({
         const slot = cornerSlots[pl.playerIndex] ?? cornerSlots[0];
         const faceTopPlayer = tabletopFlip && slot.isTop;
         const racePct = isRace ? getRaceProgressPct(match.mapId, pl.currentNodeId) : 0;
+        const maxHp = pl.maxHp ?? ADVENTURE_MAX_HP;
+        const curHp = Math.max(0, Math.min(maxHp, pl.hp ?? maxHp));
+        const hpPct = (curHp / maxHp) * 100;
 
         return (
           <div
             key={pl.playerIndex}
-            className={`absolute ${slot.badge} z-20 rounded-2xl border-[3px] border-[#111111] shadow-[0_4px_0_#111111] px-2.5 sm:px-3 py-1.5 flex items-center gap-2 transition-transform ${
+            className={`absolute ${slot.badge} z-20 rounded-2xl border-[3px] border-[#111111] shadow-[0_4px_0_#111111] px-2.5 sm:px-3 py-1.5 short-landscape:px-2 short-landscape:py-1 flex flex-col gap-1 transition-transform ${
               faceTopPlayer ? 'rotate-180' : ''
             } ${isActive ? 'scale-105 ring-4 ring-[#FFCC00]' : 'opacity-90'}`}
             style={{ backgroundColor: pl.color, color: inkText }}
           >
-            <div className="relative w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-white border-[2.5px] border-[#111111] flex items-center justify-center shrink-0">
-              <StickmanIcon
-                color={pl.color}
-                size={24}
-                pose={isActive ? 'cheer' : 'idle'}
-                isBot={pl.isBot}
-                headgear={pl.headgear}
-                aura={pl.aura}
-                weapon={pl.weapon}
-              />
+            <div className="flex items-center gap-2 short-landscape:gap-1.5">
+              <div className="relative w-8 h-8 sm:w-9 sm:h-9 short-landscape:w-7 short-landscape:h-7 rounded-full bg-white border-[2.5px] border-[#111111] flex items-center justify-center shrink-0">
+                <StickmanIcon
+                  color={pl.color}
+                  size={24}
+                  pose={isActive ? 'cheer' : 'idle'}
+                  isBot={pl.isBot}
+                  headgear={pl.headgear}
+                  aura={pl.aura}
+                  weapon={pl.weapon}
+                />
+                {pl.shield && (
+                  <span
+                    className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-[#38BDF8] border-[1.5px] border-[#111111] flex items-center justify-center"
+                    title="Energy Shield Active"
+                  >
+                    <Shield className="w-2.5 h-2.5 text-[#111111] fill-white" />
+                  </span>
+                )}
+              </div>
+
+              <div className="leading-tight pr-0.5">
+                <div className="font-display font-bold text-xs sm:text-sm short-landscape:text-[11px] flex items-center gap-1 leading-none">
+                  <span>P{pl.playerIndex + 1}</span>
+                  {pl.isBot && (
+                    <span className="px-1 py-0.5 rounded bg-[#111111] text-[#38BDF8] text-[9px] short-landscape:text-[8px] font-mono leading-none">
+                      BOT
+                    </span>
+                  )}
+                  {(pl.items?.length ?? 0) > 0 && (
+                    <span className="px-1 py-0.5 rounded-full bg-[#FFFDF7] text-[#111111] border border-[#111111] text-[9px] font-mono font-black leading-none">
+                      🎒{pl.items.length}
+                    </span>
+                  )}
+                  {match.phase === 'TURN_ORDER_ROLL' && typeof pl.turnOrderRoll === 'number' && (
+                    <span className="px-1.5 py-0.5 rounded-full bg-[#FFCC00] text-[#111111] border border-[#111111] text-[10px] font-mono font-black leading-none">
+                      #{pl.turnOrderRoll}
+                    </span>
+                  )}
+                </div>
+                <div className="flex items-center gap-2 short-landscape:gap-1.5 mt-1 short-landscape:mt-0.5 font-mono font-black text-xs sm:text-sm short-landscape:text-[10.5px] tabular-nums leading-none">
+                  {isRace ? (
+                    <span className="inline-flex items-center gap-0.5">
+                      <Flag className="w-3 h-3 fill-white text-[#111111]" />
+                      <span>{racePct}%</span>
+                    </span>
+                  ) : (
+                    <span className="inline-flex items-center gap-0.5">
+                      <Trophy className="w-3 h-3 fill-amber-300 text-[#111111]" />
+                      <span>{pl.trophies}</span>
+                    </span>
+                  )}
+                  <span className="inline-flex items-center gap-0.5">
+                    <Coins className="w-3 h-3 fill-yellow-300 text-[#111111]" />
+                    <span>{pl.coins}</span>
+                  </span>
+                </div>
+              </div>
             </div>
 
-            <div className="leading-tight pr-0.5">
-              <div className="font-display font-bold text-xs sm:text-sm flex items-center gap-1 leading-none">
-                <span>P{pl.playerIndex + 1}</span>
-                {pl.isBot && (
-                  <span className="px-1 py-0.5 rounded bg-[#111111] text-[#38BDF8] text-[9px] font-mono leading-none">
-                    BOT
-                  </span>
-                )}
-                {match.phase === 'TURN_ORDER_ROLL' && typeof pl.turnOrderRoll === 'number' && (
-                  <span className="px-1.5 py-0.5 rounded-full bg-[#FFCC00] text-[#111111] border border-[#111111] text-[10px] font-mono font-black leading-none">
-                    #{pl.turnOrderRoll}
-                  </span>
-                )}
+            {/* Compact HP Bar */}
+            <div className="flex items-center gap-1 leading-none">
+              <Heart className="w-2.5 h-2.5 fill-rose-200 text-[#111111] shrink-0" />
+              <div className="flex-1 h-2 rounded-full bg-[#111111]/75 border border-[#111111] overflow-hidden">
+                <div
+                  className="h-full transition-all duration-300"
+                  style={{
+                    width: `${hpPct}%`,
+                    backgroundColor:
+                      hpPct > 55 ? '#34C759' : hpPct > 28 ? '#FFCC00' : '#FF3B30',
+                  }}
+                />
               </div>
-              <div className="flex items-center gap-2 mt-1 font-mono font-black text-xs sm:text-sm tabular-nums leading-none">
-                {isRace ? (
-                  <span className="inline-flex items-center gap-0.5">
-                    <Flag className="w-3 h-3 fill-white text-[#111111]" />
-                    <span>{racePct}%</span>
-                  </span>
-                ) : (
-                  <span className="inline-flex items-center gap-0.5">
-                    <Trophy className="w-3 h-3 fill-amber-300 text-[#111111]" />
-                    <span>{pl.trophies}</span>
-                  </span>
-                )}
-                <span className="inline-flex items-center gap-0.5">
-                  <Coins className="w-3 h-3 fill-yellow-300 text-[#111111]" />
-                  <span>{pl.coins}</span>
-                </span>
-              </div>
+              <span className="font-mono font-black text-[9px] tabular-nums">{curHp}</span>
             </div>
           </div>
         );
       })}
 
       {/* UNIFIED CLEAN TOP-CENTER CONTROL DOCK (Icon-Only Toolbar + Turn Strip) */}
-      <div className="pointer-events-none absolute top-2.5 left-1/2 -translate-x-1/2 z-20 flex flex-col items-center gap-1.5">
+      <div className="pointer-events-none absolute top-2.5 short-landscape:top-1.5 left-1/2 -translate-x-1/2 z-20 flex flex-col items-center gap-1.5 short-landscape:gap-1">
         <div className="pointer-events-auto flex flex-col items-center rounded-2xl bg-[#FFFDF7] border-[3px] border-[#111111] shadow-[0_4px_0_#111111] overflow-hidden">
-          <div className="flex items-center gap-0.5 px-1.5 py-1">
+          <div className="flex items-center gap-0.5 px-1.5 py-1 short-landscape:px-1 short-landscape:py-0.5">
             <button
               onClick={() => {
                 audio.playUiClick();
                 setShowPauseMenu(true);
               }}
-              className="w-8 h-8 rounded-xl hover:bg-amber-100 text-[#111111] active:translate-y-0.5 flex items-center justify-center cursor-pointer"
+              className="w-8 h-8 short-landscape:w-7 short-landscape:h-7 rounded-xl hover:bg-amber-100 text-[#111111] active:translate-y-0.5 flex items-center justify-center cursor-pointer"
               aria-label="Pause and Menu"
               title="Menu & Save"
             >
-              <Pause className="w-4 h-4 stroke-[2.5]" />
+              <Pause className="w-4 h-4 short-landscape:w-3.5 short-landscape:h-3.5 stroke-[2.5]" />
             </button>
 
             <div className="w-[2px] h-4 bg-[#111111]/15 mx-0.5" aria-hidden="true" />
@@ -3146,7 +4496,7 @@ export const AdventureBoardStage: React.FC<AdventureBoardStageProps> = ({
                 audio.playUiClick();
                 recenterCamera();
               }}
-              className={`w-8 h-8 rounded-xl active:translate-y-0.5 flex items-center justify-center cursor-pointer ${
+              className={`w-8 h-8 short-landscape:w-7 short-landscape:h-7 rounded-xl active:translate-y-0.5 flex items-center justify-center cursor-pointer ${
                 autoFollowUi && viewMode === 'player'
                   ? 'bg-[#FFCC00] text-[#111111]'
                   : 'hover:bg-amber-100 text-[#111111]'
@@ -3154,12 +4504,12 @@ export const AdventureBoardStage: React.FC<AdventureBoardStageProps> = ({
               aria-label="Recenter Camera"
               title="Follow Active Player"
             >
-              <LocateFixed className="w-4 h-4 stroke-[2.5]" />
+              <LocateFixed className="w-4 h-4 short-landscape:w-3.5 short-landscape:h-3.5 stroke-[2.5]" />
             </button>
 
             <button
               onClick={toggleFinishCamera}
-              className={`w-8 h-8 rounded-xl active:translate-y-0.5 flex items-center justify-center cursor-pointer ${
+              className={`w-8 h-8 short-landscape:w-7 short-landscape:h-7 rounded-xl active:translate-y-0.5 flex items-center justify-center cursor-pointer ${
                 viewMode === 'finish'
                   ? 'bg-[#FF9500] text-[#111111]'
                   : 'hover:bg-amber-100 text-[#111111]'
@@ -3168,15 +4518,15 @@ export const AdventureBoardStage: React.FC<AdventureBoardStageProps> = ({
               title={isRace ? 'Jump to Finish' : 'Jump to Trophy'}
             >
               {isRace ? (
-                <Flag className="w-4 h-4 stroke-[2.5]" />
+                <Flag className="w-4 h-4 short-landscape:w-3.5 short-landscape:h-3.5 stroke-[2.5]" />
               ) : (
-                <Trophy className="w-4 h-4 stroke-[2.5]" />
+                <Trophy className="w-4 h-4 short-landscape:w-3.5 short-landscape:h-3.5 stroke-[2.5]" />
               )}
             </button>
 
             <button
               onClick={toggleOverviewCamera}
-              className={`w-8 h-8 rounded-xl active:translate-y-0.5 flex items-center justify-center cursor-pointer ${
+              className={`w-8 h-8 short-landscape:w-7 short-landscape:h-7 rounded-xl active:translate-y-0.5 flex items-center justify-center cursor-pointer ${
                 viewMode === 'overview'
                   ? 'bg-[#34C759] text-[#111111]'
                   : 'hover:bg-amber-100 text-[#111111]'
@@ -3184,38 +4534,38 @@ export const AdventureBoardStage: React.FC<AdventureBoardStageProps> = ({
               aria-label="Map Overview"
               title="Full Map View"
             >
-              <MapIcon className="w-4 h-4 stroke-[2.5]" />
+              <MapIcon className="w-4 h-4 short-landscape:w-3.5 short-landscape:h-3.5 stroke-[2.5]" />
             </button>
 
             <div className="w-[2px] h-4 bg-[#111111]/15 mx-0.5" aria-hidden="true" />
 
             <button
               onClick={onToggleMute}
-              className="w-8 h-8 rounded-xl hover:bg-amber-100 text-[#111111] active:translate-y-0.5 flex items-center justify-center cursor-pointer"
+              className="w-8 h-8 short-landscape:w-7 short-landscape:h-7 rounded-xl hover:bg-amber-100 text-[#111111] active:translate-y-0.5 flex items-center justify-center cursor-pointer"
               aria-label="Toggle Sound"
               title={muted ? 'Unmute Sound' : 'Mute Sound'}
             >
               {muted ? (
-                <VolumeX className="w-4 h-4 text-[#FF3B30] stroke-[2.5]" />
+                <VolumeX className="w-4 h-4 short-landscape:w-3.5 short-landscape:h-3.5 text-[#FF3B30] stroke-[2.5]" />
               ) : (
-                <Volume2 className="w-4 h-4 text-[#111111] stroke-[2.5]" />
+                <Volume2 className="w-4 h-4 short-landscape:w-3.5 short-landscape:h-3.5 text-[#111111] stroke-[2.5]" />
               )}
             </button>
           </div>
 
           <div
-            className="w-full px-3 py-1 border-t-[2.5px] border-[#111111] flex items-center justify-center"
+            className="w-full px-3 short-landscape:px-2 py-1 short-landscape:py-0.5 border-t-[2.5px] border-[#111111] flex items-center justify-center"
             style={{
               backgroundColor: activePlayer.color,
               color: activePlayer.playerIndex === 3 ? '#111111' : '#FFFFFF',
             }}
           >
             <div
-              className={`flex items-center justify-center gap-1.5 font-display font-bold text-[11px] whitespace-nowrap transition-transform ${
+              className={`flex items-center justify-center gap-1.5 font-display font-bold text-[11px] short-landscape:text-[10px] whitespace-nowrap transition-transform ${
                 tabletopFlip && activeSlot.isTop ? 'rotate-180' : ''
               }`}
             >
-              {activePlayer.isBot && <Bot className="w-3.5 h-3.5" />}
+              {activePlayer.isBot && <Bot className="w-3.5 h-3.5 short-landscape:w-3 short-landscape:h-3" />}
               <span>
                 {match.phase === 'TURN_ORDER_ROLL'
                   ? `ROLL ORDER · P${activePlayer.playerIndex + 1}`
@@ -3228,7 +4578,7 @@ export const AdventureBoardStage: React.FC<AdventureBoardStageProps> = ({
 
         {eventBanner && (
           <div
-            className={`px-5 py-2.5 rounded-2xl border-[3.5px] border-[#111111] shadow-[0_5px_0_#111111] text-center animate-pop-in ${
+            className={`px-5 py-2.5 short-landscape:px-4 short-landscape:py-1.5 rounded-2xl border-[3.5px] border-[#111111] shadow-[0_5px_0_#111111] text-center animate-pop-in ${
               tabletopFlip && activeSlot.isTop ? 'rotate-180' : ''
             }`}
             style={{
@@ -3239,41 +4589,41 @@ export const AdventureBoardStage: React.FC<AdventureBoardStageProps> = ({
                   : '#FFFFFF',
             }}
           >
-            <div className="font-display text-lg font-bold leading-none">{eventBanner.title}</div>
-            <div className="text-xs font-bold mt-0.5">{eventBanner.detail}</div>
+            <div className="font-display text-lg short-landscape:text-base font-bold leading-none">{eventBanner.title}</div>
+            <div className="text-xs short-landscape:text-[11px] font-bold mt-0.5">{eventBanner.detail}</div>
           </div>
         )}
       </div>
 
-      {/* CLEAN BOTTOM-CENTER ZOOM CONTROLS */}
-      <div className="absolute bottom-2.5 left-1/2 -translate-x-1/2 z-20 rounded-2xl bg-[#FFFDF7] border-[3px] border-[#111111] shadow-[0_4px_0_#111111] p-1 flex items-center gap-0.5">
-        <button
-          onClick={() => adjustZoom(-0.14)}
-          className="w-8 h-8 rounded-xl hover:bg-amber-100 text-[#111111] active:bg-amber-200 flex items-center justify-center cursor-pointer"
-          aria-label="Zoom Out"
-          title="Zoom Out"
-        >
-          <ZoomOut className="w-4 h-4 stroke-[2.5]" />
-        </button>
-        <div className="w-[2px] h-4 bg-[#111111]/15" aria-hidden="true" />
+      {/* ZOOM CONTROLS: Bottom-Center Pill in Portrait, Vertical Side Rail in Landscape */}
+      <div className="absolute bottom-2.5 left-1/2 -translate-x-1/2 landscape:bottom-auto landscape:left-2.5 landscape:top-1/2 landscape:-translate-y-1/2 landscape:translate-x-0 landscape:flex-col z-20 rounded-2xl bg-[#FFFDF7] border-[3px] border-[#111111] shadow-[0_4px_0_#111111] p-1 flex items-center gap-0.5">
         <button
           onClick={() => adjustZoom(0.14)}
-          className="w-8 h-8 rounded-xl hover:bg-amber-100 text-[#111111] active:bg-amber-200 flex items-center justify-center cursor-pointer"
+          className="w-8 h-8 short-landscape:w-7 short-landscape:h-7 rounded-xl hover:bg-amber-100 text-[#111111] active:bg-amber-200 flex items-center justify-center cursor-pointer order-3 landscape:order-1"
           aria-label="Zoom In"
           title="Zoom In"
         >
-          <ZoomIn className="w-4 h-4 stroke-[2.5]" />
+          <ZoomIn className="w-4 h-4 short-landscape:w-3.5 short-landscape:h-3.5 stroke-[2.5]" />
+        </button>
+        <div className="w-[2px] h-4 landscape:w-4 landscape:h-[2px] bg-[#111111]/15 order-2" aria-hidden="true" />
+        <button
+          onClick={() => adjustZoom(-0.14)}
+          className="w-8 h-8 short-landscape:w-7 short-landscape:h-7 rounded-xl hover:bg-amber-100 text-[#111111] active:bg-amber-200 flex items-center justify-center cursor-pointer order-1 landscape:order-3"
+          aria-label="Zoom Out"
+          title="Zoom Out"
+        >
+          <ZoomOut className="w-4 h-4 short-landscape:w-3.5 short-landscape:h-3.5 stroke-[2.5]" />
         </button>
       </div>
 
-      {/* MINI-GAME PAYOUT CELEBRATION BANNER */}
+      {/* MINI-GAME PAYOUT CELEBRATION BANNER (Coins + Awarded Items) */}
       {showPayoutBanner && match.lastMiniGamePayouts && match.lastMiniGamePayouts.length > 0 && (
-        <div className="absolute inset-x-3 sm:inset-x-auto sm:left-1/2 sm:-translate-x-1/2 top-28 sm:top-24 z-30 w-auto sm:w-full max-w-md bg-[#FFFDF7] text-[#111111] border-[4px] border-[#111111] rounded-3xl p-4 shadow-[0_7px_0_#111111] animate-pop-in">
-          <div className="flex items-center justify-between gap-2 mb-2.5">
+        <div className="absolute inset-x-3 sm:inset-x-auto sm:left-1/2 sm:-translate-x-1/2 top-28 sm:top-24 short-landscape:top-16 z-30 w-auto sm:w-full max-w-md bg-[#FFFDF7] text-[#111111] border-[4px] border-[#111111] rounded-3xl p-4 short-landscape:p-3 shadow-[0_7px_0_#111111] animate-pop-in">
+          <div className="flex items-center justify-between gap-2 mb-2.5 short-landscape:mb-1.5">
             <div className="flex items-center gap-2">
               <Coins className="w-5 h-5 text-[#FF9500]" />
-              <span className="font-display text-lg font-bold">
-                Round {match.roundNumber - 1} Mini-Game Coins!
+              <span className="font-display text-lg short-landscape:text-base font-bold">
+                Round {match.roundNumber - 1} Mini-Game Rewards!
               </span>
             </div>
             <button
@@ -3287,10 +4637,11 @@ export const AdventureBoardStage: React.FC<AdventureBoardStageProps> = ({
             {match.lastMiniGamePayouts.map((pay) => {
               const pl = getBoardPlayer(match, pay.playerIndex);
               if (!pl) return null;
+              const awardedDef = pay.itemAwarded ? ADVENTURE_ITEMS[pay.itemAwarded] : null;
               return (
                 <div
                   key={pay.playerIndex}
-                  className="p-2 rounded-2xl border-[2.5px] border-[#111111] flex flex-col items-center gap-0.5"
+                  className="p-2 short-landscape:p-1.5 rounded-2xl border-[2.5px] border-[#111111] flex flex-col items-center gap-0.5"
                   style={{
                     backgroundColor: pl.color,
                     color: pl.playerIndex === 3 ? '#111111' : '#FFFFFF',
@@ -3301,6 +4652,11 @@ export const AdventureBoardStage: React.FC<AdventureBoardStageProps> = ({
                   <span className="px-2 py-0.5 rounded-full bg-white text-[#111111] border border-[#111111] font-mono font-bold text-[11px]">
                     +{pay.coinsAwarded} C
                   </span>
+                  {awardedDef && (
+                    <span className="mt-0.5 px-1.5 py-0.5 rounded-full bg-[#FFCC00] text-[#111111] border border-[#111111] font-display font-bold text-[10px] leading-none whitespace-nowrap">
+                      {awardedDef.emoji} {awardedDef.shortName}
+                    </span>
+                  )}
                 </div>
               );
             })}
@@ -3308,9 +4664,17 @@ export const AdventureBoardStage: React.FC<AdventureBoardStageProps> = ({
         </div>
       )}
 
-      {/* REAL-PHYSICS 1–9 PEG & FLAPPER WHEEL ANCHORED & ORIENTED TO ACTIVE PLAYER */}
-      {showPhysicsWheel && (
-        <div className={`absolute z-20 ${activeSlot.wheel}`}>
+      {/* REAL-PHYSICS 1–9 PEG & FLAPPER WHEEL + ACTIVE PLAYER ITEM DOCK */}
+      {showPhysicsWheel && (() => {
+        const isRightSide =
+          (match.playerCount === 2 && activePlayerIndex === 1) ||
+          (match.playerCount >= 3 && (activePlayerIndex === 1 || activePlayerIndex === 2));
+        return (
+          <div
+            className={`absolute z-20 ${activeSlot.wheel} flex ${
+              activeSlot.isTop ? 'items-start' : 'items-end'
+            } gap-2 short-landscape:gap-1.5 ${isRightSide ? 'flex-row-reverse' : 'flex-row'}`}
+          >
           <PhysicsNumberWheel
             key={`${match.roundNumber}-${match.phase}-${activePlayerIndex}`}
             playerIndex={activePlayerIndex}
@@ -3322,29 +4686,228 @@ export const AdventureBoardStage: React.FC<AdventureBoardStageProps> = ({
             weapon={activePlayer.weapon}
             usedRolls={usedRolls}
             autoSpinDelayMs={
-              activePlayer.isBot ? (showPayoutBanner ? 1800 : 750) : undefined
+              activePlayer.isBot && !isBotUsingItem
+                ? showPayoutBanner
+                  ? 1800
+                  : 750
+                : undefined
             }
             flippedForTopPlayer={isWheelFacingTop}
-            disabled={showPauseMenu}
+            disabled={showPauseMenu || isBotUsingItem || isRocketRiding}
             audio={audio}
             onSpinStart={handleWheelSpinStart}
             onSpinSettled={handleWheelSettled}
           />
+
+          {/* Compact Item Dock right beside the active player's wheel */}
+          {showItemDock && (
+            <div
+              className={`bg-[#FFFDF7] border-[3px] border-[#111111] rounded-2xl p-1.5 shadow-[0_5px_0_#111111] flex flex-col gap-1 max-w-[148px] short-landscape:max-w-[132px] animate-pop-in ${
+                isWheelFacingTop ? 'rotate-180' : ''
+              }`}
+            >
+              <div className="text-[9px] font-mono font-black uppercase text-center text-zinc-600 leading-none pb-0.5 border-b border-[#111111]/15">
+                P{activePlayer.playerIndex + 1} ITEMS
+              </div>
+              <div className="flex flex-col gap-1">
+                {activeItems.map((itemId, idx) => {
+                  const def = ADVENTURE_ITEMS[itemId];
+                  if (!def) return null;
+                  return (
+                    <button
+                      key={`${itemId}-${idx}`}
+                      onClick={() => handleUseItem(itemId, idx)}
+                      title={def.description}
+                      className="w-full px-2 py-1 short-landscape:py-0.5 rounded-xl border-[2px] border-[#111111] shadow-[0_2px_0_#111111] active:translate-y-0.5 flex items-center gap-1.5 cursor-pointer text-left transition-transform hover:scale-[1.03]"
+                      style={{
+                        backgroundColor: def.colorHex,
+                        color:
+                          def.colorHex === '#FFCC00' ||
+                          def.colorHex === '#FACC15' ||
+                          def.colorHex === '#EAB308' ||
+                          def.colorHex === '#34C759' ||
+                          def.colorHex === '#38BDF8'
+                            ? '#111111'
+                            : '#FFFFFF',
+                      }}
+                    >
+                      <span className="text-base short-landscape:text-sm leading-none shrink-0">
+                        {def.emoji}
+                      </span>
+                      <div className="leading-none min-w-0">
+                        <div className="font-display font-bold text-[11px] short-landscape:text-[10px] truncate">
+                          {def.shortName}
+                        </div>
+                        <div className="font-mono font-black text-[8px] opacity-90 whitespace-nowrap">
+                          {def.badgeText}
+                        </div>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+        </div>
+        );
+      })()}
+
+      {/* GRENADE LAUNCHER INTERACTIVE AIM JOYSTICK HUD */}
+      {aimingGrenade && (
+        <div
+          className={`fixed bottom-4 short-landscape:bottom-2.5 left-1/2 -translate-x-1/2 z-30 flex items-center gap-3 short-landscape:gap-2.5 bg-[#FFFDF7] border-[4px] border-[#111111] rounded-3xl px-4 py-3 short-landscape:px-3 short-landscape:py-2 shadow-[0_8px_0_#111111] animate-pop-in ${
+            isWheelFacingTop ? 'rotate-180' : ''
+          }`}
+        >
+          <GrenadeAimJoystick flipped={isWheelFacingTop} onChange={handleUpdateGrenadeAim} />
+          <div className="flex flex-col gap-1.5 min-w-[126px] short-landscape:min-w-[116px]">
+            <div className="leading-tight">
+              <div className="font-display font-bold text-sm short-landscape:text-xs text-[#111111] flex items-center gap-1">
+                <span>💣</span>
+                <span>Aim Grenade</span>
+              </div>
+              <div
+                className={`text-[10px] font-mono font-black ${
+                  aimingGrenade.lockedCount > 0 ? 'text-emerald-600' : 'text-rose-600'
+                }`}
+              >
+                {aimingGrenade.lockedCount > 0
+                  ? `LOCKED ${aimingGrenade.lockedCount} (-30 HP)!`
+                  : 'Drag stick to aim'}
+              </div>
+            </div>
+            <button
+              onClick={handleFireGrenade}
+              className="w-full min-h-[42px] short-landscape:min-h-[36px] px-4 py-2 rounded-2xl bg-[#FF3B30] hover:bg-rose-500 text-white font-display font-bold text-base short-landscape:text-sm border-[3px] border-[#111111] shadow-[0_4px_0_#111111] active:translate-y-0.5 cursor-pointer"
+            >
+              FIRE!
+            </button>
+            <button
+              onClick={handleCancelGrenadeAim}
+              className="w-full px-3 py-1 rounded-xl bg-slate-100 hover:bg-slate-200 text-[#111111] font-display font-bold text-xs border-[2.5px] border-[#111111] flex items-center justify-center gap-1 cursor-pointer"
+            >
+              <X className="w-3.5 h-3.5" />
+              <span>Cancel</span>
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* TARGET PICKER MODAL (Teleporter / Lightning Zap / Swap Wand) */}
+      {targetingItem && (
+        <div className="fixed inset-0 z-40 bg-[#0F172A]/65 flex items-center justify-center p-4 short-landscape:p-2">
+          <div
+            className={`w-full max-w-sm bg-[#FFFDF7] text-[#111111] border-[4px] border-[#111111] rounded-3xl overflow-hidden shadow-[0_8px_0_#111111] animate-pop-in max-h-[92dvh] overflow-y-auto ${
+              isWheelFacingTop ? 'rotate-180' : ''
+            }`}
+          >
+            {(() => {
+              const def = ADVENTURE_ITEMS[targetingItem.itemId];
+              const rivals = match.players.filter((p) => p.playerIndex !== activePlayerIndex);
+              return (
+                <>
+                  <div
+                    className="px-4 py-3 short-landscape:py-2 border-b-[4px] border-[#111111] flex items-center justify-between gap-2"
+                    style={{
+                      backgroundColor: def.colorHex,
+                      color:
+                        def.colorHex === '#FACC15' || def.colorHex === '#FFCC00'
+                          ? '#111111'
+                          : '#FFFFFF',
+                    }}
+                  >
+                    <div className="flex items-center gap-2">
+                      <span className="text-2xl">{def.emoji}</span>
+                      <div>
+                        <div className="font-display text-lg font-bold leading-none">
+                          {def.name}
+                        </div>
+                        <div className="text-[11px] font-bold opacity-90">
+                          Pick a player target
+                        </div>
+                      </div>
+                    </div>
+                    <button
+                      onClick={() => setTargetingItem(null)}
+                      className="w-8 h-8 rounded-full bg-white text-[#111111] border-[2.5px] border-[#111111] flex items-center justify-center cursor-pointer"
+                      aria-label="Cancel target picker"
+                    >
+                      <X className="w-4 h-4 stroke-[3]" />
+                    </button>
+                  </div>
+                  <div className="p-4 short-landscape:p-3 space-y-2">
+                    {rivals.map((rp) => {
+                      const pct = getRaceProgressPct(match.mapId, rp.currentNodeId);
+                      const maxHp = rp.maxHp ?? ADVENTURE_MAX_HP;
+                      const hp = rp.hp ?? maxHp;
+                      return (
+                        <button
+                          key={rp.playerIndex}
+                          onClick={() =>
+                            executeInstantOrTargetItem(
+                              matchRef.current,
+                              activePlayerIndex,
+                              targetingItem.itemId,
+                              targetingItem.itemIndex,
+                              rp.playerIndex,
+                            )
+                          }
+                          className="w-full p-2.5 rounded-2xl border-[3px] border-[#111111] shadow-[0_4px_0_#111111] active:translate-y-0.5 flex items-center justify-between gap-2 cursor-pointer transition-transform hover:scale-[1.02]"
+                          style={{
+                            backgroundColor: rp.color,
+                            color: rp.playerIndex === 3 ? '#111111' : '#FFFFFF',
+                          }}
+                        >
+                          <div className="flex items-center gap-2">
+                            <div className="w-9 h-9 rounded-full bg-white border-2 border-[#111111] flex items-center justify-center shrink-0">
+                              <StickmanIcon
+                                color={rp.color}
+                                size={24}
+                                isBot={rp.isBot}
+                                headgear={rp.headgear}
+                              />
+                            </div>
+                            <div className="text-left leading-tight">
+                              <div className="font-display font-bold text-base flex items-center gap-1">
+                                <span>P{rp.playerIndex + 1}</span>
+                                {rp.isBot && (
+                                  <span className="px-1 py-0.5 rounded bg-[#111111] text-[#38BDF8] text-[9px] font-mono">
+                                    BOT
+                                  </span>
+                                )}
+                                {rp.shield && <span className="text-xs">🛡️</span>}
+                              </div>
+                              <div className="text-[11px] font-mono font-black">
+                                ❤️ {hp}/{maxHp} · 🪙 {rp.coins}
+                              </div>
+                            </div>
+                          </div>
+                          <div className="px-2.5 py-1 rounded-full bg-[#FFFDF7] text-[#111111] border-2 border-[#111111] font-mono font-black text-xs">
+                            {isRace ? `${pct}%` : `🏆${rp.trophies}`}
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </>
+              );
+            })()}
+          </div>
         </div>
       )}
 
       {/* PAUSE / SAVE & EXIT MODAL */}
       {showPauseMenu && (
-        <div className="fixed inset-0 z-40 bg-[#0F172A]/65 flex items-center justify-center p-4">
-          <div className="w-full max-w-xs bg-[#FFFDF7] text-[#111111] border-[4px] border-[#111111] rounded-3xl p-5 space-y-3 text-center shadow-[0_8px_0_#111111] animate-pop-in">
+        <div className="fixed inset-0 z-40 bg-[#0F172A]/65 flex items-center justify-center p-4 short-landscape:p-2">
+          <div className="w-full max-w-xs landscape:max-w-sm bg-[#FFFDF7] text-[#111111] border-[4px] border-[#111111] rounded-3xl p-5 short-landscape:p-4 space-y-3 short-landscape:space-y-2 text-center shadow-[0_8px_0_#111111] animate-pop-in max-h-[92dvh] overflow-y-auto">
             <div>
               <div className="text-xs font-mono font-bold uppercase text-amber-700">
                 {board.name} · Round {match.roundNumber}
               </div>
-              <h3 className="font-display text-3xl font-bold leading-tight">
+              <h3 className="font-display text-3xl short-landscape:text-2xl font-bold leading-tight">
                 Adventure Paused
               </h3>
-              <p className="text-xs font-bold text-zinc-600 mt-0.5">
+              <p className="text-xs font-bold text-zinc-600 mt-0.5 short-landscape:hidden">
                 {isRace
                   ? 'First player to reach the FINISH line wins!'
                   : `First to ${match.targetTrophies} Trophies wins`}
@@ -3356,7 +4919,7 @@ export const AdventureBoardStage: React.FC<AdventureBoardStageProps> = ({
                 audio.playUiClick();
                 setShowPauseMenu(false);
               }}
-              className="w-full min-h-[48px] py-3 rounded-2xl bg-[#34C759] hover:bg-emerald-400 text-[#111111] font-display font-bold text-lg border-[3px] border-[#111111] shadow-[0_4px_0_#111111] active:translate-y-1 flex items-center justify-center gap-2 cursor-pointer"
+              className="w-full min-h-[48px] short-landscape:min-h-[42px] py-3 short-landscape:py-2 rounded-2xl bg-[#34C759] hover:bg-emerald-400 text-[#111111] font-display font-bold text-lg short-landscape:text-base border-[3px] border-[#111111] shadow-[0_4px_0_#111111] active:translate-y-1 flex items-center justify-center gap-2 cursor-pointer"
             >
               <Play className="w-5 h-5 fill-current" />
               <span>Resume Board</span>
@@ -3368,7 +4931,7 @@ export const AdventureBoardStage: React.FC<AdventureBoardStageProps> = ({
                 recenterCamera();
                 setShowPauseMenu(false);
               }}
-              className="w-full min-h-[44px] py-2.5 rounded-2xl bg-[#FFCC00] hover:bg-amber-300 text-[#111111] font-display font-bold text-sm border-[3px] border-[#111111] shadow-[0_4px_0_#111111] active:translate-y-1 flex items-center justify-center gap-2 cursor-pointer"
+              className="w-full min-h-[44px] short-landscape:min-h-[40px] py-2.5 short-landscape:py-2 rounded-2xl bg-[#FFCC00] hover:bg-amber-300 text-[#111111] font-display font-bold text-sm border-[3px] border-[#111111] shadow-[0_4px_0_#111111] active:translate-y-1 flex items-center justify-center gap-2 cursor-pointer"
             >
               <LocateFixed className="w-4 h-4" />
               <span>Recenter Camera</span>
@@ -3380,7 +4943,7 @@ export const AdventureBoardStage: React.FC<AdventureBoardStageProps> = ({
                 setShowPauseMenu(false);
                 onExitAndSave(match);
               }}
-              className="w-full min-h-[48px] py-3 rounded-2xl bg-[#FF3B30] hover:bg-rose-500 text-white font-display font-bold text-base border-[3px] border-[#111111] shadow-[0_4px_0_#111111] active:translate-y-1 flex items-center justify-center gap-2 cursor-pointer"
+              className="w-full min-h-[48px] short-landscape:min-h-[42px] py-3 short-landscape:py-2 rounded-2xl bg-[#FF3B30] hover:bg-rose-500 text-white font-display font-bold text-base short-landscape:text-sm border-[3px] border-[#111111] shadow-[0_4px_0_#111111] active:translate-y-1 flex items-center justify-center gap-2 cursor-pointer"
             >
               <Home className="w-4 h-4" />
               <span>Save & Exit to Menu</span>
@@ -3391,28 +4954,28 @@ export const AdventureBoardStage: React.FC<AdventureBoardStageProps> = ({
 
       {/* MOVING TROPHY PEDESTAL PURCHASE POPUP */}
       {trophyPrompt && (
-        <div className="fixed inset-0 z-40 bg-[#0F172A]/70 flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-40 bg-[#0F172A]/70 flex items-center justify-center p-4 short-landscape:p-2">
           <div
-            className={`w-full max-w-sm bg-[#FFFDF7] text-[#111111] border-[4px] border-[#111111] rounded-3xl overflow-hidden shadow-[0_8px_0_#111111] animate-pop-in ${
+            className={`w-full max-w-sm bg-[#FFFDF7] text-[#111111] border-[4px] border-[#111111] rounded-3xl overflow-hidden shadow-[0_8px_0_#111111] animate-pop-in max-h-[92dvh] overflow-y-auto ${
               tabletopFlip && activeSlot.isTop ? 'rotate-180' : ''
             }`}
           >
-            <div className="px-5 py-4 bg-[#FFCC00] border-b-[4px] border-[#111111] flex items-center gap-3">
-              <div className="w-12 h-12 rounded-2xl bg-white border-[3px] border-[#111111] flex items-center justify-center shadow-[0_3px_0_#111111]">
-                <Crown className="w-7 h-7 fill-[#FFCC00] text-[#111111]" />
+            <div className="px-5 py-4 short-landscape:px-4 short-landscape:py-2.5 bg-[#FFCC00] border-b-[4px] border-[#111111] flex items-center gap-3">
+              <div className="w-12 h-12 short-landscape:w-10 short-landscape:h-10 rounded-2xl bg-white border-[3px] border-[#111111] flex items-center justify-center shadow-[0_3px_0_#111111]">
+                <Crown className="w-7 h-7 short-landscape:w-5 short-landscape:h-5 fill-[#FFCC00] text-[#111111]" />
               </div>
               <div>
                 <div className="text-xs font-mono font-bold uppercase text-amber-950">
                   Trophy Pedestal!
                 </div>
-                <h3 className="font-display text-2xl font-bold leading-none">
+                <h3 className="font-display text-2xl short-landscape:text-xl font-bold leading-none">
                   Claim Trophy?
                 </h3>
               </div>
             </div>
 
-            <div className="p-5 space-y-4 text-center">
-              <p className="text-sm font-bold text-zinc-700">
+            <div className="p-5 short-landscape:p-3.5 space-y-4 short-landscape:space-y-2.5 text-center">
+              <p className="text-sm short-landscape:text-xs font-bold text-zinc-700">
                 Trade <strong className="text-[#FF9500]">{TROPHY_COST} Coins</strong> for{' '}
                 <strong>+1 Trophy</strong>! The pedestal will relocate afterward.
               </p>
@@ -3420,13 +4983,13 @@ export const AdventureBoardStage: React.FC<AdventureBoardStageProps> = ({
               <div className="flex gap-2.5">
                 <button
                   onClick={() => handleTrophyDecision(false)}
-                  className="px-4 py-3 min-h-[48px] rounded-2xl bg-slate-100 hover:bg-slate-200 text-[#111111] font-display font-bold text-sm border-[3px] border-[#111111] shadow-[0_4px_0_#111111] active:translate-y-1 cursor-pointer"
+                  className="px-4 py-3 short-landscape:py-2 min-h-[48px] short-landscape:min-h-[42px] rounded-2xl bg-slate-100 hover:bg-slate-200 text-[#111111] font-display font-bold text-sm border-[3px] border-[#111111] shadow-[0_4px_0_#111111] active:translate-y-1 cursor-pointer"
                 >
                   Skip
                 </button>
                 <button
                   onClick={() => handleTrophyDecision(true)}
-                  className="relative overflow-hidden flex-1 py-3 min-h-[48px] rounded-2xl bg-[#34C759] hover:bg-emerald-400 text-[#111111] font-display font-bold text-lg border-[3px] border-[#111111] shadow-[0_5px_0_#111111] active:translate-y-1 flex items-center justify-center gap-2 cursor-pointer"
+                  className="relative overflow-hidden flex-1 py-3 short-landscape:py-2 min-h-[48px] short-landscape:min-h-[42px] rounded-2xl bg-[#34C759] hover:bg-emerald-400 text-[#111111] font-display font-bold text-lg short-landscape:text-base border-[3px] border-[#111111] shadow-[0_5px_0_#111111] active:translate-y-1 flex items-center justify-center gap-2 cursor-pointer"
                 >
                   <span className="absolute inset-0 gloss-icon-sheen pointer-events-none" />
                   <Play className="w-5 h-5 fill-current relative z-10" />
@@ -3440,28 +5003,28 @@ export const AdventureBoardStage: React.FC<AdventureBoardStageProps> = ({
 
       {/* TURBO BOOST SHOP POPUP */}
       {shopPrompt && (
-        <div className="fixed inset-0 z-40 bg-[#0F172A]/70 flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-40 bg-[#0F172A]/70 flex items-center justify-center p-4 short-landscape:p-2">
           <div
-            className={`w-full max-w-sm bg-[#FFFDF7] text-[#111111] border-[4px] border-[#111111] rounded-3xl overflow-hidden shadow-[0_8px_0_#111111] animate-pop-in ${
+            className={`w-full max-w-sm bg-[#FFFDF7] text-[#111111] border-[4px] border-[#111111] rounded-3xl overflow-hidden shadow-[0_8px_0_#111111] animate-pop-in max-h-[92dvh] overflow-y-auto ${
               tabletopFlip && activeSlot.isTop ? 'rotate-180' : ''
             }`}
           >
-            <div className="px-5 py-4 bg-[#34C759] border-b-[4px] border-[#111111] flex items-center gap-3">
-              <div className="w-12 h-12 rounded-2xl bg-white border-[3px] border-[#111111] flex items-center justify-center shadow-[0_3px_0_#111111]">
-                <Zap className="w-7 h-7 fill-[#FFCC00] text-[#111111]" />
+            <div className="px-5 py-4 short-landscape:px-4 short-landscape:py-2.5 bg-[#34C759] border-b-[4px] border-[#111111] flex items-center gap-3">
+              <div className="w-12 h-12 short-landscape:w-10 short-landscape:h-10 rounded-2xl bg-white border-[3px] border-[#111111] flex items-center justify-center shadow-[0_3px_0_#111111]">
+                <Zap className="w-7 h-7 short-landscape:w-5 short-landscape:h-5 fill-[#FFCC00] text-[#111111]" />
               </div>
               <div>
                 <div className="text-xs font-mono font-bold uppercase text-emerald-950">
                   Island Boost Shop!
                 </div>
-                <h3 className="font-display text-2xl font-bold leading-none">
+                <h3 className="font-display text-2xl short-landscape:text-xl font-bold leading-none">
                   Turbo Dash +{shopPrompt.boostSteps}?
                 </h3>
               </div>
             </div>
 
-            <div className="p-5 space-y-4 text-center">
-              <p className="text-sm font-bold text-zinc-700">
+            <div className="p-5 short-landscape:p-3.5 space-y-4 short-landscape:space-y-2.5 text-center">
+              <p className="text-sm short-landscape:text-xs font-bold text-zinc-700">
                 Spend <strong className="text-[#FF9500]">{shopPrompt.cost} Coins</strong> to sprint{' '}
                 <strong>+{shopPrompt.boostSteps} extra steps</strong> ahead right now!
               </p>
@@ -3469,13 +5032,13 @@ export const AdventureBoardStage: React.FC<AdventureBoardStageProps> = ({
               <div className="flex gap-2.5">
                 <button
                   onClick={() => handleShopDecision(false)}
-                  className="px-4 py-3 min-h-[48px] rounded-2xl bg-slate-100 hover:bg-slate-200 text-[#111111] font-display font-bold text-sm border-[3px] border-[#111111] shadow-[0_4px_0_#111111] active:translate-y-1 cursor-pointer"
+                  className="px-4 py-3 short-landscape:py-2 min-h-[48px] short-landscape:min-h-[42px] rounded-2xl bg-slate-100 hover:bg-slate-200 text-[#111111] font-display font-bold text-sm border-[3px] border-[#111111] shadow-[0_4px_0_#111111] active:translate-y-1 cursor-pointer"
                 >
                   Save Coins
                 </button>
                 <button
                   onClick={() => handleShopDecision(true)}
-                  className="relative overflow-hidden flex-1 py-3 min-h-[48px] rounded-2xl bg-[#FFCC00] hover:bg-amber-300 text-[#111111] font-display font-bold text-lg border-[3px] border-[#111111] shadow-[0_5px_0_#111111] active:translate-y-1 flex items-center justify-center gap-2 cursor-pointer"
+                  className="relative overflow-hidden flex-1 py-3 short-landscape:py-2 min-h-[48px] short-landscape:min-h-[42px] rounded-2xl bg-[#FFCC00] hover:bg-amber-300 text-[#111111] font-display font-bold text-lg short-landscape:text-base border-[3px] border-[#111111] shadow-[0_5px_0_#111111] active:translate-y-1 flex items-center justify-center gap-2 cursor-pointer"
                 >
                   <span className="absolute inset-0 gloss-icon-sheen pointer-events-none" />
                   <Zap className="w-5 h-5 fill-current relative z-10" />

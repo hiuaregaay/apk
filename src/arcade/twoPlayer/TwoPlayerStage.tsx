@@ -114,6 +114,14 @@ import {
   SpinnerWar3D,
   SumoRing3D,
 } from './three3d/TwoPlayer3DSportsB';
+import {
+  AquaPolo4v4,
+  DragonEgg4v4,
+  HoverDiscs4v4,
+  MagmaPoktapok4v4,
+  RuneRugby4v4,
+  SquadBasketball4v4,
+} from './games/squadSport/SquadSportGames';
 
 interface TwoPlayerStageProps {
   gameId: TwoPlayerGameId;
@@ -554,6 +562,18 @@ export const TwoPlayerStage: React.FC<TwoPlayerStageProps> = ({
         return <GrappleClimb2P {...props} />;
       case 'color_mix_2p':
         return <AlchemyDuel2P {...props} />;
+      case 'squad_basketball_4v4':
+        return <SquadBasketball4v4 {...props} />;
+      case 'rune_rugby_4v4':
+        return <RuneRugby4v4 {...props} />;
+      case 'hover_discs_4v4':
+        return <HoverDiscs4v4 {...props} />;
+      case 'magma_poktapok_4v4':
+        return <MagmaPoktapok4v4 {...props} />;
+      case 'aqua_polo_4v4':
+        return <AquaPolo4v4 {...props} />;
+      case 'dragon_egg_4v4':
+        return <DragonEgg4v4 {...props} />;
     }
   };
 

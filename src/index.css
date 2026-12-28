@@ -1,5 +1,8 @@
 @import "tailwindcss";
 
+@custom-variant short-landscape (@media (orientation: landscape) and (max-height: 540px));
+@custom-variant tablet-landscape (@media (orientation: landscape) and (min-height: 541px) and (max-width: 1366px));
+
 @theme {
   --font-display: "Fredoka", ui-sans-serif, system-ui, sans-serif;
   --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
@@ -36,6 +39,14 @@ body,
 
 .pb-safe {
   padding-bottom: max(4px, env(safe-area-inset-bottom));
+}
+
+.pl-safe {
+  padding-left: max(6px, env(safe-area-inset-left));
+}
+
+.pr-safe {
+  padding-right: max(6px, env(safe-area-inset-right));
 }
 
 .px-safe {

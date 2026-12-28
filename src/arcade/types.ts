@@ -135,7 +135,13 @@ export type TwoPlayerGameId =
   | 'color_mix_2p'
   | 'guess_the_song_2p'
   | 'guess_the_flag_2p'
-  | 'real_fake_flag_2p';
+  | 'real_fake_flag_2p'
+  | 'squad_basketball_4v4'
+  | 'rune_rugby_4v4'
+  | 'hover_discs_4v4'
+  | 'magma_poktapok_4v4'
+  | 'aqua_polo_4v4'
+  | 'dragon_egg_4v4';
 
 export type TwoPlayerCategory = 'All' | 'Sports & Physics' | 'Board & Strategy' | 'Reflex & Duel';
 export type TwoPlayerOpponentMode = 'local_2p' | 'vs_cpu';
@@ -380,6 +386,25 @@ export interface PlayerEquipmentLoadout {
   weapon: WeaponId;
 }
 
+export type AdventureItemId =
+  | 'grenade_launcher'
+  | 'rocket_ship'
+  | 'teleporter'
+  | 'medkit'
+  | 'mega_potion'
+  | 'shield_bubble'
+  | 'coin_magnet'
+  | 'lightning_zap'
+  | 'swap_wand'
+  | 'banana_trap';
+
+export interface AdventureBoardTrap {
+  id?: string;
+  nodeId: string;
+  ownerIndex: number;
+  itemId: 'banana_trap';
+}
+
 export interface BoardPlayerState {
   playerIndex: number;
   isBot: boolean;
@@ -387,6 +412,10 @@ export interface BoardPlayerState {
   currentNodeId: string;
   coins: number;
   trophies: number;
+  hp: number;
+  maxHp: number;
+  shield?: boolean;
+  items: AdventureItemId[];
   rollsCount: number;
   miniGameWins: number;
   tilesMoved: number;
@@ -401,6 +430,7 @@ export interface AdventureCoinPayout {
   playerIndex: number;
   placement: number;
   coinsAwarded: number;
+  itemAwarded?: AdventureItemId;
 }
 
 export interface AdventureMatchState {
@@ -417,6 +447,7 @@ export interface AdventureMatchState {
   roundNumber: number;
   phase: AdventureTurnPhase;
   trophyNodeId: string;
+  traps?: AdventureBoardTrap[];
   usedMiniGameIds: GameId[];
   activeMiniGameId?: GameId;
   lastMiniGamePayouts?: AdventureCoinPayout[];

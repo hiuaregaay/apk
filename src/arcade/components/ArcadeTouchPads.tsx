@@ -23,9 +23,27 @@ export interface PlayerControlPodProps {
 }
 
 const STICK_CLASSES: Record<ControlSize, { outer: string; knob: string; maxR: number }> = {
-  compact: { outer: 'w-[76px] h-[76px] sm:w-[88px] sm:h-[88px]', knob: 'w-8 h-8 sm:w-9 sm:h-9', maxR: 25 },
-  medium: { outer: 'w-[86px] h-[86px] sm:w-[100px] sm:h-[100px]', knob: 'w-9 h-9 sm:w-11 sm:h-11', maxR: 29 },
-  large: { outer: 'w-[96px] h-[96px] sm:w-[112px] sm:h-[112px]', knob: 'w-10 h-10 sm:w-12 sm:h-12', maxR: 33 },
+  compact: {
+    outer:
+      'w-[76px] h-[76px] sm:w-[88px] sm:h-[88px] short-landscape:w-[66px] short-landscape:h-[66px] tablet-landscape:w-[84px] tablet-landscape:h-[84px]',
+    knob:
+      'w-8 h-8 sm:w-9 sm:h-9 short-landscape:w-7 short-landscape:h-7 tablet-landscape:w-9 tablet-landscape:h-9',
+    maxR: 25,
+  },
+  medium: {
+    outer:
+      'w-[86px] h-[86px] sm:w-[100px] sm:h-[100px] short-landscape:w-[74px] short-landscape:h-[74px] tablet-landscape:w-[94px] tablet-landscape:h-[94px]',
+    knob:
+      'w-9 h-9 sm:w-11 sm:h-11 short-landscape:w-8 short-landscape:h-8 tablet-landscape:w-10 tablet-landscape:h-10',
+    maxR: 29,
+  },
+  large: {
+    outer:
+      'w-[96px] h-[96px] sm:w-[112px] sm:h-[112px] short-landscape:w-[82px] short-landscape:h-[82px] tablet-landscape:w-[104px] tablet-landscape:h-[104px]',
+    knob:
+      'w-10 h-10 sm:w-12 sm:h-12 short-landscape:w-9 short-landscape:h-9 tablet-landscape:w-11 tablet-landscape:h-11',
+    maxR: 33,
+  },
 };
 
 const CORNER_BADGES = ['↙BL', '↘BR', '↗TR', '↖TL'];
@@ -59,6 +77,7 @@ export const PlayerControlPod: React.FC<PlayerControlPodProps> = React.memo(({
   const sensitivity = arcadeSettings.joystickSensitivity;
   const maxRRef = useRef(stickSpec.maxR);
   maxRRef.current = stickSpec.maxR;
+  const liveMaxRRef = useRef(stickSpec.maxR);
   const sensitivityRef = useRef(sensitivity);
   sensitivityRef.current = sensitivity;
   const flipRef = useRef(flip180);
@@ -75,7 +94,7 @@ export const PlayerControlPod: React.FC<PlayerControlPodProps> = React.memo(({
   };
 
   const updateStick = (clientX: number, clientY: number) => {
-    const maxR = maxRRef.current;
+    const maxR = liveMaxRRef.current;
     let dx = clientX - joyOrigin.current.x;
     let dy = clientY - joyOrigin.current.y;
     const rawDist = Math.hypot(dx, dy);
@@ -126,6 +145,7 @@ export const PlayerControlPod: React.FC<PlayerControlPodProps> = React.memo(({
   resetStickRef.current = resetStick;
 
   const beginStickAnchor = (rect: DOMRect, clientX: number, clientY: number) => {
+    liveMaxRRef.current = Math.max(18, Math.min(maxRRef.current, Math.round(rect.width * 0.34)));
     const cx = rect.left + rect.width / 2;
     const cy = rect.top + rect.height / 2;
     const anchorX = cx + Math.max(-8, Math.min(8, clientX - cx));
@@ -233,7 +253,7 @@ export const PlayerControlPod: React.FC<PlayerControlPodProps> = React.memo(({
           setAction(1, false);
         }}
         onMouseLeave={() => setAction(1, false)}
-        className={`px-1.5 py-2 sm:px-2.5 sm:py-2 rounded-xl border-[2.5px] border-[#111111] text-[9px] sm:text-[10px] font-display font-bold leading-none cursor-pointer touch-none transition-transform text-center ${
+        className={`px-1.5 py-2 sm:px-2.5 sm:py-2 short-landscape:py-1.5 rounded-xl border-[2.5px] border-[#111111] text-[9px] sm:text-[10px] font-display font-bold leading-none cursor-pointer touch-none transition-transform text-center ${
           dashHeld
             ? 'bg-amber-400 text-[#111111] translate-y-0.5 scale-95'
             : 'bg-[#FFCC00] text-[#111111] shadow-[0_3px_0_#111111]'
@@ -261,7 +281,7 @@ export const PlayerControlPod: React.FC<PlayerControlPodProps> = React.memo(({
           setAction(2, false);
         }}
         onMouseLeave={() => setAction(2, false)}
-        className={`px-1.5 py-2 sm:px-2.5 sm:py-2 rounded-xl border-[2.5px] border-[#111111] text-[9px] sm:text-[10px] font-display font-bold leading-none cursor-pointer touch-none transition-transform text-center ${
+        className={`px-1.5 py-2 sm:px-2.5 sm:py-2 short-landscape:py-1.5 rounded-xl border-[2.5px] border-[#111111] text-[9px] sm:text-[10px] font-display font-bold leading-none cursor-pointer touch-none transition-transform text-center ${
           jumpHeld
             ? 'bg-sky-400 text-[#111111] translate-y-0.5 scale-95'
             : 'bg-[#38BDF8] text-[#111111] shadow-[0_3px_0_#111111]'
@@ -314,11 +334,11 @@ export const PlayerControlPod: React.FC<PlayerControlPodProps> = React.memo(({
   );
 
   const infoAndButtons = (
-    <div className="flex flex-col justify-between gap-1 min-w-[66px] sm:min-w-[96px] shrink-0">
+    <div className="flex flex-col justify-between gap-1 min-w-[66px] sm:min-w-[96px] landscape:min-w-0 landscape:w-full shrink-0">
       <div className="flex items-center justify-between gap-1 text-[10px] sm:text-xs font-mono tabular-nums leading-none">
         <div className="flex items-center gap-1 shrink-0">
           <span
-            className="px-2 py-0.5 rounded-full border-[2px] border-[#111111] font-display font-bold text-[10px] sm:text-[11px] shadow-[0_1.5px_0_#111111]"
+            className="px-2 py-0.5 rounded-full border-[2px] border-[#111111] font-display font-bold text-[10px] sm:text-[11px] short-landscape:px-1.5 short-landscape:text-[9.5px] shadow-[0_1.5px_0_#111111]"
             style={{ backgroundColor: c.hex, color: isYellow ? '#111111' : '#FFFFFF' }}
           >
             {c.label}
@@ -328,12 +348,12 @@ export const PlayerControlPod: React.FC<PlayerControlPodProps> = React.memo(({
               BOT
             </span>
           ) : (
-            <span className="text-[9px] font-mono font-bold text-zinc-500 hidden sm:inline">
+            <span className="text-[9px] font-mono font-bold text-zinc-500 hidden sm:inline landscape:hidden">
               {cornerBadge}
             </span>
           )}
         </div>
-        <span className="text-[#D97706] tracking-tighter shrink-0 text-[10px] sm:text-xs font-bold">
+        <span className="text-[#D97706] tracking-tighter shrink-0 text-[10px] sm:text-xs short-landscape:text-[9.5px] font-bold">
           {'★'.repeat(wins)}
           {'☆'.repeat(Math.max(0, roundsToWin - wins))}
         </span>
@@ -341,7 +361,7 @@ export const PlayerControlPod: React.FC<PlayerControlPodProps> = React.memo(({
 
       {statusText && (
         <div
-          className={`text-[10px] sm:text-[11px] font-mono font-black truncate leading-tight ${
+          className={`text-[10px] sm:text-[11px] short-landscape:text-[9px] font-mono font-black truncate leading-tight landscape:text-center ${
             !alive ? 'text-[#FF3B30]' : 'text-[#111111]'
           }`}
         >
@@ -350,7 +370,7 @@ export const PlayerControlPod: React.FC<PlayerControlPodProps> = React.memo(({
       )}
 
       {showHpBar && (
-        <div className="w-full h-2 bg-slate-200 rounded-full overflow-hidden border-[1.5px] border-[#111111]">
+        <div className="w-full h-2 short-landscape:h-1.5 bg-slate-200 rounded-full overflow-hidden border-[1.5px] border-[#111111]">
           <div
             className="h-full transition-[width] duration-100"
             style={{
@@ -363,12 +383,12 @@ export const PlayerControlPod: React.FC<PlayerControlPodProps> = React.memo(({
 
       {isBot ? (
         <div className="px-2 py-1 rounded-xl bg-[#1A2639] border-[2px] border-[#111111] text-[9px] sm:text-[10px] font-display font-bold text-[#FFCC00] whitespace-nowrap leading-tight text-center">
-          AI AUTO-PILOT
+          AI AUTO
         </div>
       ) : showTouch ? (
         actionButtons
       ) : (
-        <div className="px-1.5 py-0.5 rounded-lg bg-slate-100 border border-[#111111]/20 text-[9px] sm:text-[10px] font-mono font-bold text-zinc-700 whitespace-nowrap leading-tight text-center">
+        <div className="px-1.5 py-0.5 rounded-lg bg-slate-100 border border-[#111111]/20 text-[9px] sm:text-[10px] short-landscape:text-[8.5px] font-mono font-bold text-zinc-700 whitespace-nowrap leading-tight text-center truncate">
           {c.keyHintMove} · {c.keyHintAct1}/{c.keyHintAct2}
         </div>
       )}
@@ -377,7 +397,7 @@ export const PlayerControlPod: React.FC<PlayerControlPodProps> = React.memo(({
 
   return (
     <div
-      className={`flex items-center gap-1.5 sm:gap-2 px-1.5 py-1 sm:px-2.5 sm:py-1.5 rounded-2xl bg-[#FFFDF7] text-[#111111] border-[3px] border-[#111111] pointer-events-auto shrink-0 shadow-[0_4px_0_#111111] min-w-0 max-w-full ${
+      className={`flex items-center gap-1.5 sm:gap-2 px-1.5 py-1 sm:px-2.5 sm:py-1.5 landscape:flex-col landscape:justify-center landscape:w-[116px] short-landscape:w-[106px] short-landscape:px-1.5 short-landscape:py-1.5 short-landscape:gap-1 tablet-landscape:w-[144px] tablet-landscape:p-2 xl:landscape:w-[162px] rounded-2xl bg-[#FFFDF7] text-[#111111] border-[3px] border-[#111111] pointer-events-auto shrink-0 shadow-[0_4px_0_#111111] min-w-0 max-w-full ${
         flip180 ? 'rotate-180' : ''
       } ${!alive ? 'opacity-55 grayscale-[30%]' : ''}`}
       style={{

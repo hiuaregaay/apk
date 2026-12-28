@@ -4,6 +4,7 @@ import parrySphereCover from '../../assets/images/solo_parry_sphere_cover_179798
 import hotelDoorsCover from '../../assets/images/solo_hotel_doors_cover_1797988024336.jpg';
 import disasterIslandCover from '../../assets/images/solo_disaster_island_cover_1797988025304.jpg';
 import gunLadderCover from '../../assets/images/solo_gun_ladder_cover_1797988027773.jpg';
+import wheelDecisionsCover from '../../assets/images/wheel_decisions_cover_1798016547329.jpg';
 
 export type SoloGameId =
   | 'jade_sight_fps'
@@ -11,7 +12,8 @@ export type SoloGameId =
   | 'parry_sphere'
   | 'hotel_doors'
   | 'disaster_island'
-  | 'gun_ladder';
+  | 'gun_ladder'
+  | 'wheel_of_decisions';
 
 export interface SoloCatalogEntry {
   id: SoloGameId;
@@ -169,5 +171,27 @@ export const SOLO_GAMES: SoloCatalogEntry[] = [
     bestWaveKey: 'duelbox_gun_ladder_best_wave',
     bestScoreLabel: 'BEST SCORE',
     bestWaveLabel: 'BEST TIER',
+  },
+  {
+    id: 'wheel_of_decisions',
+    title: 'Wheel of Decisions',
+    subtitle: '2–4P Live Studio Wheel',
+    inspiredBy: '52-Peg Hyper-Realistic Wheel',
+    aspect: '2P / 3P / 4P Couch',
+    genre: 'Game Show Wheel',
+    accentHex: '#F59E0B',
+    coverImage: wheelDecisionsCover,
+    description:
+      'Play with 2, 3, or 4 friends on one screen! Grab and flick the 52-peg brass wheel with real flexing leather flapper physics and equal 1-in-6 odds on 1, 2, 5, 10, 20, and 40.',
+    controls: [
+      { key: 'CORNER PODS', label: '2P / 3P / 4P Simultaneous Picks' },
+      { key: 'DRAG WHEEL', label: 'Flick with Real Momentum' },
+      { key: 'SPACE / ENTER', label: 'Spin Wheel / Next Round' },
+      { key: 'BOT / HUM', label: 'Toggle Bots Per Player' },
+    ],
+    bestScoreKey: 'duelbox_wheel_decisions_best_score',
+    bestWaveKey: 'duelbox_wheel_decisions_best_wave',
+    bestScoreLabel: 'BEST SCORE',
+    bestWaveLabel: 'BEST STREAK',
   },
 ];

@@ -53,6 +53,13 @@ export const TWO_PLAYER_3D_IDS: ReadonlySet<TwoPlayerGameId> = new Set<TwoPlayer
   'magnet_puck_2p',
   'marble_knockout_2p',
   'boat_race_2p',
+  // 4v4 Pass-to-Control Squad Sports
+  'squad_basketball_4v4',
+  'rune_rugby_4v4',
+  'hover_discs_4v4',
+  'magma_poktapok_4v4',
+  'aqua_polo_4v4',
+  'dragon_egg_4v4',
 ]);
 
 export function isTwoPlayerGame3D(id: TwoPlayerGameId): boolean {

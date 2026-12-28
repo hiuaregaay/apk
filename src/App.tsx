@@ -14,6 +14,7 @@ import { MatchSetupModal } from './arcade/components/MatchSetupModal';
 import { PartyCupModal } from './arcade/components/PartyCupModal';
 import { StartMenu } from './arcade/components/StartMenu';
 import { ADVENTURE_BOARDS, getRaceProgressPct, pickNextTrophyNodeId } from './arcade/data/adventureBoards';
+import { MAX_ADVENTURE_ITEMS, pickRandomAdventureItem } from './arcade/data/adventureItems';
 import { pickTieredAdventureReward } from './arcade/data/equipmentCatalog';
 import { GAMES_CATALOG, PLAYER_COLORS } from './arcade/data/gamesCatalog';
 import {
@@ -35,6 +36,7 @@ import { ParrySphereStage } from './arcade/solo/games/ParrySphereStage';
 import { HotelDoorsStage } from './arcade/solo/games/HotelDoorsStage';
 import { DisasterIslandStage } from './arcade/solo/games/DisasterIslandStage';
 import { GunLadderStage } from './arcade/solo/games/GunLadderStage';
+import { WheelOfDecisionsStage } from './arcade/solo/games/WheelOfDecisionsStage';
 import { SOLO_GAMES, SoloGameId } from './arcade/solo/soloCatalog';
 import { TWO_PLAYER_GAMES } from './arcade/twoPlayer/twoPlayerCatalog';
 import { TwoPlayerStage } from './arcade/twoPlayer/TwoPlayerStage';
@@ -521,6 +523,10 @@ export default function App() {
         currentNodeId: board.startNodeId,
         coins: 10,
         trophies: 0,
+        hp: 100,
+        maxHp: 100,
+        shield: false,
+        items: [],
         rollsCount: 0,
         miniGameWins: 0,
         tilesMoved: 0,
@@ -542,6 +548,7 @@ export default function App() {
         phase: 'TURN_ORDER_ROLL',
         trophyNodeId,
         usedMiniGameIds: [],
+        traps: [],
         updatedAt: Date.now(),
       };
       setAdventureRewards([]);
@@ -675,10 +682,12 @@ export default function App() {
         const entry = entryMap.get(p.playerIndex);
         const place = entry?.placement ?? 4;
         const coinsAwarded = COIN_BY_PLACE[place] ?? 1;
+        const itemAwarded = place === 1 || place === 2 ? pickRandomAdventureItem(place) : undefined;
         return {
           playerIndex: p.playerIndex,
           placement: place,
           coinsAwarded,
+          itemAwarded,
         };
       });
       const payoutByIdx = new Map(payouts.map((pay) => [pay.playerIndex, pay]));
@@ -686,9 +695,17 @@ export default function App() {
       const updatedPlayers = adventureMatch.players.map((p) => {
         const pay = payoutByIdx.get(p.playerIndex);
         const wonMini = result.winnerIndices.includes(p.playerIndex);
+        const currentItems = Array.isArray(p.items) ? p.items : [];
+        const nextItems = pay?.itemAwarded
+          ? [...currentItems, pay.itemAwarded].slice(-MAX_ADVENTURE_ITEMS)
+          : currentItems;
         return {
           ...p,
           coins: p.coins + (pay?.coinsAwarded ?? 1),
+          items: nextItems,
+          hp: typeof p.hp === 'number' ? p.hp : 100,
+          maxHp: typeof p.maxHp === 'number' ? p.maxHp : 100,
+          shield: Boolean(p.shield),
           lastPlacement: pay?.placement ?? 4,
           miniGameWins: p.miniGameWins + (wonMini ? 1 : 0),
         };
@@ -711,7 +728,7 @@ export default function App() {
       const board = ADVENTURE_BOARDS[nextRoundState.mapId];
       runTransition(
         board.name.toUpperCase(),
-        `Round ${nextRoundState.roundNumber} · Coins Added!`,
+        `Round ${nextRoundState.roundNumber} · Coins & Items Awarded!`,
         '#FFCC00',
         () => {
           setAdventureMiniGameMatch(null);
@@ -970,13 +987,14 @@ export default function App() {
         (() => {
           const handleExitSolo = () => {
             audio.playUiClick();
+            const returnToSolo = activeSoloGameId !== 'wheel_of_decisions' || soloMode;
             runTransition(
-              '1P SOLO',
-              'Back to Solo Arena',
-              '#22C55E',
+              returnToSolo ? '1P SOLO' : `${playerCount}P HUB`,
+              returnToSolo ? 'Back to Solo Arena' : `Back to ${playerCount}P Games`,
+              returnToSolo ? '#22C55E' : '#F59E0B',
               () => {
                 setActiveSoloGameId(null);
-                setSoloMode(true);
+                setSoloMode(returnToSolo);
                 setScreen('hub');
               },
               200,
@@ -1031,6 +1049,17 @@ export default function App() {
             return (
               <GunLadderStage
                 muted={arcadeSettings.muted}
+                onToggleMute={handleToggleMute}
+                onExit={handleExitSolo}
+              />
+            );
+          }
+          if (activeSoloGameId === 'wheel_of_decisions') {
+            return (
+              <WheelOfDecisionsStage
+                muted={arcadeSettings.muted}
+                initialPlayerCount={soloMode ? 2 : playerCount}
+                tabletopFlip={arcadeSettings.tabletopFlipTopPlayers}
                 onToggleMute={handleToggleMute}
                 onExit={handleExitSolo}
               />

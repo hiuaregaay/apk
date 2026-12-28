@@ -84,7 +84,7 @@ export const MatchSetupModal: React.FC<MatchSetupModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-40 bg-[#1D2B3E] text-white overflow-y-auto p-3 sm:p-8 pt-safe pb-safe">
+    <div className="fixed inset-0 z-40 bg-[#1D2B3E] text-white overflow-y-auto p-3 sm:p-8 landscape:px-safe short-landscape:py-2.5 pt-safe pb-safe">
       {/* Subtle Stickman Party Dot Pattern */}
       <div
         className="fixed inset-0 pointer-events-none opacity-15"
@@ -94,7 +94,7 @@ export const MatchSetupModal: React.FC<MatchSetupModalProps> = ({
         }}
         aria-hidden="true"
       />
-      <div className="relative z-10 max-w-5xl mx-auto space-y-5 sm:space-y-6">
+      <div className="relative z-10 max-w-5xl mx-auto space-y-5 sm:space-y-6 short-landscape:space-y-3">
         <button
           onClick={onBack}
           className="inline-flex items-center gap-1.5 px-4 py-2.5 min-h-[44px] rounded-2xl bg-white hover:bg-amber-100 border-[3px] border-[#1a1a2e] text-sm font-display font-bold text-[#1a1a2e] shadow-[0_5px_0_#1a1a2e] active:translate-y-1 transition-transform cursor-pointer"
@@ -105,7 +105,7 @@ export const MatchSetupModal: React.FC<MatchSetupModalProps> = ({
 
         {/* Glossy Stickman Party Game Banner */}
         <div
-          className="relative overflow-hidden p-5 sm:p-6 rounded-3xl border-[4px] border-[#1a1a2e] shadow-[0_6px_0_#1a1a2e] flex flex-col sm:flex-row sm:items-center justify-between gap-5"
+          className="relative overflow-hidden p-5 sm:p-6 short-landscape:p-3.5 rounded-3xl short-landscape:rounded-2xl border-[4px] border-[#1a1a2e] shadow-[0_6px_0_#1a1a2e] flex flex-col landscape:flex-row sm:flex-row landscape:items-center sm:items-center justify-between gap-5 short-landscape:gap-3"
           style={{ background: game.bgGradient }}
         >
           <div className="flex items-center gap-4 sm:gap-5">
@@ -183,7 +183,7 @@ export const MatchSetupModal: React.FC<MatchSetupModalProps> = ({
             </div>
           </div>
 
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+          <div className="grid grid-cols-2 landscape:grid-cols-4 lg:grid-cols-4 gap-3 sm:gap-4 short-landscape:gap-2.5">
             {Array.from({ length: playerCount }).map((_, idx) => {
               const col = PLAYER_COLORS[idx];
               const charObj = CHARACTERS.find((c) => c.id === chars[idx]) ?? CHARACTERS[0];
@@ -274,7 +274,7 @@ export const MatchSetupModal: React.FC<MatchSetupModalProps> = ({
         </div>
 
         {/* Arena & Match Rules */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 landscape:grid-cols-2 md:grid-cols-2 gap-4 short-landscape:gap-3">
           <div className="bg-[#FFFDF7] text-[#1a1a2e] border-[4px] border-[#1a1a2e] shadow-[0_6px_0_#1a1a2e] rounded-3xl p-5 space-y-4">
             <h3 className="font-display text-xl font-bold text-[#1a1a2e]">Arena Selection</h3>
             <div className="space-y-2.5">

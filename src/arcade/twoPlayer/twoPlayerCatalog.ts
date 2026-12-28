@@ -546,7 +546,113 @@ const REAL_FAKE_FLAG_ENTRY: TwoPlayerCatalogEntry = {
   ],
 };
 
+const SQUAD_SPORT_ENTRIES: TwoPlayerCatalogEntry[] = [
+  {
+    id: 'squad_basketball_4v4',
+    title: 'Court Switch 4v4',
+    tagline: '4v4 Squad Basketball · Pass to Take Control',
+    category: 'Sports & Physics',
+    controlStyle: 'Joystick + Shoot / Pass Switch',
+    description:
+      'Full 4v4 hardwood basketball! Each team fields 1 active star and 3 smart AI teammates—fire a pass to any teammate to instantly take control of their character.',
+    accentColor: '#F97316',
+    cardBg: '#FFF7ED',
+    winTarget: 'First to 15',
+    howToPlay: [
+      'Move with the joystick (WASD / Arrows). Your 3 AI teammates cut open across the court lanes.',
+      'Press PASS (Q / L) to whip the ball to the green-ringed AI teammate and immediately take control of them!',
+      'Hold SHOOT (E / Enter) near the arc to aim 2s & 3s, tap close to dunk, or press PASS on defense to switch to the nearest defender.',
+    ],
+  },
+  {
+    id: 'rune_rugby_4v4',
+    title: 'Crystal Blitz 4v4',
+    tagline: '4v4 Arcane Relic Blitz · Pass to Take Control',
+    category: 'Sports & Physics',
+    controlStyle: 'Joystick + Hurl / Pass Switch',
+    description:
+      'High-fantasy 4v4 relic rugby! Pass the glowing chaos orb between your 3 AI knights to take control and either snipe Rune Portals or rush the endzone for a +3 Blitz Slam.',
+    accentColor: '#A855F7',
+    cardBg: '#F3E8FF',
+    winTarget: 'First to 16',
+    howToPlay: [
+      'Relay the glowing orb across your 4-knight squad—every pass swaps your control straight to the receiver!',
+      'Hurl into floating Rune Portals for +2/+3, or carry all the way into the enemy gate zone and tap action for a +3 Blitz Slam.',
+      'Juke tackles with Dash (Space / /) and steal on defense or switch to your closest AI defender with PASS.',
+    ],
+  },
+  {
+    id: 'hover_discs_4v4',
+    title: 'Cyber Disc 4v4',
+    tagline: '4v4 Ultimate Cyber Disc · Pass to Advance',
+    category: 'Sports & Physics',
+    controlStyle: 'Joystick + Throw / Pass Switch',
+    description:
+      'Futuristic 4v4 Ultimate Cyber Disc! Carrying the disc slows you down, so zip crisp flat-flight passes between your 3 AI runners to take control and slice through the neon defense.',
+    accentColor: '#06B6D4',
+    cardBg: '#ECFEFF',
+    winTarget: 'First to 15',
+    howToPlay: [
+      'Holding the plasma disc slows your runner—chain passes to your cutting AI teammates to advance down the cyber grid!',
+      'Each pass immediately switches your control to the catching teammate so you keep driving the attack.',
+      'Launch low, flat-trajectory throws into the Plasma Pylon goal (+2 inside, +3 from deep) or flick a close Core Dive.',
+    ],
+  },
+  {
+    id: 'magma_poktapok_4v4',
+    title: 'Volcano Crownball',
+    tagline: '4v4 Aztec Ringball · Pass Around Pillars',
+    category: 'Sports & Physics',
+    controlStyle: 'Joystick + Fire / Pass Switch',
+    description:
+      'Ancient volcanic temple 4v4! Pass the obsidian fireball between your 4 feathered sun warriors to navigate two mid-court stone pillars and snipe the elevated temple rings.',
+    accentColor: '#EA580C',
+    cardBg: '#FFEDD5',
+    winTarget: 'First to 15',
+    howToPlay: [
+      'Two massive obsidian pillars stand in mid-court—use quick passes to your AI wingmates to open clean shooting lanes!',
+      'Passing to any teammate immediately gives you control of them to dodge pillars and blockers.',
+      'Fire the obsidian orb through the Stone Ring for +2/+3 or soar in for a close Meteor Slam.',
+    ],
+  },
+  {
+    id: 'aqua_polo_4v4',
+    title: 'Splash Polo 4v4',
+    tagline: '4v4 Hydro Pool Squads · Pass & Skip Shots',
+    category: 'Sports & Physics',
+    controlStyle: 'Joystick + Skip Shot / Pass Switch',
+    description:
+      'Olympic 4v4 water polo with smooth aquatic glide physics! Pass across the turquoise pool to take control of open AI swimmers and rip skip shots into the floating polo cage.',
+    accentColor: '#0EA5E9',
+    cardBg: '#E0F2FE',
+    winTarget: 'First to 14',
+    howToPlay: [
+      'Swim with smooth hydro momentum; tap PASS to zip the ball to an open AI swimmer and take control right away.',
+      'Aim skip shots into the wide floating net from mid-pool (+2) or behind the 5-meter line (+3)!',
+      'On defense, tap PASS to switch straight to the swimmer closest to the loose or carried ball.',
+    ],
+  },
+  {
+    id: 'dragon_egg_4v4',
+    title: 'Dragon Egg Dash',
+    tagline: '4v4 Sky-Galleon Raid · Pass & Nest the Egg',
+    category: 'Sports & Physics',
+    controlStyle: 'Joystick + Toss / Pass Switch',
+    description:
+      'Swashbuckling 4v4 airship deck raid! Toss the golden Dragon Egg across your 4 pirate crewmates to swap control, leap past rivals, and bank shots into the elevated Dragon Nest.',
+    accentColor: '#F59E0B',
+    cardBg: '#FEF3C7',
+    winTarget: 'First to 15',
+    howToPlay: [
+      'Toss the glowing Dragon Egg to any AI crewmate to take instant control of them across the sky-galleon deck!',
+      'Hold SHOOT to arc the egg into the golden Dragon Nest (+2 mid-deck, +3 long raid) or leap in for a close Nest Drop.',
+      'Plunder steals on defense or press PASS to hop into the crewmate closest to the egg.',
+    ],
+  },
+];
+
 export const TWO_PLAYER_GAMES: TwoPlayerCatalogEntry[] = [
+  ...SQUAD_SPORT_ENTRIES,
   GUESS_THE_SONG_ENTRY,
   GUESS_THE_FLAG_ENTRY,
   REAL_FAKE_FLAG_ENTRY,

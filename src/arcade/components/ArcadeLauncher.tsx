@@ -19,6 +19,7 @@ import {
 import { GAMES_CATALOG, PLAYER_COLORS } from '../data/gamesCatalog';
 import { isPartyGame3D } from '../games/three3d/Party3DBase';
 import { SOLO_GAMES, SoloGameId } from '../solo/soloCatalog';
+import wheelDecisionsCover from '../../assets/images/wheel_decisions_cover_1798016547329.jpg';
 import { isTwoPlayerGame3D } from '../twoPlayer/three3d/TwoPlayer3DRegistry';
 import { TWO_PLAYER_GAMES } from '../twoPlayer/twoPlayerCatalog';
 import { TwoPlayerCoverArt } from '../twoPlayer/TwoPlayerCoverArt';
@@ -117,7 +118,7 @@ export const ArcadeLauncher: React.FC<ArcadeLauncherProps> = ({
       }`}
     >
       {/* Bold Stickman Party 3-Zone Top Bar */}
-      <header className="sticky top-0 z-20 bg-[#1B2430] text-white border-b-[4px] border-[#1a1a2e] shadow-[0_4px_0_rgba(26,26,46,0.6)] pt-safe px-3 sm:px-8 py-2.5 flex items-center justify-between gap-2 sm:gap-4">
+      <header className="sticky top-0 z-20 bg-[#1B2430] text-white border-b-[4px] border-[#1a1a2e] shadow-[0_4px_0_rgba(26,26,46,0.6)] pt-safe px-3 sm:px-8 landscape:px-safe py-2.5 short-landscape:py-1.5 flex items-center justify-between gap-2 sm:gap-4">
         {/* Zone 1: Home Button + "1 2 3 4" Stickman Emblem */}
         <div className="flex items-center gap-2 shrink-0">
           <button
@@ -238,7 +239,7 @@ export const ArcadeLauncher: React.FC<ArcadeLauncherProps> = ({
         </div>
       </header>
 
-      <main className="relative max-w-6xl mx-auto px-3 sm:px-8 py-5 sm:py-7 space-y-6">
+      <main className="relative max-w-6xl mx-auto px-3 sm:px-8 landscape:px-safe py-5 sm:py-7 short-landscape:py-3 space-y-6 short-landscape:space-y-4">
         {soloMode ? (
           /* ===================== 1-PLAYER MODE (6 ROBLOX-INSPIRED 16:9 GAMES) ===================== */
           <section className="space-y-5">
@@ -253,11 +254,11 @@ export const ArcadeLauncher: React.FC<ArcadeLauncherProps> = ({
                 </h1>
               </div>
               <div className="text-xs font-mono text-[#CBD5E1]">
-                {SOLO_GAMES.length} Roblox-Inspired Games · 16:9 Landscape
+                {SOLO_GAMES.length} Solo Games · Studio & 3D Arena
               </div>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
+            <div className="grid grid-cols-1 landscape:grid-cols-2 md:grid-cols-2 xl:grid-cols-3 gap-5 short-landscape:gap-3.5">
               {SOLO_GAMES.map((game) => {
                 let bestScore = 0;
                 let bestWave = 0;
@@ -344,7 +345,7 @@ export const ArcadeLauncher: React.FC<ArcadeLauncherProps> = ({
           /* ===================== 2-PLAYER GAMES: THE CHALLENGE HUB ===================== */
           <>
             {/* Prominent Stickman Party ADVENTURE Mode Banner */}
-            <section className="relative overflow-hidden rounded-3xl border-[4px] border-[#1a1a2e] bg-gradient-to-r from-[#FF3B30] via-[#FF9500] to-[#FFCC00] shadow-[0_6px_0_#1a1a2e] p-4 sm:p-5 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+            <section className="relative overflow-hidden rounded-3xl short-landscape:rounded-2xl border-[4px] short-landscape:border-[3px] border-[#1a1a2e] bg-gradient-to-r from-[#FF3B30] via-[#FF9500] to-[#FFCC00] shadow-[0_6px_0_#1a1a2e] p-4 sm:p-5 short-landscape:p-3 flex flex-col landscape:flex-row md:flex-row md:items-center md:justify-between gap-4 short-landscape:gap-3">
               <div className="flex items-center gap-3.5">
                 <div className="w-14 h-14 rounded-2xl bg-white border-[3.5px] border-[#1a1a2e] shadow-[0_4px_0_#1a1a2e] flex items-center justify-center shrink-0">
                   <Dices className="w-7 h-7 text-[#FF3B30]" />
@@ -384,7 +385,7 @@ export const ArcadeLauncher: React.FC<ArcadeLauncherProps> = ({
             </section>
 
             {/* Signature Stickman Party 2-Player Header & Mode Split */}
-            <section className="rounded-3xl bg-[#1E2936] border-[4px] border-[#1a1a2e] shadow-[0_6px_0_#1a1a2e] p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5">
+            <section className="rounded-3xl short-landscape:rounded-2xl bg-[#1E2936] border-[4px] short-landscape:border-[3px] border-[#1a1a2e] shadow-[0_6px_0_#1a1a2e] p-5 sm:p-6 short-landscape:p-3.5 flex flex-col landscape:flex-row lg:flex-row landscape:items-center lg:items-center landscape:justify-between lg:justify-between gap-5 short-landscape:gap-3">
               {/* Official Logo Lockup */}
               <div className="flex flex-col items-start gap-2">
                 <div className="inline-flex flex-col items-start">
@@ -469,6 +470,35 @@ export const ArcadeLauncher: React.FC<ArcadeLauncherProps> = ({
               </div>
             </section>
 
+            {/* Featured 2P / 4P Hyper-Realistic Studio Wheel Banner */}
+            <button
+              type="button"
+              onClick={() => onSelectSoloGame('wheel_of_decisions')}
+              className="group relative w-full overflow-hidden rounded-3xl border-[3.5px] border-amber-400/80 shadow-[0_6px_0_#1a1a2e] text-left cursor-pointer flex items-center justify-between gap-4 p-4 sm:p-5 bg-[#18070B]"
+            >
+              <img
+                src={wheelDecisionsCover}
+                alt="Wheel of Decisions"
+                referrerPolicy="no-referrer"
+                className="pointer-events-none absolute inset-0 w-full h-full object-cover opacity-45 group-hover:scale-[1.03] transition-transform duration-500"
+              />
+              <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#18070B]/95 via-[#18070B]/70 to-transparent" />
+              <div className="relative z-10 min-w-0">
+                <div className="text-[11px] font-mono font-bold text-amber-300 uppercase tracking-wider">
+                  2P · 3P · 4P Live Studio Wheel
+                </div>
+                <div className="font-display text-2xl sm:text-3xl font-bold text-white leading-tight mt-0.5">
+                  Wheel of Decisions
+                </div>
+                <div className="text-xs sm:text-sm text-amber-100/85 mt-0.5">
+                  52 brass pegs, flexing leather flapper physics & equal 1/6 odds on 1, 2, 5, 10, 20, 40.
+                </div>
+              </div>
+              <span className="relative z-10 px-5 py-2.5 rounded-2xl bg-gradient-to-b from-amber-300 to-amber-500 text-[#1C0B02] font-display font-black text-sm border-2 border-white shadow-[0_4px_0_#451A03] whitespace-nowrap shrink-0">
+                Play 2P
+              </span>
+            </button>
+
             {/* Minimalist Category Tabs */}
             <div className="flex items-center justify-between gap-3 flex-wrap">
               <div className="flex items-center gap-1 p-1 bg-[#1B2430] border-[2.5px] border-[#111822] rounded-2xl overflow-x-auto">
@@ -510,7 +540,7 @@ export const ArcadeLauncher: React.FC<ArcadeLauncherProps> = ({
 
             {/* Clean White-Framed Rounded-Square Icon Tile Grid (Duels) */}
             {filteredDuelGames.length > 0 && (
-              <section className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 sm:gap-5">
+              <section className="grid grid-cols-2 sm:grid-cols-3 landscape:grid-cols-4 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4 sm:gap-5 short-landscape:gap-3">
                 {filteredDuelGames.map((game) => (
                   <div
                     key={game.id}
@@ -577,7 +607,7 @@ export const ArcadeLauncher: React.FC<ArcadeLauncherProps> = ({
                     </span>
                   </div>
                 )}
-                <section className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 sm:gap-5">
+                <section className="grid grid-cols-2 sm:grid-cols-3 landscape:grid-cols-4 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4 sm:gap-5 short-landscape:gap-3">
                   {GAMES_CATALOG.map((game) => (
                     <div
                       key={`2p-party-${game.id}`}
@@ -629,7 +659,7 @@ export const ArcadeLauncher: React.FC<ArcadeLauncherProps> = ({
           /* ===================== 3P / 4P PARTY ARENA HUB ===================== */
           <>
             {/* Prominent Stickman Party ADVENTURE Mode Banner */}
-            <section className="relative overflow-hidden rounded-3xl border-[4px] border-[#1a1a2e] bg-gradient-to-r from-[#FF3B30] via-[#FF9500] to-[#FFCC00] shadow-[0_6px_0_#1a1a2e] p-4 sm:p-5 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+            <section className="relative overflow-hidden rounded-3xl short-landscape:rounded-2xl border-[4px] short-landscape:border-[3px] border-[#1a1a2e] bg-gradient-to-r from-[#FF3B30] via-[#FF9500] to-[#FFCC00] shadow-[0_6px_0_#1a1a2e] p-4 sm:p-5 short-landscape:p-3 flex flex-col landscape:flex-row md:flex-row md:items-center md:justify-between gap-4 short-landscape:gap-3">
               <div className="flex items-center gap-3.5">
                 <div className="w-14 h-14 rounded-2xl bg-white border-[3.5px] border-[#1a1a2e] shadow-[0_4px_0_#1a1a2e] flex items-center justify-center shrink-0">
                   <Dices className="w-7 h-7 text-[#FF3B30]" />
@@ -669,7 +699,7 @@ export const ArcadeLauncher: React.FC<ArcadeLauncherProps> = ({
             </section>
 
             {/* Signature Stickman Multi-Player Party Header & Mode Split */}
-            <section className="rounded-3xl bg-[#1E2936] border-[4px] border-[#1a1a2e] shadow-[0_6px_0_#1a1a2e] p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5">
+            <section className="rounded-3xl short-landscape:rounded-2xl bg-[#1E2936] border-[4px] short-landscape:border-[3px] border-[#1a1a2e] shadow-[0_6px_0_#1a1a2e] p-5 sm:p-6 short-landscape:p-3.5 flex flex-col landscape:flex-row lg:flex-row landscape:items-center lg:items-center landscape:justify-between lg:justify-between gap-5 short-landscape:gap-3">
               <div className="flex flex-col items-start gap-2">
                 <div className="inline-flex flex-col items-start">
                   <div className="flex items-center gap-2.5">
@@ -747,6 +777,35 @@ export const ArcadeLauncher: React.FC<ArcadeLauncherProps> = ({
               </div>
             </section>
 
+            {/* Featured 3P / 4P Hyper-Realistic Studio Wheel Banner */}
+            <button
+              type="button"
+              onClick={() => onSelectSoloGame('wheel_of_decisions')}
+              className="group relative w-full overflow-hidden rounded-3xl border-[3.5px] border-amber-400/80 shadow-[0_6px_0_#1a1a2e] text-left cursor-pointer flex items-center justify-between gap-4 p-4 sm:p-5 bg-[#18070B]"
+            >
+              <img
+                src={wheelDecisionsCover}
+                alt="Wheel of Decisions"
+                referrerPolicy="no-referrer"
+                className="pointer-events-none absolute inset-0 w-full h-full object-cover opacity-45 group-hover:scale-[1.03] transition-transform duration-500"
+              />
+              <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#18070B]/95 via-[#18070B]/70 to-transparent" />
+              <div className="relative z-10 min-w-0">
+                <div className="text-[11px] font-mono font-bold text-amber-300 uppercase tracking-wider">
+                  2P · 3P · 4P Live Studio Wheel
+                </div>
+                <div className="font-display text-2xl sm:text-3xl font-bold text-white leading-tight mt-0.5">
+                  Wheel of Decisions
+                </div>
+                <div className="text-xs sm:text-sm text-amber-100/85 mt-0.5">
+                  Simultaneous corner picks, real grab-and-flick physics & equal 1/6 odds on 1, 2, 5, 10, 20, 40.
+                </div>
+              </div>
+              <span className="relative z-10 px-5 py-2.5 rounded-2xl bg-gradient-to-b from-amber-300 to-amber-500 text-[#1C0B02] font-display font-black text-sm border-2 border-white shadow-[0_4px_0_#451A03] whitespace-nowrap shrink-0">
+                Play {playerCount}P
+              </span>
+            </button>
+
             {/* Minimalist Category Tabs */}
             <div className="flex items-center justify-between gap-3 flex-wrap">
               <div className="flex items-center gap-1 p-1 bg-[#1B2430] border-[2.5px] border-[#111822] rounded-2xl overflow-x-auto">
@@ -782,7 +841,7 @@ export const ArcadeLauncher: React.FC<ArcadeLauncherProps> = ({
 
             {/* Clean White-Framed Rounded-Square Icon Tile Grid (Party Arenas) */}
             {filteredPartyGames.length > 0 && (
-              <section className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 sm:gap-5">
+              <section className="grid grid-cols-2 sm:grid-cols-3 landscape:grid-cols-4 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4 sm:gap-5 short-landscape:gap-3">
                 {filteredPartyGames.map((game) => {
                   const num = GAMES_CATALOG.findIndex((g) => g.id === game.id) + 1;
                   return (
@@ -858,7 +917,7 @@ export const ArcadeLauncher: React.FC<ArcadeLauncherProps> = ({
                     </span>
                   </div>
                 )}
-                <section className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 sm:gap-5">
+                <section className="grid grid-cols-2 sm:grid-cols-3 landscape:grid-cols-4 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4 sm:gap-5 short-landscape:gap-3">
                   {TWO_PLAYER_GAMES.map((game) => (
                     <div
                       key={`mp-duel-${game.id}`}
@@ -934,7 +993,7 @@ export const ArcadeLauncher: React.FC<ArcadeLauncherProps> = ({
         <footer className="pt-3 pb-6 border-t-2 border-slate-700/80 flex items-center justify-between text-xs font-semibold text-slate-300">
           <span>
             {soloMode
-              ? `1-Player Mode · ${SOLO_GAMES.length} Roblox-Inspired Games Available (16:9 Landscape)`
+              ? `1-Player Mode · ${SOLO_GAMES.length} Solo Games Available`
               : `${playerCount}-Player Mode · ${totalGames} Games (All Duels & Party Arenas Unlocked)`}
           </span>
           <button
@@ -948,8 +1007,8 @@ export const ArcadeLauncher: React.FC<ArcadeLauncherProps> = ({
 
       {/* Upright 2P Rules Modal */}
       {guideDuelGame && (
-        <div className="fixed inset-0 z-50 bg-zinc-950/65 flex items-center justify-center p-4">
-          <div className="w-full max-w-lg bg-white border-[4px] border-zinc-950 rounded-3xl overflow-hidden shadow-[0_8px_0_#111111]">
+        <div className="fixed inset-0 z-50 bg-zinc-950/65 flex items-center justify-center p-4 short-landscape:p-2">
+          <div className="w-full max-w-lg bg-white border-[4px] border-zinc-950 rounded-3xl overflow-hidden shadow-[0_8px_0_#111111] max-h-[92dvh] overflow-y-auto">
             <div
               className="flex items-center justify-between gap-4 px-6 py-4 border-b-[3px] border-zinc-950"
               style={{ backgroundColor: guideDuelGame.cardBg }}
@@ -1001,8 +1060,8 @@ export const ArcadeLauncher: React.FC<ArcadeLauncherProps> = ({
 
       {/* Upright 3P/4P Rules Modal */}
       {guidePartyGame && (
-        <div className="fixed inset-0 z-50 bg-zinc-950/65 flex items-center justify-center p-4">
-          <div className="w-full max-w-lg bg-white border-[4px] border-zinc-950 rounded-3xl overflow-hidden shadow-[0_8px_0_#111111]">
+        <div className="fixed inset-0 z-50 bg-zinc-950/65 flex items-center justify-center p-4 short-landscape:p-2">
+          <div className="w-full max-w-lg bg-white border-[4px] border-zinc-950 rounded-3xl overflow-hidden shadow-[0_8px_0_#111111] max-h-[92dvh] overflow-y-auto">
             <div
               className="flex items-center justify-between gap-4 px-6 py-4 border-b-[3px] border-zinc-950"
               style={{ background: guidePartyGame.bgGradient }}

@@ -126,7 +126,7 @@ export const AdventureSetupModal: React.FC<AdventureSetupModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-40 bg-[#1D2B3E] text-white overflow-y-auto p-3 sm:p-8 pt-safe pb-safe">
+    <div className="fixed inset-0 z-40 bg-[#1D2B3E] text-white overflow-y-auto p-3 sm:p-8 landscape:px-safe short-landscape:py-2.5 pt-safe pb-safe">
       <div
         className="fixed inset-0 pointer-events-none opacity-15"
         style={{
@@ -136,7 +136,7 @@ export const AdventureSetupModal: React.FC<AdventureSetupModalProps> = ({
         aria-hidden="true"
       />
 
-      <div className="relative z-10 max-w-5xl mx-auto space-y-5">
+      <div className="relative z-10 max-w-5xl mx-auto space-y-5 short-landscape:space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <button
             onClick={() => {
@@ -165,7 +165,7 @@ export const AdventureSetupModal: React.FC<AdventureSetupModalProps> = ({
         </div>
 
         {/* Hero Stickman Adventure Header */}
-        <div className="relative overflow-hidden rounded-3xl border-[4px] border-[#1a1a2e] bg-gradient-to-r from-[#FF3B30] via-[#FF9500] to-[#FFCC00] p-5 sm:p-6 shadow-[0_6px_0_#1a1a2e] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="relative overflow-hidden rounded-3xl short-landscape:rounded-2xl border-[4px] border-[#1a1a2e] bg-gradient-to-r from-[#FF3B30] via-[#FF9500] to-[#FFCC00] p-5 sm:p-6 short-landscape:p-3.5 shadow-[0_6px_0_#1a1a2e] flex flex-col landscape:flex-row sm:flex-row landscape:items-center sm:items-center justify-between gap-4 short-landscape:gap-3">
           <div className="flex items-center gap-4">
             <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-white border-[3.5px] border-[#1a1a2e] shadow-[0_5px_0_#1a1a2e] flex items-center justify-center shrink-0">
               <Compass className="w-10 h-10 text-[#FF3B30]" />
@@ -244,7 +244,7 @@ export const AdventureSetupModal: React.FC<AdventureSetupModalProps> = ({
             </div>
           </div>
 
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+          <div className="grid grid-cols-2 landscape:grid-cols-4 lg:grid-cols-4 gap-3.5 short-landscape:gap-2.5">
             {Array.from({ length: playerCount }).map((_, idx) => {
               const col = PLAYER_COLORS[idx];
               const isBot = botFlags[idx];
@@ -354,8 +354,8 @@ export const AdventureSetupModal: React.FC<AdventureSetupModalProps> = ({
         </section>
 
         {/* Section 2: Board Map & Adventure Mode (Trophy Hunt vs Race to the End) */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-          <section className="lg:col-span-2 bg-[#FFFDF7] text-[#1a1a2e] border-[4px] border-[#1a1a2e] shadow-[0_6px_0_#1a1a2e] rounded-3xl p-5 space-y-4">
+        <div className="grid grid-cols-1 landscape:grid-cols-3 lg:grid-cols-3 gap-4 short-landscape:gap-3">
+          <section className="landscape:col-span-2 lg:col-span-2 bg-[#FFFDF7] text-[#1a1a2e] border-[4px] border-[#1a1a2e] shadow-[0_6px_0_#1a1a2e] rounded-3xl p-5 short-landscape:p-3.5 space-y-4 short-landscape:space-y-2.5">
             <h2 className="font-display text-2xl font-bold">Choose Board Map</h2>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               {ADVENTURE_BOARD_LIST.map((board) => {

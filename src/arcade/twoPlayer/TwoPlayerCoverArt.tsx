@@ -38,6 +38,11 @@ import alchemyDuelIcon from '../../assets/images/icon_alchemy_duel_1797776068419
 import guessSongIcon from '../../assets/images/icon_guess_song_1797829542431.jpg';
 import guessFlagIcon from '../../assets/images/icon_guess_flag_1797935743770.jpg';
 import realFakeFlagIcon from '../../assets/images/icon_real_fake_flag_1797935745253.jpg';
+import squadBasketballIcon from '../../assets/images/icon_squad_basketball_4v4_1798437068814.jpg';
+import runeRugbyIcon from '../../assets/images/icon_rune_rugby_4v4_1798437070387.jpg';
+import hoverDiscsIcon from '../../assets/images/icon_hover_discs_4v4_1798437068695.jpg';
+import magmaPoktapokIcon from '../../assets/images/icon_magma_poktapok_4v4_1798437071711.jpg';
+import dragonEggIcon from '../../assets/images/icon_dragon_egg_4v4_1798437070209.jpg';
 import { TwoPlayerCatalogEntry } from '../types';
 import { TwoPlayerBonusArt } from './TwoPlayerBonusArt';
 
@@ -121,6 +126,11 @@ const RASTER_TWO_PLAYER_MAP: Partial<Record<TwoPlayerCatalogEntry['id'], { src: 
   guess_the_song_2p: { src: guessSongIcon, scale: 'scale-[1.16]' },
   guess_the_flag_2p: { src: guessFlagIcon, scale: 'scale-[1.12]' },
   real_fake_flag_2p: { src: realFakeFlagIcon, scale: 'scale-[1.12]' },
+  squad_basketball_4v4: { src: squadBasketballIcon, scale: 'scale-[1.08]' },
+  rune_rugby_4v4: { src: runeRugbyIcon, scale: 'scale-[1.08]' },
+  hover_discs_4v4: { src: hoverDiscsIcon, scale: 'scale-[1.08]' },
+  magma_poktapok_4v4: { src: magmaPoktapokIcon, scale: 'scale-[1.08]' },
+  dragon_egg_4v4: { src: dragonEggIcon, scale: 'scale-[1.08]' },
 };
 
 const VectorTwoPlayerArt: React.FC<{ game: TwoPlayerCatalogEntry; className?: string }> = ({ game, className = '' }) => {
@@ -635,6 +645,35 @@ const VectorTwoPlayerArt: React.FC<{ game: TwoPlayerCatalogEntry; className?: st
           <rect x="70" y="70" width="21" height="21" rx="5" fill="#4ADE80" stroke={INK} strokeWidth="3.5" />
           <rect x="93" y="46" width="12" height="21" rx="4" fill="#FEF08A" opacity="0.85" />
           <Star cx={92} cy={28} r={12} />
+        </svg>
+      );
+
+    case 'aqua_polo_4v4':
+      return (
+        <svg viewBox="0 0 120 120" className={`w-full h-full ${className}`}>
+          <rect width="120" height="120" fill="#0284C7" />
+          {/* Pool lane ripples */}
+          <path d="M0 32 Q30 24 60 32 T120 32" fill="none" stroke="#38BDF8" strokeWidth="5" opacity="0.7" />
+          <path d="M0 92 Q30 84 60 92 T120 92" fill="none" stroke="#38BDF8" strokeWidth="5" opacity="0.7" />
+          {/* Floating Polo Goal */}
+          <path d="M28 40 V16 H92 V40" fill="none" stroke={INK} strokeWidth="10" strokeLinejoin="round" />
+          <path d="M28 40 V16 H92 V40" fill="none" stroke={WHITE} strokeWidth="5.5" strokeLinejoin="round" />
+          <line x1="44" y1="18" x2="44" y2="38" stroke="#BAE6FD" strokeWidth="2.5" />
+          <line x1="60" y1="18" x2="60" y2="38" stroke="#BAE6FD" strokeWidth="2.5" />
+          <line x1="76" y1="18" x2="76" y2="38" stroke="#BAE6FD" strokeWidth="2.5" />
+          {/* Blue Swimmer #1 & #2 pass trail */}
+          <path d="M36 86 Q56 64 82 54" fill="none" stroke={WHITE} strokeWidth="4.5" strokeDasharray="6 5" strokeLinecap="round" />
+          {/* Blue Swimmer */}
+          <circle cx="34" cy="86" r="14" fill={BLUE} stroke={INK} strokeWidth="4.5" />
+          <circle cx="34" cy="82" r="7.5" fill={WHITE} stroke={INK} strokeWidth="3" />
+          <path d="M20 96 Q34 104 48 96" fill="none" stroke="#E0F2FE" strokeWidth="4" strokeLinecap="round" />
+          {/* Red Swimmer */}
+          <circle cx="84" cy="60" r="13" fill={RED} stroke={INK} strokeWidth="4.5" />
+          <circle cx="84" cy="56" r="7" fill="#FCA5A5" stroke={INK} strokeWidth="3" />
+          {/* Bright Yellow Polo Ball */}
+          <circle cx="62" cy="54" r="13" fill={YELLOW} stroke={INK} strokeWidth="4.5" />
+          <path d="M51 54 H73 M62 43 V65" stroke={INK} strokeWidth="2.5" />
+          <Star cx={96} cy={92} r={11} />
         </svg>
       );
 
