@@ -1,17 +1,23 @@
 {
-  "id": "/",
-  "name": "DUELBOX — 80 Party & Duel Games",
-  "short_name": "DUELBOX",
-  "description": "Fullscreen couch arcade with 40 2-Player duels and 40 3-4 Player party arenas on one device.",
+  "id": "/clashpop",
+  "name": "CLASHPOP — Party & Duel Arcade",
+  "short_name": "CLASHPOP",
+  "description": "Fullscreen couch arcade with 2-Player tabletop duels, 3-4 Player party arenas, Board Adventure, and Solo challenges.",
   "start_url": "/",
   "scope": "/",
   "display": "fullscreen",
   "display_override": ["fullscreen", "standalone"],
   "orientation": "any",
-  "theme_color": "#182230",
-  "background_color": "#182230",
+  "theme_color": "#261F47",
+  "background_color": "#FFF9F0",
   "categories": ["games", "entertainment"],
   "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
     {
       "src": "/pwa-192x192.png",
       "sizes": "192x192",

@@ -2303,6 +2303,15 @@ export const AdventureBoardStage: React.FC<AdventureBoardStageProps> = ({
     }
   }, [match.lastMiniGamePayouts, match.roundNumber]);
 
+  // Auto-dismiss round reward banner so players never have to tap an OK button
+  useEffect(() => {
+    if (!showPayoutBanner) return;
+    const id = window.setTimeout(() => {
+      setShowPayoutBanner(false);
+    }, 2600);
+    return () => window.clearTimeout(id);
+  }, [showPayoutBanner, match.roundNumber]);
+
   const scheduleTimer = useCallback((fn: () => void, ms: number) => {
     const id = window.setTimeout(fn, ms);
     timersRef.current.push(id);
@@ -2334,7 +2343,7 @@ export const AdventureBoardStage: React.FC<AdventureBoardStageProps> = ({
       text,
       color,
       startAt: performance.now(),
-      durationMs: 1400,
+      durationMs: 1050,
     });
   }, []);
 
@@ -2448,8 +2457,8 @@ export const AdventureBoardStage: React.FC<AdventureBoardStageProps> = ({
       const node = getBoardNode(stateAfterMove.mapId, player.currentNodeId);
       const curBoard = ADVENTURE_BOARDS[stateAfterMove.mapId];
 
-      // Hold 1.4 seconds on tile events so floating numbers + banners are clear
-      const finishTileBeat = (updatedState: AdventureMatchState, delayMs = 1400) => {
+      // Crisp beat on tile events so floating numbers + banners stay snappy
+      const finishTileBeat = (updatedState: AdventureMatchState, delayMs = 820) => {
         onUpdateMatch(updatedState);
         scheduleTimer(() => {
           setEventBanner(null);
@@ -2469,7 +2478,7 @@ export const AdventureBoardStage: React.FC<AdventureBoardStageProps> = ({
           detail: `+${gain} Coins collected`,
           color: '#34C759',
         });
-        finishTileBeat({ ...stateAfterMove, players, phase: 'TILE_EVENT', updatedAt: Date.now() }, 1400);
+        finishTileBeat({ ...stateAfterMove, players, phase: 'TILE_EVENT', updatedAt: Date.now() }, 820);
         return;
       }
 
@@ -2490,12 +2499,12 @@ export const AdventureBoardStage: React.FC<AdventureBoardStageProps> = ({
             toX: backNode.x,
             toY: backNode.y,
             startAt: performance.now(),
-            durationMs: 450,
+            durationMs: 300,
           };
           scheduleTimer(() => {
             audio.playWoodTap();
             spawnDustPuff(backNode.x, backNode.y, '#FCA5A5');
-          }, 440);
+          }, 290);
           camRef.current.targetX = backNode.x;
           camRef.current.targetY = backNode.y;
           const players = stateAfterMove.players.map((p) =>
@@ -2506,7 +2515,7 @@ export const AdventureBoardStage: React.FC<AdventureBoardStageProps> = ({
             detail: `Knocked back ${node.knockbackSteps} spaces!`,
             color: '#FF3B30',
           });
-          finishTileBeat({ ...stateAfterMove, players, phase: 'TILE_EVENT', updatedAt: Date.now() }, 1400);
+          finishTileBeat({ ...stateAfterMove, players, phase: 'TILE_EVENT', updatedAt: Date.now() }, 860);
           return;
         }
 
@@ -2520,7 +2529,7 @@ export const AdventureBoardStage: React.FC<AdventureBoardStageProps> = ({
           detail: `Dropped -${loss} Coins`,
           color: '#FF3B30',
         });
-        finishTileBeat({ ...stateAfterMove, players, phase: 'TILE_EVENT', updatedAt: Date.now() }, 1400);
+        finishTileBeat({ ...stateAfterMove, players, phase: 'TILE_EVENT', updatedAt: Date.now() }, 820);
         return;
       }
 
@@ -2536,12 +2545,12 @@ export const AdventureBoardStage: React.FC<AdventureBoardStageProps> = ({
           toX: dest.x,
           toY: dest.y,
           startAt: performance.now(),
-          durationMs: 480,
+          durationMs: 320,
         };
         scheduleTimer(() => {
           audio.playWoodTap();
           spawnDustPuff(dest.x, dest.y, '#A5F3FC');
-        }, 470);
+        }, 310);
         camRef.current.autoFollow = true;
         camRef.current.targetX = dest.x;
         camRef.current.targetY = dest.y;
@@ -2568,13 +2577,13 @@ export const AdventureBoardStage: React.FC<AdventureBoardStageProps> = ({
           detail: 'Teleported across the board!',
           color: '#007AFF',
         });
-        finishTileBeat({ ...stateAfterMove, players, phase: 'TILE_EVENT', updatedAt: Date.now() }, 1400);
+        finishTileBeat({ ...stateAfterMove, players, phase: 'TILE_EVENT', updatedAt: Date.now() }, 860);
         return;
       }
 
       scheduleTimer(() => {
         advanceToNextTurn({ ...stateAfterMove, phase: 'TILE_EVENT', updatedAt: Date.now() });
-      }, 480);
+      }, 240);
     },
     [audio, onFinishVictory, onUpdateMatch, scheduleTimer, advanceToNextTurn, spawnDustPuff, spawnFloatingDelta],
   );
@@ -2734,8 +2743,8 @@ export const AdventureBoardStage: React.FC<AdventureBoardStageProps> = ({
       // Single hop timing helper: faster turbo ride during Rocket Ship!
       const performHop = (targetNode: BoardNode, baseState: AdventureMatchState) => {
         const rocketActive = isRocketRidingRef.current;
-        const hopMs = rocketActive ? 250 : 450;
-        const stepDelayMs = rocketActive ? 320 : 600;
+        const hopMs = rocketActive ? 175 : 290;
+        const stepDelayMs = rocketActive ? 225 : 365;
         if (rocketActive) {
           audio.playPowerup();
         } else {
@@ -3321,7 +3330,7 @@ export const AdventureBoardStage: React.FC<AdventureBoardStageProps> = ({
       setTargetingItem(null);
       setIsBotUsingItem(true);
 
-      const finishItemBeat = (nextState: AdventureMatchState, delayMs = 1350) => {
+      const finishItemBeat = (nextState: AdventureMatchState, delayMs = 780) => {
         onUpdateMatch(nextState);
         scheduleTimer(() => {
           setEventBanner(null);
@@ -4577,8 +4586,10 @@ export const AdventureBoardStage: React.FC<AdventureBoardStageProps> = ({
         </div>
 
         {eventBanner && (
-          <div
-            className={`px-5 py-2.5 short-landscape:px-4 short-landscape:py-1.5 rounded-2xl border-[3.5px] border-[#111111] shadow-[0_5px_0_#111111] text-center animate-pop-in ${
+          <button
+            type="button"
+            onClick={() => setEventBanner(null)}
+            className={`pointer-events-auto cursor-pointer px-5 py-2.5 short-landscape:px-4 short-landscape:py-1.5 rounded-2xl border-[3.5px] border-[#111111] shadow-[0_5px_0_#111111] text-center animate-pop-in ${
               tabletopFlip && activeSlot.isTop ? 'rotate-180' : ''
             }`}
             style={{
@@ -4588,10 +4599,11 @@ export const AdventureBoardStage: React.FC<AdventureBoardStageProps> = ({
                   ? '#111111'
                   : '#FFFFFF',
             }}
+            aria-label="Dismiss event banner"
           >
             <div className="font-display text-lg short-landscape:text-base font-bold leading-none">{eventBanner.title}</div>
             <div className="text-xs short-landscape:text-[11px] font-bold mt-0.5">{eventBanner.detail}</div>
-          </div>
+          </button>
         )}
       </div>
 
@@ -4616,22 +4628,22 @@ export const AdventureBoardStage: React.FC<AdventureBoardStageProps> = ({
         </button>
       </div>
 
-      {/* MINI-GAME PAYOUT CELEBRATION BANNER (Coins + Awarded Items) */}
+      {/* MINI-GAME PAYOUT CELEBRATION BANNER (Auto-advances cleanly without OK button) */}
       {showPayoutBanner && match.lastMiniGamePayouts && match.lastMiniGamePayouts.length > 0 && (
-        <div className="absolute inset-x-3 sm:inset-x-auto sm:left-1/2 sm:-translate-x-1/2 top-28 sm:top-24 short-landscape:top-16 z-30 w-auto sm:w-full max-w-md bg-[#FFFDF7] text-[#111111] border-[4px] border-[#111111] rounded-3xl p-4 short-landscape:p-3 shadow-[0_7px_0_#111111] animate-pop-in">
-          <div className="flex items-center justify-between gap-2 mb-2.5 short-landscape:mb-1.5">
-            <div className="flex items-center gap-2">
-              <Coins className="w-5 h-5 text-[#FF9500]" />
-              <span className="font-display text-lg short-landscape:text-base font-bold">
-                Round {match.roundNumber - 1} Mini-Game Rewards!
-              </span>
-            </div>
-            <button
-              onClick={() => setShowPayoutBanner(false)}
-              className="px-3 py-1 rounded-full bg-[#FFCC00] border-2 border-[#111111] font-display font-bold text-xs cursor-pointer"
-            >
-              OK
-            </button>
+        <div
+          onClick={() => setShowPayoutBanner(false)}
+          role="button"
+          tabIndex={0}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') setShowPayoutBanner(false);
+          }}
+          className="absolute inset-x-3 sm:inset-x-auto sm:left-1/2 sm:-translate-x-1/2 top-28 sm:top-24 short-landscape:top-16 z-30 w-auto sm:w-full max-w-md bg-[#0F172A]/92 backdrop-blur-md text-white border border-white/20 rounded-3xl p-4 short-landscape:p-3 shadow-[0_18px_40px_rgba(0,0,0,0.6),inset_0_1px_0_rgba(255,255,255,0.2)] animate-pop-in cursor-pointer overflow-hidden"
+        >
+          <div className="flex items-center justify-center gap-2 mb-2.5 short-landscape:mb-1.5">
+            <Coins className="w-5 h-5 text-[#FDE047]" />
+            <span className="font-display text-lg short-landscape:text-base font-bold tracking-tight">
+              Round {match.roundNumber - 1} Mini-Game Rewards
+            </span>
           </div>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
             {match.lastMiniGamePayouts.map((pay) => {
@@ -4641,19 +4653,19 @@ export const AdventureBoardStage: React.FC<AdventureBoardStageProps> = ({
               return (
                 <div
                   key={pay.playerIndex}
-                  className="p-2 short-landscape:p-1.5 rounded-2xl border-[2.5px] border-[#111111] flex flex-col items-center gap-0.5"
+                  className="p-2 short-landscape:p-1.5 rounded-2xl border border-black/30 shadow-[inset_0_1px_0_rgba(255,255,255,0.3)] flex flex-col items-center gap-0.5"
                   style={{
                     backgroundColor: pl.color,
                     color: pl.playerIndex === 3 ? '#111111' : '#FFFFFF',
                   }}
                 >
-                  <span className="text-[10px] font-mono font-bold">#{pay.placement}</span>
+                  <span className="text-[10px] font-mono font-bold opacity-90">#{pay.placement}</span>
                   <span className="font-display font-bold text-sm">P{pl.playerIndex + 1}</span>
-                  <span className="px-2 py-0.5 rounded-full bg-white text-[#111111] border border-[#111111] font-mono font-bold text-[11px]">
+                  <span className="px-2 py-0.5 rounded-full bg-white text-[#111111] font-mono font-bold text-[11px] shadow-sm">
                     +{pay.coinsAwarded} C
                   </span>
                   {awardedDef && (
-                    <span className="mt-0.5 px-1.5 py-0.5 rounded-full bg-[#FFCC00] text-[#111111] border border-[#111111] font-display font-bold text-[10px] leading-none whitespace-nowrap">
+                    <span className="mt-0.5 px-1.5 py-0.5 rounded-full bg-[#FDE047] text-[#111111] font-display font-bold text-[10px] leading-none whitespace-nowrap shadow-sm">
                       {awardedDef.emoji} {awardedDef.shortName}
                     </span>
                   )}
@@ -4661,96 +4673,119 @@ export const AdventureBoardStage: React.FC<AdventureBoardStageProps> = ({
               );
             })}
           </div>
+          {/* Smooth auto-continue bar */}
+          <div className="mt-3 h-1 w-full rounded-full bg-white/15 overflow-hidden">
+            <div
+              className="h-full bg-gradient-to-r from-[#FDE047] to-[#34C759] origin-left"
+              style={{
+                animation: 'clashpop-shrink 2.6s linear forwards',
+              }}
+            />
+          </div>
         </div>
       )}
 
-      {/* REAL-PHYSICS 1–9 PEG & FLAPPER WHEEL + ACTIVE PLAYER ITEM DOCK */}
-      {showPhysicsWheel && (() => {
-        const isRightSide =
-          (match.playerCount === 2 && activePlayerIndex === 1) ||
-          (match.playerCount >= 3 && (activePlayerIndex === 1 || activePlayerIndex === 2));
-        return (
+      {/* ONE SHARED CENTERED UPRIGHT WHEEL (Visible clearly to every player — zero corner/mirrored duplicates!) */}
+      {showPhysicsWheel && (
+        <div className="pointer-events-none fixed inset-0 z-20 flex items-center justify-center px-3 pt-16 pb-10">
           <div
-            className={`absolute z-20 ${activeSlot.wheel} flex ${
-              activeSlot.isTop ? 'items-start' : 'items-end'
-            } gap-2 short-landscape:gap-1.5 ${isRightSide ? 'flex-row-reverse' : 'flex-row'}`}
+            className="pointer-events-auto relative flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-4 rounded-[32px] px-4 py-3.5 sm:px-6 sm:py-5 border border-white/18 shadow-[0_24px_60px_rgba(0,0,0,0.62),inset_0_1px_0_rgba(255,255,255,0.22)] animate-pop-in"
+            style={{
+              background:
+                'radial-gradient(circle at 50% 30%, rgba(30,41,59,0.92), rgba(9,13,22,0.94))',
+              backdropFilter: 'blur(12px)',
+            }}
           >
-          <PhysicsNumberWheel
-            key={`${match.roundNumber}-${match.phase}-${activePlayerIndex}`}
-            playerIndex={activePlayerIndex}
-            playerColor={activePlayer.color}
-            isBot={activePlayer.isBot}
-            isRollOff={match.phase === 'TURN_ORDER_ROLL'}
-            headgear={activePlayer.headgear}
-            aura={activePlayer.aura}
-            weapon={activePlayer.weapon}
-            usedRolls={usedRolls}
-            autoSpinDelayMs={
-              activePlayer.isBot && !isBotUsingItem
-                ? showPayoutBanner
-                  ? 1800
-                  : 750
-                : undefined
-            }
-            flippedForTopPlayer={isWheelFacingTop}
-            disabled={showPauseMenu || isBotUsingItem || isRocketRiding}
-            audio={audio}
-            onSpinStart={handleWheelSpinStart}
-            onSpinSettled={handleWheelSettled}
-          />
+            <div className="flex flex-col items-center gap-1.5">
+              <div
+                className="px-3.5 py-1 rounded-full border border-white/25 text-[10px] sm:text-[11px] font-mono font-bold uppercase tracking-[0.14em] shadow-md flex items-center gap-1.5"
+                style={{
+                  backgroundColor: activePlayer.color,
+                  color: activePlayer.playerIndex === 3 ? '#111111' : '#FFFFFF',
+                }}
+              >
+                <span>
+                  {isWheelSpinning
+                    ? `P${activePlayer.playerIndex + 1} SPINNING · WATCH`
+                    : activePlayer.isBot
+                      ? `P${activePlayer.playerIndex + 1} (BOT) · ROLLING`
+                      : `P${activePlayer.playerIndex + 1}'S SPIN · DRAG WHEEL`}
+                </span>
+              </div>
 
-          {/* Compact Item Dock right beside the active player's wheel */}
-          {showItemDock && (
-            <div
-              className={`bg-[#FFFDF7] border-[3px] border-[#111111] rounded-2xl p-1.5 shadow-[0_5px_0_#111111] flex flex-col gap-1 max-w-[148px] short-landscape:max-w-[132px] animate-pop-in ${
-                isWheelFacingTop ? 'rotate-180' : ''
-              }`}
-            >
-              <div className="text-[9px] font-mono font-black uppercase text-center text-zinc-600 leading-none pb-0.5 border-b border-[#111111]/15">
-                P{activePlayer.playerIndex + 1} ITEMS
-              </div>
-              <div className="flex flex-col gap-1">
-                {activeItems.map((itemId, idx) => {
-                  const def = ADVENTURE_ITEMS[itemId];
-                  if (!def) return null;
-                  return (
-                    <button
-                      key={`${itemId}-${idx}`}
-                      onClick={() => handleUseItem(itemId, idx)}
-                      title={def.description}
-                      className="w-full px-2 py-1 short-landscape:py-0.5 rounded-xl border-[2px] border-[#111111] shadow-[0_2px_0_#111111] active:translate-y-0.5 flex items-center gap-1.5 cursor-pointer text-left transition-transform hover:scale-[1.03]"
-                      style={{
-                        backgroundColor: def.colorHex,
-                        color:
-                          def.colorHex === '#FFCC00' ||
-                          def.colorHex === '#FACC15' ||
-                          def.colorHex === '#EAB308' ||
-                          def.colorHex === '#34C759' ||
-                          def.colorHex === '#38BDF8'
-                            ? '#111111'
-                            : '#FFFFFF',
-                      }}
-                    >
-                      <span className="text-base short-landscape:text-sm leading-none shrink-0">
-                        {def.emoji}
-                      </span>
-                      <div className="leading-none min-w-0">
-                        <div className="font-display font-bold text-[11px] short-landscape:text-[10px] truncate">
-                          {def.shortName}
-                        </div>
-                        <div className="font-mono font-black text-[8px] opacity-90 whitespace-nowrap">
-                          {def.badgeText}
-                        </div>
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
+              <PhysicsNumberWheel
+                key={`${match.roundNumber}-${match.phase}-${activePlayerIndex}`}
+                playerIndex={activePlayerIndex}
+                playerColor={activePlayer.color}
+                isBot={activePlayer.isBot}
+                isRollOff={match.phase === 'TURN_ORDER_ROLL'}
+                headgear={activePlayer.headgear}
+                aura={activePlayer.aura}
+                weapon={activePlayer.weapon}
+                usedRolls={usedRolls}
+                autoSpinDelayMs={
+                  activePlayer.isBot && !isBotUsingItem
+                    ? showPayoutBanner
+                      ? 950
+                      : 420
+                    : undefined
+                }
+                flippedForTopPlayer={false}
+                disabled={showPauseMenu || isBotUsingItem || isRocketRiding}
+                audio={audio}
+                onSpinStart={handleWheelSpinStart}
+                onSpinSettled={handleWheelSettled}
+              />
             </div>
-          )}
+
+            {/* Active Player Item Dock neatly docked beside the shared wheel */}
+            {showItemDock && (
+              <div className="bg-[#0B1220]/90 border border-white/15 rounded-2xl p-2 shadow-[0_10px_24px_rgba(0,0,0,0.45)] flex flex-col gap-1.5 max-w-[160px] short-landscape:max-w-[138px]">
+                <div className="text-[9.5px] font-mono font-bold uppercase tracking-wider text-center text-slate-300 pb-1 border-b border-white/12">
+                  P{activePlayer.playerIndex + 1} Items
+                </div>
+                <div className="flex flex-col gap-1.5">
+                  {activeItems.map((itemId, idx) => {
+                    const def = ADVENTURE_ITEMS[itemId];
+                    if (!def) return null;
+                    return (
+                      <button
+                        key={`${itemId}-${idx}`}
+                        onClick={() => handleUseItem(itemId, idx)}
+                        title={def.description}
+                        className="w-full px-2.5 py-1.5 short-landscape:py-1 rounded-xl border border-black/30 shadow-[0_3px_0_rgba(0,0,0,0.35),inset_0_1px_0_rgba(255,255,255,0.35)] active:translate-y-0.5 flex items-center gap-1.5 cursor-pointer text-left transition-transform hover:scale-[1.03]"
+                        style={{
+                          backgroundColor: def.colorHex,
+                          color:
+                            def.colorHex === '#FFCC00' ||
+                            def.colorHex === '#FACC15' ||
+                            def.colorHex === '#EAB308' ||
+                            def.colorHex === '#34C759' ||
+                            def.colorHex === '#38BDF8'
+                              ? '#111111'
+                              : '#FFFFFF',
+                        }}
+                      >
+                        <span className="text-base short-landscape:text-sm leading-none shrink-0">
+                          {def.emoji}
+                        </span>
+                        <div className="leading-none min-w-0">
+                          <div className="font-display font-bold text-[11px] short-landscape:text-[10px] truncate">
+                            {def.shortName}
+                          </div>
+                          <div className="font-mono font-black text-[8px] opacity-90 whitespace-nowrap">
+                            {def.badgeText}
+                          </div>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+          </div>
         </div>
-        );
-      })()}
+      )}
 
       {/* GRENADE LAUNCHER INTERACTIVE AIM JOYSTICK HUD */}
       {aimingGrenade && (

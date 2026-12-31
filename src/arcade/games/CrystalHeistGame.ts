@@ -353,13 +353,13 @@ export class CrystalHeistGame implements ArcadeGameInstance {
   }
 
   public render(ctx: CanvasRenderingContext2D, viewportW: number, viewportH: number): void {
-    ctx.fillStyle = '#0c1222';
+    ctx.fillStyle = '#C9DCF5';
     ctx.fillRect(0, 0, viewportW, viewportH);
 
     ctx.save();
     this.ctx.camera.applyTransform(ctx, this.worldWidth, this.worldHeight, viewportW, viewportH);
 
-    drawBlock25D(ctx, 26, 20, this.worldWidth - 52, this.worldHeight - 40, 14, '#1e293b', '#0f172a', '#020617', 20);
+    drawBlock25D(ctx, 26, 20, this.worldWidth - 52, this.worldHeight - 40, 14, '#8B5CF6', '#5B21B6', '#232A32', 20);
     ctx.save();
     ctx.beginPath();
     ctx.roundRect(36, 28, this.worldWidth - 72, this.worldHeight - 56, 12);

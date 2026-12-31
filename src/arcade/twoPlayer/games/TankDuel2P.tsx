@@ -29,10 +29,13 @@ export const TankDuel2P: React.FC<TwoPlayerGameProps> = ({
   mode,
   audio,
   roundKey,
+  paused = false,
   onScoreChange,
   onGameOver,
 }) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const pausedRef = useRef(Boolean(paused));
+  pausedRef.current = Boolean(paused);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -164,7 +167,7 @@ export const TankDuel2P: React.FC<TwoPlayerGameProps> = ({
     };
 
     const onPointerDown = (e: PointerEvent) => {
-      if (finished || resetTimer > 0) return;
+      if (pausedRef.current || finished || resetTimer > 0) return;
       canvas.setPointerCapture(e.pointerId);
       const pt = toBoard(e.clientX, e.clientY);
       const idx = pt.y >= CY ? 0 : 1;
@@ -218,7 +221,7 @@ export const TankDuel2P: React.FC<TwoPlayerGameProps> = ({
       const dt = Math.min(0.03, Math.max(0.004, (now - last) / 1000));
       last = now;
 
-      if (!finished) {
+      if (!finished && !pausedRef.current) {
         if (resetTimer > 0) {
           resetTimer -= dt;
           if (resetTimer <= 0) resetPositions();
@@ -407,12 +410,12 @@ export const TankDuel2P: React.FC<TwoPlayerGameProps> = ({
         ctx.translate((Math.random() - 0.5) * shake * 2, (Math.random() - 0.5) * shake * 2);
       }
 
-      ctx.fillStyle = '#1E293B';
+      ctx.fillStyle = '#DCE8F3';
       ctx.fillRect(-14, -14, W + 28, H + 28);
 
-      // Concrete arena tile floor
-      ctx.fillStyle = '#E2E8F0';
-      ctx.strokeStyle = '#111111';
+      // Bright cartoon concrete arena tile floor
+      ctx.fillStyle = '#F7FAFD';
+      ctx.strokeStyle = '#232A32';
       ctx.lineWidth = 6;
       ctx.beginPath();
       ctx.roundRect(18, 18, W - 36, H - 36, 18);

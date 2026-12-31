@@ -47,8 +47,8 @@ interface Fighter {
   rig: BlockyRigHandle;
 }
 
-const BEST_SCORE_KEY = 'duelbox_parry_sphere_best_score';
-const BEST_WAVE_KEY = 'duelbox_parry_sphere_best_wave';
+const BEST_SCORE_KEY = 'clashpop_parry_sphere_best_score';
+const BEST_WAVE_KEY = 'clashpop_parry_sphere_best_wave';
 
 const BLADE_SKINS = [
   { id: 'cyan', label: 'Cyber Cyan', color: 0x38bdf8, cost: 0 },

@@ -55,8 +55,8 @@ interface RoomDef {
   group: THREE.Group;
 }
 
-const BEST_SCORE_KEY = 'duelbox_hotel_doors_best_score';
-const BEST_DOOR_KEY = 'duelbox_hotel_doors_best_wave';
+const BEST_SCORE_KEY = 'clashpop_hotel_doors_best_score';
+const BEST_DOOR_KEY = 'clashpop_hotel_doors_best_wave';
 const GOAL_DOOR = 50;
 
 function makeDoorNumberTexture(label: string, brassTint = '#d9a441'): THREE.CanvasTexture {

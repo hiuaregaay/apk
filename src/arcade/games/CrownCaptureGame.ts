@@ -224,7 +224,7 @@ export class CrownCaptureGame implements ArcadeGameInstance {
   }
 
   public render(ctx: CanvasRenderingContext2D, viewportW: number, viewportH: number): void {
-    ctx.fillStyle = '#0F172A';
+    ctx.fillStyle = this.ctx.match.arenaIndex === 1 ? '#B8E99A' : '#F6DFB0';
     ctx.fillRect(0, 0, viewportW, viewportH);
 
     ctx.save();
@@ -232,7 +232,7 @@ export class CrownCaptureGame implements ArcadeGameInstance {
 
     const theme: PatternTheme =
       this.ctx.match.arenaIndex === 1 ? 'grass' : 'sand';
-    drawBlock25D(ctx, 32, 32, this.worldWidth - 64, this.worldHeight - 64, 18, '#FBBF24', '#92400E', '#111111', 22);
+    drawBlock25D(ctx, 32, 32, this.worldWidth - 64, this.worldHeight - 64, 18, '#F5B422', '#B45309', '#232A32', 22);
     ctx.save();
     ctx.beginPath();
     ctx.roundRect(36, 36, this.worldWidth - 72, this.worldHeight - 72, 18);
@@ -241,17 +241,17 @@ export class CrownCaptureGame implements ArcadeGameInstance {
     ctx.restore();
 
     for (const jp of this.jumpPads) {
-      drawCylinder25D(ctx, jp.x, jp.y, jp.r * (1 + jp.pulse * 0.2), 10, '#38BDF8', '#0284C7', '#111111');
+      drawCylinder25D(ctx, jp.x, jp.y, jp.r * (1 + jp.pulse * 0.2), 10, '#1DA1E8', '#0284C7', '#232A32');
     }
 
     for (const blk of this.blocks) {
-      drawBlock25D(ctx, blk.x, blk.y, blk.w, blk.h, 14, '#CBD5E1', '#475569', '#111111', 8);
+      drawBlock25D(ctx, blk.x, blk.y, blk.w, blk.h, 14, '#E2E8F0', '#94A3B8', '#232A32', 8);
     }
 
     // Dropped Crown on pedestal
     if (this.crownOwner === null) {
       const bob = Math.sin(this.timeElapsed * 5) * 5;
-      drawCylinder25D(ctx, this.crownX, this.crownY, 22, 8, '#FACC15', '#B45309', '#111111');
+      drawCylinder25D(ctx, this.crownX, this.crownY, 22, 8, '#F5B422', '#B45309', '#232A32');
       ctx.fillStyle = '#FEF08A';
       ctx.font = '800 18px "Fredoka", sans-serif';
       ctx.textAlign = 'center';

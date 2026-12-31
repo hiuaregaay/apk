@@ -15,12 +15,12 @@ const mainActivityPath = path.join(
   'main',
   'java',
   'com',
-  'duelbox',
-  'arcade',
+  'clashpop',
+  'party',
   'MainActivity.java',
 );
 
-const mainActivityJava = `package com.duelbox.arcade;
+const mainActivityJava = `package com.clashpop.party;
 
 import android.os.Build;
 import android.os.Bundle;
@@ -70,7 +70,7 @@ fs.mkdirSync(path.dirname(mainActivityPath), { recursive: true });
 fs.writeFileSync(mainActivityPath, mainActivityJava, 'utf8');
 console.log('Patched MainActivity.java for sticky immersive fullscreen.');
 
-// 2. Patch res/values/styles.xml so launch background is dark arcade navy (#182230) with zero white flash
+// 2. Patch res/values/styles.xml so launch background is deep indigo-plum (#261F47) with zero white flash
 const stylesPath = path.join(androidRoot, 'app', 'src', 'main', 'res', 'values', 'styles.xml');
 const stylesXml = `<?xml version="1.0" encoding="utf-8"?>
 <resources>
@@ -104,13 +104,13 @@ fs.mkdirSync(path.dirname(stylesPath), { recursive: true });
 fs.writeFileSync(stylesPath, stylesXml, 'utf8');
 console.log('Patched styles.xml for dark fullscreen launch.');
 
-// 3. Ensure res/values/colors.xml defines #182230 and update ic_launcher_background.xml without duplicate keys
+// 3. Ensure res/values/colors.xml defines #261F47 and update ic_launcher_background.xml
 const colorsPath = path.join(androidRoot, 'app', 'src', 'main', 'res', 'values', 'colors.xml');
 const colorsXml = `<?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="colorPrimary">#182230</color>
-    <color name="colorPrimaryDark">#111822</color>
-    <color name="colorAccent">#FFC107</color>
+    <color name="colorPrimary">#261F47</color>
+    <color name="colorPrimaryDark">#1A1533</color>
+    <color name="colorAccent">#FFB800</color>
 </resources>
 `;
 fs.writeFileSync(colorsPath, colorsXml, 'utf8');
@@ -126,11 +126,11 @@ const launcherBgPath = path.join(
 );
 const launcherBgXml = `<?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="ic_launcher_background">#182230</color>
+    <color name="ic_launcher_background">#261F47</color>
 </resources>
 `;
 fs.writeFileSync(launcherBgPath, launcherBgXml, 'utf8');
-console.log('Patched colors.xml and ic_launcher_background.xml with DUELBOX palette.');
+console.log('Patched colors.xml and ic_launcher_background.xml with CLASHPOP palette.');
 
 // 4. Patch AndroidManifest.xml to allow smooth screen rotation and hardware acceleration
 const manifestPath = path.join(androidRoot, 'app', 'src', 'main', 'AndroidManifest.xml');

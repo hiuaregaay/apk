@@ -106,10 +106,10 @@ const ARENA_PALETTES: ArenaPalette[] = [
   },
   // 2: Arctic Glacier
   {
-    skyTop: '#0F172A',
-    skyMid: '#1E3A8A',
-    skyBot: '#67E8F9',
-    sunColor: 'rgba(165, 243, 252, 0.36)',
+    skyTop: '#0EA5E9',
+    skyMid: '#38BDF8',
+    skyBot: '#E0F2FE',
+    sunColor: 'rgba(255, 255, 255, 0.5)',
     tiles: [
       { top: '#67E8F9', light: '#CFFAFE', side: '#0E7490', rim: '#ECFEFF' },
       { top: '#93C5FD', light: '#DBEAFE', side: '#1D4ED8', rim: '#EFF6FF' },

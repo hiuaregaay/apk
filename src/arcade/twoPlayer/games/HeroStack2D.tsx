@@ -5,7 +5,7 @@ import { TwoPlayerGameProps } from '../TwoPlayerProps';
 const PHYS_SCALE = 50;
 const PLATFORM_WORLD_W = 6.2;
 const PLATFORM_WORLD_H = 0.44;
-const BEST_STORAGE_KEY = 'duelbox_herostack_best_v1';
+const BEST_STORAGE_KEY = 'clashpop_herostack_best_v1';
 
 interface HeroPart {
   kind: 'circle' | 'rect';
@@ -263,11 +263,14 @@ export const HeroStack2D: React.FC<TwoPlayerGameProps> = ({
   flipTopPlayer,
   audio,
   roundKey,
+  paused = false,
   onScoreChange,
   onGameOver,
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const pausedRef = useRef(Boolean(paused));
+  pausedRef.current = Boolean(paused);
   const [bestCount, setBestCount] = useState<number>(() => {
     try { return Number(localStorage.getItem(BEST_STORAGE_KEY) ?? '0') || 0; } catch { return 0; }
   });
@@ -321,8 +324,44 @@ export const HeroStack2D: React.FC<TwoPlayerGameProps> = ({
     };
 
     let engine = makeWorld();
-    interface Piece { body: Matter.Body; spec: HeroSpec; comXWorld: number; comYWorld: number }
+    interface Piece { body: Matter.Body; spec: HeroSpec; comXWorld: number; comYWorld: number; squashAge: number }
+    interface Particle2D {
+      x: number;
+      y: number;
+      vx: number;
+      vy: number;
+      r: number;
+      color: string;
+      life: number;
+      maxLife: number;
+      isStar?: boolean;
+      gravity?: number;
+    }
     let pieces: Piece[] = [];
+    const particles: Particle2D[] = [];
+
+    const spawnBurst = (wx: number, wy: number, color: string, count = 14, speed = 3.8) => {
+      for (let i = 0; i < count; i++) {
+        const a = Math.random() * Math.PI * 2;
+        const sp = speed * (0.4 + Math.random() * 0.9);
+        particles.push({
+          x: wx, y: wy, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp,
+          r: 0.08 + Math.random() * 0.08, color: i % 3 === 0 ? '#FFFFFF' : color,
+          life: 0.45 + Math.random() * 0.2, maxLife: 0.65, gravity: 5.5,
+        });
+      }
+    };
+
+    const spawnStarPuff = (wx: number, wy: number) => {
+      const angles = [Math.PI * 0.25, Math.PI * 0.75, Math.PI * 1.25, Math.PI * 1.75];
+      for (const a of angles) {
+        particles.push({
+          x: wx + Math.cos(a) * 0.35, y: wy + Math.sin(a) * 0.35,
+          vx: Math.cos(a) * 2.4, vy: Math.sin(a) * 2.4,
+          r: 0.24, color: '#FFFFFF', life: 0.46, maxLife: 0.46, isStar: true, gravity: 0.6,
+        });
+      }
+    };
 
     const shuffle = (excludeId?: number) => {
       const arr = [...HERO_ROSTER];
@@ -372,7 +411,7 @@ export const HeroStack2D: React.FC<TwoPlayerGameProps> = ({
       const { body, comXWorld, comYWorld } = createHeroBody(cur, aimX, getSpawnY(), aimAngle);
       Matter.World.add(engine.world, body);
       lastDropper = turn;
-      pieces.push({ body, spec: cur, comXWorld, comYWorld });
+      pieces.push({ body, spec: cur, comXWorld, comYWorld, squashAge: 99 });
       phase = 'settling'; settleElapsed = 0;
       callbacksRef.current.audio.playBounce();
       banner = 'HOLDING LANE...';
@@ -382,21 +421,36 @@ export const HeroStack2D: React.FC<TwoPlayerGameProps> = ({
     let last = performance.now(); let elapsed = 0; let raf = 0;
     const frame = (now: number) => {
       const dt = Math.min(0.033, Math.max(0.001, (now - last) / 1000));
-      last = now; elapsed += dt;
-      Matter.Engine.update(engine, dt * 500);
-      Matter.Engine.update(engine, dt * 500);
+      last = now;
+      if (!pausedRef.current) {
+        elapsed += dt;
+        Matter.Engine.update(engine, dt * 500);
+        Matter.Engine.update(engine, dt * 500);
 
-      let topY = 0.5; let fellOff = false;
+      let topY = 0.5; let fellOff = false; let fellX = 0;
       for (const p of pieces) {
+        if (p.squashAge < 1) p.squashAge += dt;
         const wy = -p.body.position.y / PHYS_SCALE;
         const wx = p.body.position.x / PHYS_SCALE;
         if (Math.hypot(p.body.velocity.x, p.body.velocity.y) < 0.25 && Math.abs(p.body.angularVelocity) < 0.025) {
           Matter.Body.setAngularVelocity(p.body, p.body.angularVelocity * 0.85);
         }
         if (wy + p.spec.h * 0.5 > topY) topY = wy + p.spec.h * 0.5;
-        if (wy < -1.8 || Math.abs(wx) > 5.2) fellOff = true;
+        if (wy < -1.8 || Math.abs(wx) > 5.2) {
+          fellOff = true;
+          fellX = Math.max(-4, Math.min(4, wx));
+        }
       }
       peakY += (Math.max(0.8, topY) - peakY) * Math.min(1, dt * 6);
+
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const pt = particles[i];
+        pt.life -= dt;
+        if (pt.life <= 0) { particles.splice(i, 1); continue; }
+        pt.vy -= (pt.gravity ?? 5.5) * dt;
+        pt.x += pt.vx * dt;
+        pt.y += pt.vy * dt;
+      }
 
       if (!done) {
         if (phase === 'round_over') {
@@ -414,6 +468,7 @@ export const HeroStack2D: React.FC<TwoPlayerGameProps> = ({
           const winner: 1 | 2 = loser === 1 ? 2 : 1;
           if (winner === 1) w1++; else w2++;
           callbacksRef.current.audio.playExplosion();
+          spawnBurst(fellX, 0, winner === 1 ? '#1DA1E8' : '#F25041', 22, 5.2);
           callbacksRef.current.onScoreChange(w1, w2, `Stacked ${pieces.length} Heroes!`);
           if (w1 >= 2 || w2 >= 2) {
             done = true; phase = 'round_over';
@@ -456,9 +511,17 @@ export const HeroStack2D: React.FC<TwoPlayerGameProps> = ({
               try { localStorage.setItem(BEST_STORAGE_KEY, String(pieces.length)); } catch { /* ignore */ }
             }
             callbacksRef.current.audio.playCoin();
+            if (lp) {
+              lp.squashAge = 0;
+              const lx = lp.body.position.x / PHYS_SCALE;
+              const ly = -lp.body.position.y / PHYS_SCALE;
+              spawnStarPuff(lx, ly);
+              spawnBurst(lx, ly, '#FACC15', 8, 2.8);
+            }
             nextTurn(turn === 1 ? 2 : 1);
           }
         }
+      }
       }
 
       spanW += (7.4 + Math.max(0, peakY - 4.0) * 0.45 - spanW) * Math.min(1, dt * 4);
@@ -468,11 +531,11 @@ export const HeroStack2D: React.FC<TwoPlayerGameProps> = ({
       const sy = (wy: number) => viewH * 0.52 - (wy - camY) * pxU;
 
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      // Dawn Battlefield gradient sky
+      // Bright cartoon bold-ink sky gradient
       const grad = ctx.createLinearGradient(0, 0, 0, viewH);
-      grad.addColorStop(0, '#0F172A');
-      grad.addColorStop(0.55, '#1D4ED8');
-      grad.addColorStop(1, '#0F766E');
+      grad.addColorStop(0, '#58B6F0');
+      grad.addColorStop(0.6, '#A6E1FA');
+      grad.addColorStop(1, '#E6F7FF');
       ctx.fillStyle = grad;
       ctx.fillRect(0, 0, viewW, viewH);
 
@@ -498,17 +561,55 @@ export const HeroStack2D: React.FC<TwoPlayerGameProps> = ({
         ctx.save();
         ctx.translate(sx(p.body.position.x / PHYS_SCALE), sy(-p.body.position.y / PHYS_SCALE));
         ctx.rotate(p.body.angle);
+        if (p.squashAge < 0.45) {
+          const sq = Math.sin(p.squashAge * 24) * Math.exp(-p.squashAge * 8) * 0.14;
+          ctx.scale(1 + sq, 1 - sq);
+        }
         ctx.drawImage(sp, (-p.comXWorld - p.spec.w * 0.5) * pxU, (-p.comYWorld - p.spec.h * 0.5) * pxU, p.spec.w * pxU, p.spec.h * pxU);
         ctx.restore();
       }
       if (phase === 'aim' && !done) {
         const sp = getHeroSprite(cur);
+        const breath = Math.sin(elapsed * 4.6) * 0.035;
         ctx.save();
         ctx.translate(sx(aimX), sy(getSpawnY() + Math.sin(elapsed * 4) * 0.06));
         ctx.rotate(-visAngle);
+        ctx.scale(1 + breath, 1 - breath);
         ctx.drawImage(sp, -cur.w * 0.5 * pxU, -cur.h * 0.5 * pxU, cur.w * pxU, cur.h * pxU);
         ctx.restore();
       }
+
+      for (const pt of particles) {
+        const alpha = Math.max(0, pt.life / pt.maxLife);
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        const px = sx(pt.x);
+        const py = sy(pt.y);
+        if (pt.isStar) {
+          const r = pt.r * pxU * (0.65 + (1 - alpha) * 0.45);
+          ctx.translate(px, py);
+          ctx.beginPath();
+          for (let i = 0; i < 8; i++) {
+            const rad = i % 2 === 0 ? r : r * 0.36;
+            const a = (i * Math.PI) / 4;
+            if (i === 0) ctx.moveTo(Math.cos(a) * rad, Math.sin(a) * rad);
+            else ctx.lineTo(Math.cos(a) * rad, Math.sin(a) * rad);
+          }
+          ctx.closePath();
+          ctx.fillStyle = pt.color;
+          ctx.strokeStyle = '#111111';
+          ctx.lineWidth = 2;
+          ctx.fill();
+          ctx.stroke();
+        } else {
+          ctx.fillStyle = pt.color;
+          ctx.beginPath();
+          ctx.arc(px, py, pt.r * pxU, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+      ctx.globalAlpha = 1;
 
       raf = requestAnimationFrame(frame);
     };
@@ -527,8 +628,13 @@ export const HeroStack2D: React.FC<TwoPlayerGameProps> = ({
     else actionRef.current.drop = true;
   };
 
+  const turnBorderHex = hud.turn === 2 ? '#F25041' : '#1DA1E8';
+
   return (
-    <div className="relative w-full h-full bg-[#0F172A] overflow-hidden select-none touch-none">
+    <div
+      className="relative w-full h-full bg-[#A6E1FA] overflow-hidden select-none touch-none"
+      style={{ boxShadow: `inset 0 0 0 9px ${turnBorderHex}` }}
+    >
       <div
         ref={containerRef}
         className={`relative w-full h-full transition-transform duration-500 ease-in-out ${rotated ? 'rotate-180' : 'rotate-0'}`}
@@ -548,23 +654,34 @@ export const HeroStack2D: React.FC<TwoPlayerGameProps> = ({
         onPointerCancel={() => { pointerDownRef.current = false; }}
       >
         <canvas ref={canvasRef} className="block w-full h-full" />
-        <div className="pointer-events-none absolute top-2.5 inset-x-0 border-b-2 border-dashed border-amber-300/35 px-4 pb-1 flex items-center justify-between text-[11px] font-display font-bold text-amber-200 z-10">
-          <span>⚔️ All-Time: {bestCount}</span>
-          <span>HEROES: {hud.stacked}</span>
+        <div className="pointer-events-none absolute top-2.5 inset-x-0 border-b-2 border-dashed border-[#232A32]/20 px-4 pb-1 flex items-center justify-between text-[11px] font-display font-bold text-[#232A32] z-10">
+          <span className="px-2 py-0.5 rounded-full bg-white/90 border-2 border-[#232A32] shadow-[0_2px_0_#232A32]">⚔️ Best: {bestCount}</span>
+          <span className="px-2 py-0.5 rounded-full bg-[#F5B422] border-2 border-[#232A32] shadow-[0_2px_0_#232A32]">HEROES: {hud.stacked}</span>
         </div>
+        {active && (
+          <div className="pointer-events-none absolute top-10 left-1/2 -translate-x-1/2 z-20">
+            <div
+              key={`${hud.turn}-${hud.stacked}`}
+              className="animate-turn-dome px-4 py-1 rounded-full bg-white border-[3px] border-[#232A32] shadow-[0_3px_0_#232A32] font-display font-bold text-[11px] uppercase tracking-wide whitespace-nowrap"
+              style={{ color: turnBorderHex }}
+            >
+              {hud.turn === 1 ? 'Blue Turn · Drag or Tap Drop' : 'Red Turn · Drag or Tap Drop'}
+            </div>
+          </div>
+        )}
         <div onPointerDown={(e) => e.stopPropagation()} className="pointer-events-none absolute bottom-2.5 inset-x-2 z-20 flex flex-col gap-1.5">
           <div className="flex items-center justify-between gap-2 max-w-md mx-auto w-full px-0.5">
-            <div className="flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-slate-900/95 border-[2.5px] border-amber-400 shadow-[0_3px_0_#111111]">
-              <span className="text-[10px] font-display font-bold text-white">{hud.hero.name}</span>
-              <span style={{ backgroundColor: ROLE_COLORS[hud.hero.role] }} className="px-1.5 py-0.5 rounded-full text-[8px] font-display font-bold text-zinc-950 uppercase">{hud.hero.role}</span>
+            <div className="flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white border-[2.5px] border-[#232A32] shadow-[0_3px_0_#232A32]">
+              <span className="text-[10px] font-display font-bold text-[#232A32]">{hud.hero.name}</span>
+              <span style={{ backgroundColor: ROLE_COLORS[hud.hero.role] }} className="px-1.5 py-0.5 rounded-full text-[8px] font-display font-bold text-[#232A32] border border-[#232A32] uppercase">{hud.hero.role}</span>
             </div>
-            <div className="px-2.5 py-0.5 rounded-full bg-zinc-950/90 border-2 border-white text-[10px] font-display font-bold text-amber-300 truncate max-w-[55%]">{hud.banner}</div>
+            <div className="px-2.5 py-0.5 rounded-full bg-[#F5B422] border-[2.5px] border-[#232A32] shadow-[0_3px_0_#232A32] text-[10px] font-display font-bold text-[#232A32] truncate max-w-[55%]">{hud.banner}</div>
           </div>
           <div className={`w-full max-w-md mx-auto flex items-center justify-center gap-2 ${active ? 'opacity-100 pointer-events-auto' : 'opacity-45 pointer-events-none'}`}>
-            <button type="button" onPointerDown={(e) => { e.preventDefault(); e.stopPropagation(); trigger('l'); }} onPointerUp={() => trigger('s')} onPointerLeave={() => trigger('s')} className="px-4 py-2.5 rounded-xl bg-white/95 text-zinc-950 font-display font-bold text-sm border-[3px] border-zinc-950 shadow-[0_3px_0_#111111] cursor-pointer">◀</button>
-            <button type="button" onPointerDown={(e) => { e.preventDefault(); e.stopPropagation(); trigger('rot'); }} className="px-3.5 py-2.5 rounded-xl bg-amber-300 text-zinc-950 font-display font-bold text-xs border-[3px] border-zinc-950 shadow-[0_3px_0_#111111] cursor-pointer">↻ ROTATE</button>
-            <button type="button" onPointerDown={(e) => { e.preventDefault(); e.stopPropagation(); trigger('drop'); }} className={`flex-1 max-w-[165px] py-2.5 rounded-2xl font-display font-bold text-sm border-[3px] border-zinc-950 shadow-[0_4px_0_#111111] cursor-pointer ${hud.turn === 2 ? 'bg-[#FF3B30] text-white' : 'bg-[#F59E0B] text-zinc-950'}`}>DROP!</button>
-            <button type="button" onPointerDown={(e) => { e.preventDefault(); e.stopPropagation(); trigger('r'); }} onPointerUp={() => trigger('s')} onPointerLeave={() => trigger('s')} className="px-4 py-2.5 rounded-xl bg-white/95 text-zinc-950 font-display font-bold text-sm border-[3px] border-zinc-950 shadow-[0_3px_0_#111111] cursor-pointer">▶</button>
+            <button type="button" onPointerDown={(e) => { e.preventDefault(); e.stopPropagation(); trigger('l'); }} onPointerUp={() => trigger('s')} onPointerLeave={() => trigger('s')} className="px-4 py-2.5 rounded-xl bg-white text-[#232A32] font-display font-bold text-sm border-[3px] border-[#232A32] shadow-[0_3px_0_#232A32] cursor-pointer">◀</button>
+            <button type="button" onPointerDown={(e) => { e.preventDefault(); e.stopPropagation(); trigger('rot'); }} className="px-3.5 py-2.5 rounded-xl bg-[#F5B422] text-[#232A32] font-display font-bold text-xs border-[3px] border-[#232A32] shadow-[0_3px_0_#232A32] cursor-pointer">↻ ROTATE</button>
+            <button type="button" onPointerDown={(e) => { e.preventDefault(); e.stopPropagation(); trigger('drop'); }} className={`flex-1 max-w-[165px] py-2.5 rounded-2xl font-display font-bold text-sm border-[3px] border-[#232A32] shadow-[0_4px_0_#232A32] cursor-pointer text-white ${hud.turn === 2 ? 'bg-[#F25041]' : 'bg-[#1DA1E8]'}`}>DROP!</button>
+            <button type="button" onPointerDown={(e) => { e.preventDefault(); e.stopPropagation(); trigger('r'); }} onPointerUp={() => trigger('s')} onPointerLeave={() => trigger('s')} className="px-4 py-2.5 rounded-xl bg-white text-[#232A32] font-display font-bold text-sm border-[3px] border-[#232A32] shadow-[0_3px_0_#232A32] cursor-pointer">▶</button>
           </div>
         </div>
       </div>

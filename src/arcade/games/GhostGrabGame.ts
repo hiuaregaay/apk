@@ -272,13 +272,13 @@ export class GhostGrabGame implements ArcadeGameInstance {
   }
 
   public render(ctx: CanvasRenderingContext2D, viewportW: number, viewportH: number): void {
-    ctx.fillStyle = '#0f0a1e';
+    ctx.fillStyle = this.ctx.match.arenaIndex === 1 ? '#B8E99A' : '#DDD6FE';
     ctx.fillRect(0, 0, viewportW, viewportH);
 
     ctx.save();
     this.ctx.camera.applyTransform(ctx, this.worldWidth, this.worldHeight, viewportW, viewportH);
 
-    drawBlock25D(ctx, 26, 20, this.worldWidth - 52, this.worldHeight - 40, 14, '#5c3d2c', '#291a12', '#09050e', 20);
+    drawBlock25D(ctx, 26, 20, this.worldWidth - 52, this.worldHeight - 40, 14, '#9A6B4A', '#6B4226', '#232A32', 20);
     ctx.save();
     ctx.beginPath();
     ctx.roundRect(36, 28, this.worldWidth - 72, this.worldHeight - 56, 12);

@@ -74,8 +74,8 @@ interface CoinNode {
   mesh: THREE.Mesh;
 }
 
-const BEST_SCORE_KEY = 'duelbox_skyline_tower_best_score';
-const BEST_STAGE_KEY = 'duelbox_skyline_tower_best_wave';
+const BEST_SCORE_KEY = 'clashpop_skyline_tower_best_score';
+const BEST_STAGE_KEY = 'clashpop_skyline_tower_best_wave';
 const TOTAL_SECTIONS = 6;
 const SECTION_HEIGHT = 10.5;
 const TOP_HEIGHT = TOTAL_SECTIONS * SECTION_HEIGHT + 2;

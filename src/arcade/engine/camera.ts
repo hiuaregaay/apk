@@ -3,9 +3,24 @@ export class SharedCamera {
   public y = 0;
   public zoom = 1;
   private shakeAmp = 0;
+  private hitStopTimer = 0;
 
   public get shakeAmount(): number {
     return this.shakeAmp;
+  }
+
+  public get isHitStopped(): boolean {
+    return this.hitStopTimer > 0;
+  }
+
+  public triggerHitStop(seconds = 0.055): void {
+    this.hitStopTimer = Math.max(this.hitStopTimer, seconds);
+  }
+
+  public consumeHitStop(dt: number): boolean {
+    if (this.hitStopTimer <= 0) return false;
+    this.hitStopTimer = Math.max(0, this.hitStopTimer - dt);
+    return true;
   }
 
   public reset(x = 0, y = 0, zoom = 1): void {
@@ -13,11 +28,18 @@ export class SharedCamera {
     this.y = y;
     this.zoom = zoom;
     this.shakeAmp = 0;
+    this.hitStopTimer = 0;
   }
 
   public addShake(amount: number, enabled = true): void {
     if (!enabled) return;
-    this.shakeAmp = Math.min(26, Math.max(this.shakeAmp, amount));
+    this.shakeAmp = Math.min(28, Math.max(this.shakeAmp, amount));
+  }
+
+  public decayShake(dt: number): void {
+    if (this.shakeAmp > 0) {
+      this.shakeAmp = Math.max(0, this.shakeAmp - dt * 38);
+    }
   }
 
   public update(

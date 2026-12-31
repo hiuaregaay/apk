@@ -828,7 +828,7 @@ export const PhysicsNumberWheel: React.FC<PhysicsNumberWheelProps> = ({
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}
         onPointerCancel={handlePointerUp}
-        className={`w-[184px] h-[184px] sm:w-[208px] sm:h-[208px] short-landscape:w-[118px] short-landscape:h-[118px] tablet-landscape:w-[164px] tablet-landscape:h-[164px] block touch-none ${
+        className={`w-[228px] h-[228px] sm:w-[272px] sm:h-[272px] short-landscape:w-[164px] short-landscape:h-[164px] tablet-landscape:w-[224px] tablet-landscape:h-[224px] block touch-none drop-shadow-[0_14px_24px_rgba(0,0,0,0.55)] ${
           !isBot && phase === 'idle' && !disabled
             ? 'cursor-grab active:cursor-grabbing hover:scale-[1.03] transition-transform'
             : 'cursor-default'

@@ -4,7 +4,7 @@ import { ArcadeAudio } from './arcade/audio/ArcadeAudio';
 import { AdventureBoardStage } from './arcade/components/AdventureBoardStage';
 import { AdventureSetupConfig, AdventureSetupModal } from './arcade/components/AdventureSetupModal';
 import { ArcadeLauncher } from './arcade/components/ArcadeLauncher';
-import { ArcadeSettingsModal } from './arcade/components/ArcadeSettingsModal';
+import { ArcadeSettingsModal, SettingsModalTab } from './arcade/components/ArcadeSettingsModal';
 import { BootSplashScreen } from './arcade/components/BootSplashScreen';
 import { CelebrationPodium, PodiumRewardEntry } from './arcade/components/CelebrationPodium';
 import { OfflineIndicator } from './arcade/components/FullscreenInstallControls';
@@ -15,28 +15,32 @@ import { PartyCupModal } from './arcade/components/PartyCupModal';
 import { StartMenu } from './arcade/components/StartMenu';
 import { ADVENTURE_BOARDS, getRaceProgressPct, pickNextTrophyNodeId } from './arcade/data/adventureBoards';
 import { MAX_ADVENTURE_ITEMS, pickRandomAdventureItem } from './arcade/data/adventureItems';
-import { pickTieredAdventureReward } from './arcade/data/equipmentCatalog';
+import { pickTieredAdventureReward, EQUIPMENT_CATALOG } from './arcade/data/equipmentCatalog';
 import { GAMES_CATALOG, PLAYER_COLORS } from './arcade/data/gamesCatalog';
 import {
+  ArcadeStats,
+  awardBonusCrowns,
   clearAdventureMatch,
+  completeDailyChallenge,
+  DailyChallengeState,
+  getDailyChallengeSpec,
+  getTodayDateKey,
   loadAdventureMatch,
   loadArcadeSettings,
+  loadArcadeStats,
+  loadDailyChallengeState,
   loadPlayerCharacters,
   loadPlayerLoadouts,
   loadUnlockedEquipment,
+  recordArcadeMatch,
+  resetArcadeStats,
   saveAdventureMatch,
   saveArcadeSettings,
   savePlayerCharacters,
   savePlayerLoadouts,
   saveUnlockedEquipment,
 } from './arcade/storage';
-import { JadeSightStage } from './arcade/solo/jadeSight/JadeSightStage';
-import { SkylineTowerStage } from './arcade/solo/games/SkylineTowerStage';
-import { ParrySphereStage } from './arcade/solo/games/ParrySphereStage';
-import { HotelDoorsStage } from './arcade/solo/games/HotelDoorsStage';
-import { DisasterIslandStage } from './arcade/solo/games/DisasterIslandStage';
-import { GunLadderStage } from './arcade/solo/games/GunLadderStage';
-import { WheelOfDecisionsStage } from './arcade/solo/games/WheelOfDecisionsStage';
+import { StickmanSoloStage } from './arcade/solo/games/StickmanSoloGames';
 import { SOLO_GAMES, SoloGameId } from './arcade/solo/soloCatalog';
 import { TWO_PLAYER_GAMES } from './arcade/twoPlayer/twoPlayerCatalog';
 import { TwoPlayerStage } from './arcade/twoPlayer/TwoPlayerStage';
@@ -45,6 +49,7 @@ import {
   AdventureMatchState,
   ArcadeSettings,
   BoardPlayerState,
+  BotDifficulty,
   CharacterId,
   EquipmentItemId,
   GameId,
@@ -57,13 +62,17 @@ import {
   TwoPlayerOpponentMode,
 } from './arcade/types';
 
-function pickRandomSeven<T>(items: T[]): T[] {
+function pickRandomN<T>(items: T[], count = 7): T[] {
   const copy = [...items];
   for (let i = copy.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
     [copy[i], copy[j]] = [copy[j], copy[i]];
   }
-  return copy.slice(0, Math.min(7, copy.length));
+  return copy.slice(0, Math.min(count, copy.length));
+}
+
+function pickRandomSeven<T>(items: T[]): T[] {
+  return pickRandomN(items, 7);
 }
 
 const DUEL_ID_SET = new Set<string>(TWO_PLAYER_GAMES.map((g) => g.id));
@@ -99,12 +108,14 @@ export default function App() {
   const [activeSoloGameId, setActiveSoloGameId] = useState<SoloGameId | null>(null);
   const [playerCount, setPlayerCount] = useState<2 | 3 | 4>(2);
   const [twoPlayerOpponent, setTwoPlayerOpponent] = useState<TwoPlayerOpponentMode>('local_2p');
+  const [botDifficulty, setBotDifficulty] = useState<BotDifficulty>('normal');
+  const [sessionScores, setSessionScores] = useState<{ p1: number; p2: number }>({ p1: 0, p2: 0 });
 
   const [booting, setBooting] = useState(true);
   const [transition, setTransition] = useState<TransitionPayload | null>(null);
   const transitionTimers = useRef<number[]>([]);
 
-  const [screen, setScreen] = useState<'menu' | 'hub'>('menu');
+  const [screen, setScreen] = useState<'menu' | 'hub'>('hub');
   const [activeTwoPlayerGameId, setActiveTwoPlayerGameId] = useState<TwoPlayerGameId | null>(null);
   const [setupGameId, setSetupGameId] = useState<GameId | null>(null);
   const [activeMatch, setActiveMatch] = useState<MatchSettings | null>(null);
@@ -121,10 +132,28 @@ export default function App() {
   const [adventureRewards, setAdventureRewards] = useState<PodiumRewardEntry[]>([]);
 
   const [showSettings, setShowSettings] = useState(false);
+  const [settingsTab, setSettingsTab] = useState<SettingsModalTab>('settings');
+  const [arcadeStats, setArcadeStats] = useState<ArcadeStats>(() => loadArcadeStats());
+  const [dailyState, setDailyState] = useState<DailyChallengeState>(() => loadDailyChallengeState());
+  const [activeDailyBots, setActiveDailyBots] = useState<number[] | undefined>(undefined);
+  const [dailyRewardSummary, setDailyRewardSummary] = useState<{
+    headline: string;
+    subline: string;
+    rewardEntry?: PodiumRewardEntry;
+  } | null>(null);
   const [showCredits, setShowCredits] = useState(false);
 
+  const todayKey = getTodayDateKey();
+  const dailySpec = useMemo(() => getDailyChallengeSpec(todayKey), [todayKey]);
+  const dailyGameMeta = useMemo(
+    () => GAMES_CATALOG.find((g) => g.id === dailySpec.gameId) ?? GAMES_CATALOG[0],
+    [dailySpec.gameId],
+  );
+  const dailyCompletedToday =
+    dailyState.lastCompletedDate === todayKey || dailyState.completedDates.includes(todayKey);
+
   const runTransition = useCallback(
-    (title: string, subtitle: string, accent: string, swap: () => void, holdMs = 360) => {
+    (title: string, subtitle: string, accent: string, swap: () => void, holdMs = 260) => {
       transitionTimers.current.forEach((id) => window.clearTimeout(id));
       transitionTimers.current = [];
       setTransition({ title, subtitle, accent, phase: 'closing' });
@@ -132,15 +161,15 @@ export default function App() {
       const t1 = window.setTimeout(() => {
         swap();
         setTransition({ title, subtitle, accent, phase: 'hold' });
-      }, 270);
+      }, 210);
 
       const t2 = window.setTimeout(() => {
         setTransition({ title, subtitle, accent, phase: 'opening' });
-      }, 270 + holdMs);
+      }, 210 + holdMs);
 
       const t3 = window.setTimeout(() => {
         setTransition(null);
-      }, 270 + holdMs + 300);
+      }, 210 + holdMs + 240);
 
       transitionTimers.current = [t1, t2, t3];
     },
@@ -182,7 +211,7 @@ export default function App() {
     audio.playPowerup();
     runTransition(
       '1P SOLO',
-      `${SOLO_GAMES.length} Roblox-Inspired 1P Games`,
+      `${SOLO_GAMES.length} Rebuilt 1P Arcade Games`,
       '#22C55E',
       () => {
         setSoloMode(true);
@@ -217,14 +246,15 @@ export default function App() {
     (count: 2 | 3 | 4, opponent?: TwoPlayerOpponentMode) => {
       audio.unlock();
       audio.playPowerup();
-      const label = count === 2 ? (opponent === 'vs_cpu' ? '1P VS BOT' : '2P GAMES') : `${count}P GAMES`;
+      const label = count === 2 ? (opponent === 'vs_cpu' ? '1P VS BOT' : '2P DUELS') : `${count}P ARENAS`;
       const accent = count === 2 ? '#29B6F6' : count === 3 ? '#22C55E' : '#FFC107';
-      const total = TWO_PLAYER_GAMES.length + GAMES_CATALOG.length;
       runTransition(
         label,
-        opponent === 'vs_cpu'
-          ? `${TWO_PLAYER_GAMES.length} Bot-Ready Duels`
-          : `${total} Games · Duels + Party Arenas`,
+        count === 2
+          ? opponent === 'vs_cpu'
+            ? `${TWO_PLAYER_GAMES.length} Bot-Ready Duels`
+            : `${TWO_PLAYER_GAMES.length} Exclusive Head-to-Head Duels`
+          : `${GAMES_CATALOG.length} Exclusive Party Arenas`,
         accent,
         () => {
           setSoloMode(false);
@@ -247,11 +277,13 @@ export default function App() {
       const opp = opponent ?? twoPlayerOpponent;
       if (opponent) setTwoPlayerOpponent(opponent);
       const queue =
-        count === 2 && opp === 'vs_cpu'
+        count === 2
           ? pickRandomSeven(TWO_PLAYER_GAMES.map((g) => g.id))
-          : pickRandomSeven(ALL_GAME_IDS);
+          : pickRandomSeven(GAMES_CATALOG.map((g) => g.id));
 
       setActiveMatch(null);
+      setActiveDailyBots(undefined);
+      setDailyRewardSummary(null);
       setActiveTwoPlayerGameId(null);
       setSetupGameId(null);
       setTournament({
@@ -269,17 +301,29 @@ export default function App() {
     [audio, twoPlayerOpponent],
   );
 
-  const handleRerollCup = useCallback(() => {
-    audio.playUiClick();
-    setTournament((prev) => {
-      if (!prev) return null;
-      const queue =
-        prev.playerCount === 2 && prev.opponentMode === 'vs_cpu'
-          ? pickRandomSeven(TWO_PLAYER_GAMES.map((g) => g.id))
-          : pickRandomSeven(ALL_GAME_IDS);
-      return { ...prev, queue };
-    });
-  }, [audio]);
+  const handleRerollCup = useCallback(
+    (length?: 3 | 5 | 7) => {
+      audio.playUiClick();
+      setTournament((prev) => {
+        if (!prev) return null;
+        const count = length ?? prev.queue.length;
+        const queue =
+          prev.playerCount === 2
+            ? pickRandomN(TWO_PLAYER_GAMES.map((g) => g.id), count)
+            : pickRandomN(GAMES_CATALOG.map((g) => g.id), count);
+        return { ...prev, queue };
+      });
+    },
+    [audio],
+  );
+
+  const handleUpdateCupQueue = useCallback(
+    (queue: (GameId | TwoPlayerGameId)[]) => {
+      audio.playUiClick();
+      setTournament((prev) => (prev ? { ...prev, queue } : null));
+    },
+    [audio],
+  );
 
   const handleStartNextCupGame = useCallback(() => {
     audio.unlock();
@@ -333,7 +377,30 @@ export default function App() {
         const nextScores = prev.scores.map((s, i) => s + (pointsAwarded[i] ?? 0));
         const nextIndex = prev.currentIndex + 1;
         const done = nextIndex >= prev.queue.length;
-        if (done) audio.playCupFanfare();
+        if (done) {
+          audio.playCupFanfare();
+          const maxS = Math.max(...nextScores);
+          const cupWinners = nextScores
+            .map((sc, i) => (sc === maxS ? i : -1))
+            .filter((i) => i >= 0);
+          setArcadeStats((st) =>
+            recordArcadeMatch(st, {
+              title: `${prev.queue.length}-Game 2P Cup`,
+              modeLabel: 'Party Cup',
+              playerCount: prev.playerCount,
+              winnerIndices: cupWinners,
+              winnerLabel:
+                cupWinners.length > 1
+                  ? 'Tie!'
+                  : cupWinners[0] === 0
+                    ? 'P1 Crown'
+                    : prev.opponentMode === 'vs_cpu'
+                      ? 'BOT Crown'
+                      : 'P2 Crown',
+              isCrown: true,
+            }),
+          );
+        }
 
         return {
           ...prev,
@@ -375,7 +442,26 @@ export default function App() {
         const nextScores = prev.scores.map((s, i) => s + (pointsAwarded[i] ?? 0));
         const nextIndex = prev.currentIndex + 1;
         const done = nextIndex >= prev.queue.length;
-        if (done) audio.playCupFanfare();
+        if (done) {
+          audio.playCupFanfare();
+          const maxS = Math.max(...nextScores);
+          const cupWinners = nextScores
+            .map((sc, i) => (sc === maxS ? i : -1))
+            .filter((i) => i >= 0);
+          setArcadeStats((st) =>
+            recordArcadeMatch(st, {
+              title: `${prev.queue.length}-Game ${prev.playerCount}P Cup`,
+              modeLabel: 'Party Cup',
+              playerCount: prev.playerCount,
+              winnerIndices: cupWinners,
+              winnerLabel:
+                cupWinners.length > 1
+                  ? 'Tie!'
+                  : `${PLAYER_COLORS[cupWinners[0]]?.label ?? `P${cupWinners[0] + 1}`} Crown`,
+              isCrown: true,
+            }),
+          );
+        }
 
         return {
           ...prev,
@@ -451,25 +537,58 @@ export default function App() {
   }, [audio]);
 
   const handleSelectTwoPlayerGame = useCallback(
-    (gameId: TwoPlayerGameId) => {
+    (
+      gameId: TwoPlayerGameId,
+      opponentOverride?: TwoPlayerOpponentMode,
+      difficultyOverride?: BotDifficulty,
+    ) => {
       audio.unlock();
       audio.playPowerup();
+      const opp = opponentOverride ?? twoPlayerOpponent;
+      if (opponentOverride) setTwoPlayerOpponent(opponentOverride);
+      if (difficultyOverride) setBotDifficulty(difficultyOverride);
       const meta = TWO_PLAYER_GAMES.find((g) => g.id === gameId);
       const subtitle =
         playerCount > 2
           ? `${playerCount}-Player ${playerCount === 4 ? 'Bracket / 2v2' : 'Round-Robin'} · Loading`
-          : twoPlayerOpponent === 'vs_cpu'
-            ? '1P vs Bot · Loading Arena'
-            : '2-Player Duel · Loading Arena';
+          : opp === 'vs_cpu'
+            ? `1P vs Bot (${(difficultyOverride ?? botDifficulty).toUpperCase()})`
+            : '2-Player Duel · Get Ready!';
       runTransition(
-        meta?.title ?? 'Duel Game',
+        meta?.title ?? 'DUEL',
         subtitle,
-        '#29B6F6',
+        '#1DA1E8',
         () => setActiveTwoPlayerGameId(gameId),
-        340,
+        280,
       );
     },
-    [audio, playerCount, twoPlayerOpponent, runTransition],
+    [audio, playerCount, twoPlayerOpponent, botDifficulty, runTransition],
+  );
+
+  const handleMatchWinner = useCallback(
+    (winner: 1 | 2 | 'draw') => {
+      if (winner === 1) setSessionScores((prev) => ({ ...prev, p1: prev.p1 + 1 }));
+      else if (winner === 2) setSessionScores((prev) => ({ ...prev, p2: prev.p2 + 1 }));
+      const gameTitle =
+        TWO_PLAYER_GAMES.find((g) => g.id === activeTwoPlayerGameId)?.title ?? '2P Duel';
+      setArcadeStats((st) =>
+        recordArcadeMatch(st, {
+          title: gameTitle,
+          modeLabel: twoPlayerOpponent === 'vs_cpu' ? '1P vs Bot' : '2P Duel',
+          playerCount: 2,
+          winnerIndices: winner === 1 ? [0] : winner === 2 ? [1] : [0, 1],
+          winnerLabel:
+            winner === 'draw'
+              ? 'Draw'
+              : winner === 1
+                ? 'P1 Win'
+                : twoPlayerOpponent === 'vs_cpu'
+                  ? 'BOT Win'
+                  : 'P2 Win',
+        }),
+      );
+    },
+    [activeTwoPlayerGameId, twoPlayerOpponent],
   );
 
   const handleSelectPartyGame = useCallback(
@@ -477,6 +596,8 @@ export default function App() {
       audio.unlock();
       audio.playUiClick();
       audio.setTheme('lobby', true);
+      setActiveDailyBots(undefined);
+      setDailyRewardSummary(null);
       setSetupGameId(gameId);
     },
     [audio],
@@ -495,6 +616,8 @@ export default function App() {
           setPlayerCount(settings.playerCount);
           setPlayerChars(chars);
           savePlayerCharacters(chars);
+          setActiveDailyBots(undefined);
+          setDailyRewardSummary(null);
           setSetupGameId(null);
           setActiveMatch(settings);
         },
@@ -502,6 +625,98 @@ export default function App() {
       );
     },
     [audio, runTransition],
+  );
+
+  const handleStartDailyChallenge = useCallback(() => {
+    audio.unlock();
+    audio.playPowerup();
+    const botList = Array.from({ length: dailySpec.playerCount - 1 }, (_, i) => i + 1);
+    runTransition(
+      dailyGameMeta.title.toUpperCase(),
+      `Daily ${dailySpec.playerCount}P Challenge · Beat the Bots!`,
+      '#F5B422',
+      () => {
+        setSoloMode(false);
+        setPlayerCount(dailySpec.playerCount);
+        setActiveTwoPlayerGameId(null);
+        setSetupGameId(null);
+        setDailyRewardSummary(null);
+        setActiveDailyBots(botList);
+        setActiveMatch({
+          gameId: dailySpec.gameId,
+          playerCount: dailySpec.playerCount,
+          roundsToWin: 1,
+          roundDuration: dailyGameMeta.defaultDuration,
+          scoreLimit: 0,
+          difficulty: 'normal',
+          arenaIndex: 0,
+        });
+      },
+      340,
+    );
+  }, [audio, dailyGameMeta, dailySpec, runTransition]);
+
+  const handleStandaloneMatchComplete = useCallback(
+    (result: RoundResult) => {
+      const gameTitle =
+        GAMES_CATALOG.find((g) => g.id === activeMatch?.gameId)?.title ?? 'Party Arena';
+      const winnerLabel =
+        result.winnerIndices.length > 1
+          ? 'Tie!'
+          : `${PLAYER_COLORS[result.winnerIndices[0]]?.label ?? `P${(result.winnerIndices[0] ?? 0) + 1}`} Win`;
+      const isDailyMatch =
+        Boolean(activeDailyBots) || activeMatch?.gameId === dailySpec.gameId;
+      setArcadeStats((st) =>
+        recordArcadeMatch(st, {
+          title: gameTitle,
+          modeLabel: activeDailyBots ? 'Daily Challenge' : 'Party Arena',
+          playerCount: activeMatch?.playerCount ?? playerCount,
+          winnerIndices: result.winnerIndices,
+          winnerLabel,
+        }),
+      );
+
+      if (isDailyMatch && result.winnerIndices.includes(0)) {
+        const res = completeDailyChallenge(todayKey);
+        if (res.isNewCompletion) {
+          audio.playDailyReward();
+          setDailyState(res.state);
+          setArcadeStats((st) => awardBonusCrowns(st, 0, res.crownsEarned));
+
+          let rewardEntry: PodiumRewardEntry | undefined;
+          const anyLocked = EQUIPMENT_CATALOG.some((it) => !unlockedGear.includes(it.id));
+          if (anyLocked) {
+            const reward = pickTieredAdventureReward(1, unlockedGear);
+            if (reward.isNew && !unlockedGear.includes(reward.item.id)) {
+              const nextGear = [...unlockedGear, reward.item.id];
+              setUnlockedGear(nextGear);
+              saveUnlockedEquipment(nextGear);
+            }
+            rewardEntry = {
+              place: 1,
+              item: reward.item,
+              isNew: reward.isNew,
+              recipientLabel: PLAYER_COLORS[0].label,
+            };
+          }
+
+          setDailyRewardSummary({
+            headline: res.streakMilestone ? 'STREAK MILESTONE!' : 'DAILY CROWN CLAIMED!',
+            subline: `${res.state.streak}-day streak · +${res.crownsEarned} ${res.crownsEarned === 1 ? 'Crown' : 'Crowns'}${rewardEntry ? ` & ${rewardEntry.item.name}` : ''}`,
+            rewardEntry,
+          });
+        }
+      }
+    },
+    [
+      activeDailyBots,
+      activeMatch,
+      audio,
+      dailySpec.gameId,
+      playerCount,
+      todayKey,
+      unlockedGear,
+    ],
   );
 
   const handleOpenAdventure = useCallback(() => {
@@ -769,6 +984,22 @@ export default function App() {
             )
           : [];
 
+      const boardTitle = ADVENTURE_BOARDS[finalState.mapId]?.name ?? 'Adventure Board';
+      const crownWinners = firstPlacePlayers.map((p) => p.playerIndex);
+      setArcadeStats((st) =>
+        recordArcadeMatch(st, {
+          title: boardTitle,
+          modeLabel: 'Adventure Mode',
+          playerCount: finalState.players.length,
+          winnerIndices: crownWinners,
+          winnerLabel:
+            crownWinners.length > 1
+              ? 'Tie!'
+              : `${PLAYER_COLORS[crownWinners[0]]?.label ?? `P${crownWinners[0] + 1}`} Crown`,
+          isCrown: true,
+        }),
+      );
+
       let nextUnlocked = [...unlockedGear];
       const grantedRewards: PodiumRewardEntry[] = [];
 
@@ -866,6 +1097,8 @@ export default function App() {
       '#FF3B30',
       () => {
         setActiveMatch(null);
+        setActiveDailyBots(undefined);
+        setDailyRewardSummary(null);
         setActiveTwoPlayerGameId(null);
         setTournament(null);
         setAdventureMiniGameMatch(null);
@@ -909,7 +1142,7 @@ export default function App() {
     !adventureMiniGameMatch;
 
   return (
-    <div className="relative w-full h-full bg-[#182230] text-white overflow-hidden select-none">
+    <div className="relative w-full h-full bg-[#F5F9FC] text-[#232A32] overflow-hidden select-none">
       {/* Starting Menu Title Screen */}
       {isHomeIdle && screen === 'menu' && (
         <StartMenu
@@ -956,6 +1189,13 @@ export default function App() {
             audio.playUiClick();
             setTwoPlayerOpponent(mode);
           }}
+          botDifficulty={botDifficulty}
+          onChangeBotDifficulty={(diff) => {
+            audio.unlock();
+            audio.playUiClick();
+            setBotDifficulty(diff);
+          }}
+          sessionScores={sessionScores}
           arcadeSettings={arcadeSettings}
           hasSavedAdventure={Boolean(savedAdventure)}
           savedAdventureLabel={savedAdventureLabel}
@@ -972,8 +1212,25 @@ export default function App() {
           onOpenSettings={() => {
             audio.unlock();
             audio.playUiClick();
+            setSettingsTab('settings');
             setShowSettings(true);
           }}
+          onOpenLocker={() => {
+            audio.unlock();
+            audio.playUiClick();
+            setSettingsTab('locker');
+            setShowSettings(true);
+          }}
+          playerStreaks={arcadeStats.currentStreak}
+          dailyChallenge={{
+            game: dailyGameMeta,
+            playerCount: dailySpec.playerCount,
+            streak: dailyState.streak,
+            bestStreak: dailyState.bestStreak,
+            completedToday: dailyCompletedToday,
+            totalDailyCrowns: dailyState.totalDailyCrowns,
+          }}
+          onStartDailyChallenge={handleStartDailyChallenge}
           onOpenCredits={() => {
             audio.unlock();
             audio.playUiClick();
@@ -984,89 +1241,25 @@ export default function App() {
 
       {/* Active 1P Solo Game */}
       {activeSoloGameId && (
-        (() => {
-          const handleExitSolo = () => {
+        <StickmanSoloStage
+          gameId={activeSoloGameId}
+          muted={arcadeSettings.muted}
+          onToggleMute={handleToggleMute}
+          onExit={() => {
             audio.playUiClick();
-            const returnToSolo = activeSoloGameId !== 'wheel_of_decisions' || soloMode;
             runTransition(
-              returnToSolo ? '1P SOLO' : `${playerCount}P HUB`,
-              returnToSolo ? 'Back to Solo Arena' : `Back to ${playerCount}P Games`,
-              returnToSolo ? '#22C55E' : '#F59E0B',
+              '1P SOLO',
+              'Back to Solo Arena',
+              '#22C55E',
               () => {
                 setActiveSoloGameId(null);
-                setSoloMode(returnToSolo);
+                setSoloMode(true);
                 setScreen('hub');
               },
               200,
             );
-          };
-          if (activeSoloGameId === 'jade_sight_fps') {
-            return (
-              <JadeSightStage
-                muted={arcadeSettings.muted}
-                onToggleMute={handleToggleMute}
-                onExit={handleExitSolo}
-              />
-            );
-          }
-          if (activeSoloGameId === 'skyline_tower') {
-            return (
-              <SkylineTowerStage
-                muted={arcadeSettings.muted}
-                onToggleMute={handleToggleMute}
-                onExit={handleExitSolo}
-              />
-            );
-          }
-          if (activeSoloGameId === 'parry_sphere') {
-            return (
-              <ParrySphereStage
-                muted={arcadeSettings.muted}
-                onToggleMute={handleToggleMute}
-                onExit={handleExitSolo}
-              />
-            );
-          }
-          if (activeSoloGameId === 'hotel_doors') {
-            return (
-              <HotelDoorsStage
-                muted={arcadeSettings.muted}
-                onToggleMute={handleToggleMute}
-                onExit={handleExitSolo}
-              />
-            );
-          }
-          if (activeSoloGameId === 'disaster_island') {
-            return (
-              <DisasterIslandStage
-                muted={arcadeSettings.muted}
-                onToggleMute={handleToggleMute}
-                onExit={handleExitSolo}
-              />
-            );
-          }
-          if (activeSoloGameId === 'gun_ladder') {
-            return (
-              <GunLadderStage
-                muted={arcadeSettings.muted}
-                onToggleMute={handleToggleMute}
-                onExit={handleExitSolo}
-              />
-            );
-          }
-          if (activeSoloGameId === 'wheel_of_decisions') {
-            return (
-              <WheelOfDecisionsStage
-                muted={arcadeSettings.muted}
-                initialPlayerCount={soloMode ? 2 : playerCount}
-                tabletopFlip={arcadeSettings.tabletopFlipTopPlayers}
-                onToggleMute={handleToggleMute}
-                onExit={handleExitSolo}
-              />
-            );
-          }
-          return null;
-        })()
+          }}
+        />
       )}
 
       {/* Active Duel Game (2P / 3P Round-Robin / 4P Bracket & 2v2) */}
@@ -1075,6 +1268,7 @@ export default function App() {
           gameId={activeTwoPlayerGameId}
           playerCount={tournament ? tournament.playerCount : playerCount}
           initialOpponentMode={tournament ? tournament.opponentMode : twoPlayerOpponent}
+          difficulty={botDifficulty}
           flipTopDefault={arcadeSettings.tabletopFlipTopPlayers}
           muted={arcadeSettings.muted}
           audio={audio}
@@ -1085,6 +1279,7 @@ export default function App() {
           onMultiTournamentComplete={
             tournament && tournament.playerCount > 2 ? handleCupMultiDuelComplete : undefined
           }
+          onMatchWinner={handleMatchWinner}
           onToggleMute={handleToggleMute}
           onSelectAnotherGame={(nextId) => setActiveTwoPlayerGameId(nextId)}
           onExit={handleExitToLauncher}
@@ -1118,6 +1313,14 @@ export default function App() {
           audio={audio}
           cupProgress={cupProgress}
           onTournamentGameComplete={tournament ? handleCupPartyGameComplete : undefined}
+          botIndices={!tournament ? activeDailyBots : undefined}
+          dailyProgress={
+            !tournament && activeDailyBots
+              ? { streak: dailyState.streak, completed: dailyCompletedToday }
+              : undefined
+          }
+          dailyRewardSummary={!tournament ? dailyRewardSummary : null}
+          onStandaloneMatchComplete={!tournament ? handleStandaloneMatchComplete : undefined}
           onToggleMute={handleToggleMute}
           onOpenSettings={() => {
             audio.playUiClick();
@@ -1270,6 +1473,7 @@ export default function App() {
         <PartyCupModal
           tournament={tournament}
           onReroll={handleRerollCup}
+          onUpdateQueue={handleUpdateCupQueue}
           onStartNextGame={handleStartNextCupGame}
           onNewCup={() =>
             handleStartPartyCup(
@@ -1284,6 +1488,16 @@ export default function App() {
       {showSettings && (
         <ArcadeSettingsModal
           settings={arcadeSettings}
+          initialTab={settingsTab}
+          unlockedGear={unlockedGear}
+          playerLoadouts={playerLoadouts}
+          onUpdateLoadouts={handleUpdateLoadouts}
+          stats={arcadeStats}
+          dailyChallenge={{ ...dailyState, completedToday: dailyCompletedToday }}
+          onResetStats={() => {
+            audio.playUiClick();
+            setArcadeStats(resetArcadeStats());
+          }}
           onUpdate={handleUpdateSettings}
           onClose={() => {
             audio.playUiClick();
@@ -1293,12 +1507,12 @@ export default function App() {
       )}
 
       {showCredits && (
-        <div className="fixed inset-0 z-50 bg-zinc-950/60 flex items-center justify-center p-4">
-          <div className="w-full max-w-md bg-white border-[3px] border-zinc-900 rounded-3xl overflow-hidden shadow-[0_8px_0_#18181b] text-zinc-900 animate-pop-in">
-            <div className="flex items-center justify-between px-6 py-4 border-b-2 border-zinc-900 bg-[#F6F2E9]">
+        <div className="fixed inset-0 z-50 bg-[#232A32]/60 flex items-center justify-center p-4">
+          <div className="w-full max-w-md bg-white border-[4px] border-[#232A32] rounded-[28px] overflow-hidden shadow-[0_8px_0_#232A32] text-[#232A32] animate-pop-in">
+            <div className="flex items-center justify-between px-6 py-4 border-b-[3px] border-[#232A32] bg-[#EAF2FA]">
               <div className="flex items-center gap-2.5">
-                <Award className="w-5 h-5 text-amber-600" />
-                <h2 className="font-display text-2xl font-bold text-zinc-900">
+                <Award className="w-5 h-5 text-[#F5B422]" />
+                <h2 className="font-display text-2xl font-bold text-[#232A32]">
                   DUELBOX Collection
                 </h2>
               </div>

@@ -4,9 +4,25 @@
 @custom-variant tablet-landscape (@media (orientation: landscape) and (min-height: 541px) and (max-width: 1366px));
 
 @theme {
-  --font-display: "Fredoka", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif;
   --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+:root {
+  --ink: #1E202B;
+  --ink-deep: #14151F;
+  --sky-header: #FFEAD1;
+  --surface: #FFF9F0;
+  --card-white: #FFFFFF;
+  --duel-red: #FF5A36;
+  --duel-red-dark: #D43C1B;
+  --duel-blue: #5B4BFF;
+  --duel-blue-dark: #4133D9;
+  --cta-green: #10B981;
+  --cta-green-dark: #059669;
+  --cta-gold: #FFB800;
+  --cta-gold-dark: #D49200;
 }
 
 html,
@@ -19,8 +35,8 @@ body,
   padding: 0;
   overflow: hidden;
   overscroll-behavior: none;
-  background-color: #182230;
-  color: #ffffff;
+  background-color: var(--surface);
+  color: var(--ink);
   font-family: var(--font-sans);
   touch-action: none;
   -webkit-tap-highlight-color: transparent;
@@ -28,8 +44,100 @@ body,
   user-select: none;
 }
 
+/* Signature Bold-Ink White Outlined Display Text (game tile titles, countdowns, banners) */
+.ink-title {
+  font-family: var(--font-display);
+  font-weight: 700;
+  color: #FFFFFF;
+  -webkit-text-stroke: 4px #1E242B;
+  paint-order: stroke fill;
+  stroke-linejoin: round;
+  text-shadow: 0 2.5px 0 rgba(21, 26, 32, 0.4);
+  letter-spacing: 0.02em;
+}
+
+.ink-title-sm {
+  font-family: var(--font-display);
+  font-weight: 700;
+  color: #FFFFFF;
+  -webkit-text-stroke: 3px #1E242B;
+  paint-order: stroke fill;
+  text-shadow: 0 2px 0 rgba(21, 26, 32, 0.35);
+  letter-spacing: 0.015em;
+}
+
+.ink-title-lg {
+  font-family: var(--font-display);
+  font-weight: 700;
+  color: #FFFFFF;
+  -webkit-text-stroke: 7px #1E242B;
+  paint-order: stroke fill;
+  text-shadow: 0 5px 0 rgba(21, 26, 32, 0.38);
+  letter-spacing: 0.03em;
+}
+
+.ink-card {
+  border: 4px solid #1E202B;
+  border-radius: 22px;
+  box-shadow: 0 5px 0 rgba(30, 32, 43, 0.14);
+}
+
+.ink-btn {
+  border: 3px solid #1E202B;
+  box-shadow: 0 4px 0 #1E202B;
+  transition: transform 0.1s ease, box-shadow 0.1s ease, filter 0.1s ease;
+}
+
+.ink-btn:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 #1E202B;
+}
+
+.ink-soft-btn {
+  border: 3px solid #1E202B;
+  box-shadow: 0 3px 0 rgba(30, 32, 43, 0.25);
+  transition: transform 0.1s ease, filter 0.1s ease;
+}
+
+.ink-soft-btn:active {
+  transform: translateY(2px);
+}
+
+/* Range slider styling for clean bold-ink arcade modals */
+input[type="range"].ink-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 12px;
+  border-radius: 999px;
+  background: #F4DFC8;
+  border: 2.5px solid #1E202B;
+  outline: none;
+}
+
+input[type="range"].ink-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 26px;
+  height: 26px;
+  border-radius: 999px;
+  background: #FFB800;
+  border: 3.5px solid #1E202B;
+  cursor: pointer;
+  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.28);
+}
+
+input[type="range"].ink-slider::-moz-range-thumb {
+  width: 26px;
+  height: 26px;
+  border-radius: 999px;
+  background: #FFB800;
+  border: 3.5px solid #1E202B;
+  cursor: pointer;
+  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.28);
+}
+
 .tabletop-dots {
-  background-image: radial-gradient(rgba(24, 24, 27, 0.08) 1.25px, transparent 1.25px);
+  background-image: radial-gradient(rgba(35, 42, 50, 0.06) 1.25px, transparent 1.25px);
   background-size: 20px 20px;
 }
 
@@ -60,14 +168,11 @@ body,
 
 .icon-card-opt {
   content-visibility: auto;
-  contain-intrinsic-size: 160px 205px;
+  contain-intrinsic-size: 160px 160px;
 }
 
 .gloss-icon-sheen {
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.34) 0%, rgba(255, 255, 255, 0.08) 38%, rgba(0, 0, 0, 0) 56%, rgba(0, 0, 0, 0.24) 100%),
-    radial-gradient(circle at 28% 18%, rgba(255, 255, 255, 0.32) 0%, rgba(255, 255, 255, 0) 48%);
-  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.55), inset 0 -6px 0 rgba(0, 0, 0, 0.28);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0) 40%);
 }
 
 @keyframes floatSlow {
@@ -122,7 +227,7 @@ body,
 @keyframes tileEnter {
   0% {
     opacity: 0;
-    transform: scale(0.9) translate3d(0, 16px, 0);
+    transform: scale(0.92) translate3d(0, 12px, 0);
   }
   100% {
     opacity: 1;
@@ -165,10 +270,10 @@ body,
 
 @keyframes pulseBadge {
   0%, 100% {
-    transform: scale(1);
+    transform: scale(1) rotate(-4deg);
   }
   50% {
-    transform: scale(1.06);
+    transform: scale(1.07) rotate(-2deg);
   }
 }
 
@@ -187,7 +292,7 @@ body,
   }
   65% {
     opacity: 1;
-    transform: scale(1.16) rotate(4deg);
+    transform: scale(1.14) rotate(3deg);
   }
   100% {
     opacity: 1;
@@ -210,6 +315,136 @@ body,
   }
 }
 
+@keyframes countdownPop {
+  0% {
+    opacity: 0;
+    transform: scale(0.32);
+  }
+  26% {
+    opacity: 1;
+    transform: scale(1.16);
+  }
+  44% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  80% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0.84);
+  }
+}
+
+@keyframes goBurst {
+  0% {
+    opacity: 0;
+    transform: scale(0.45);
+  }
+  30% {
+    opacity: 1;
+    transform: scale(1.2);
+  }
+  68% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.32);
+  }
+}
+
+@keyframes turnDomeSlide {
+  0% {
+    opacity: 0;
+    transform: translateY(100%) scale(0.88);
+  }
+  55% {
+    opacity: 1;
+    transform: translateY(-4px) scale(1.04);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes winCurtainWipe {
+  0% {
+    opacity: 0;
+    transform: translateY(-14%) scale(1.04);
+  }
+  22% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  86% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  100% {
+    opacity: 0.96;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes winTitlePop {
+  0% {
+    opacity: 0;
+    transform: scale(0.55) translateY(14px);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.08) translateY(-3px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes botFacePop {
+  0% {
+    transform: scale(0.82) rotate(-6deg);
+  }
+  55% {
+    transform: scale(1.1) rotate(3deg);
+  }
+  100% {
+    transform: scale(1) rotate(0deg);
+  }
+}
+
+@keyframes logoWipeIn {
+  0% {
+    opacity: 0;
+    transform: scale(0.78) translateY(10px);
+  }
+  60% {
+    opacity: 1;
+    transform: scale(1.05) translateY(-2px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+.comic-text-shadow {
+  text-shadow: 0 3px 0 #1E242B;
+}
+
+.sunburst-rays {
+  background: repeating-conic-gradient(
+    from 0deg,
+    rgba(255, 196, 46, 0.25) 0deg 15deg,
+    rgba(255, 255, 255, 0) 15deg 30deg
+  );
+}
+
 .animate-float-bob {
   animation: floatBob 3.4s ease-in-out infinite;
 }
@@ -219,11 +454,11 @@ body,
 }
 
 .animate-pop-in {
-  animation: popIn 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: popIn 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .animate-tile-enter {
-  animation: tileEnter 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: tileEnter 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .animate-crown-bounce {
@@ -232,11 +467,11 @@ body,
 
 .animate-podium-rise {
   transform-origin: bottom center;
-  animation: podiumRise 0.65s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: podiumRise 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .animate-sunburst {
-  animation: sunburstSpin 18s linear infinite;
+  animation: sunburstSpin 22s linear infinite;
 }
 
 .animate-pulse-badge {
@@ -255,64 +490,51 @@ body,
   animation: discDrop 0.38s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-.comic-text-shadow {
-  text-shadow: 0 4px 0 #111111, 0 0 2px #111111;
+.animate-countdown-pop {
+  animation: countdownPop 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-.sunburst-rays {
-  background: repeating-conic-gradient(
-    from 0deg,
-    rgba(255, 193, 7, 0.28) 0deg 15deg,
-    rgba(255, 255, 255, 0) 15deg 30deg
-  );
+.animate-go-burst {
+  animation: goBurst 0.44s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-turn-dome {
+  animation: turnDomeSlide 0.38s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-win-curtain {
+  animation: winCurtainWipe 0.85s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-win-title {
+  animation: winTitlePop 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-bot-face-pop {
+  animation: botFacePop 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-logo-wipe {
+  animation: logoWipeIn 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes clashpop-shrink {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
 }
 
 @keyframes bootSlam {
   0% {
     opacity: 0;
-    transform: scale(0.35) translate3d(0, -50px, 0) rotate(-14deg);
+    transform: scale(0.75) translate3d(0, -18px, 0);
   }
-  60% {
+  65% {
     opacity: 1;
-    transform: scale(1.12) translate3d(0, 6px, 0) rotate(3deg);
-  }
-  80% {
-    transform: scale(0.96) translate3d(0, -3px, 0) rotate(-1deg);
-  }
-  100% {
-    opacity: 1;
-    transform: scale(1) translate3d(0, 0, 0) rotate(0deg);
-  }
-}
-
-@keyframes bootTile {
-  0% {
-    opacity: 0;
-    transform: translate3d(0, -38px, 0) scale(0.5);
-  }
-  55% {
-    opacity: 1;
-    transform: translate3d(0, 5px, 0) scale(1.08);
-  }
-  100% {
-    opacity: 1;
-    transform: translate3d(0, 0, 0) scale(1);
-  }
-}
-
-@keyframes shimmerMove {
-  0% {
-    transform: translateX(-100%);
-  }
-  100% {
-    transform: translateX(100%);
-  }
-}
-
-@keyframes screenEnter {
-  0% {
-    opacity: 0;
-    transform: scale(0.97) translate3d(0, 12px, 0);
+    transform: scale(1.04) translate3d(0, 2px, 0);
   }
   100% {
     opacity: 1;
@@ -321,33 +543,7 @@ body,
 }
 
 .animate-boot-slam {
-  animation: bootSlam 0.65s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-.animate-boot-tile {
-  animation: bootTile 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-.animate-screen-enter {
-  animation: screenEnter 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-.boot-shimmer {
-  position: relative;
-  overflow: hidden;
-}
-
-.boot-shimmer::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(
-    90deg,
-    transparent 0%,
-    rgba(255, 255, 255, 0.5) 50%,
-    transparent 100%
-  );
-  animation: shimmerMove 1.15s linear infinite;
+  animation: bootSlam 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -363,14 +559,14 @@ body,
   .animate-clash-shake,
   .animate-stamp-pop,
   .animate-disc-drop,
-  .animate-boot-slam,
-  .animate-boot-tile,
-  .animate-screen-enter {
-    animation: none !important;
-  }
-  .boot-shimmer::after {
+  .animate-countdown-pop,
+  .animate-go-burst,
+  .animate-turn-dome,
+  .animate-win-curtain,
+  .animate-win-title,
+  .animate-bot-face-pop,
+  .animate-logo-wipe,
+  .animate-boot-slam {
     animation: none !important;
   }
 }
-
-

@@ -838,32 +838,32 @@ export const Chess2P: React.FC<TwoPlayerGameProps> = ({
   }, [roundKey]);
 
   return (
-    <div className="relative w-full h-full overflow-hidden rounded-[26px] border-[4px] border-zinc-950 shadow-[0_8px_0_#111111] bg-[#131d2e] select-none">
+    <div className="relative w-full h-full overflow-hidden rounded-[26px] border-[4px] border-[#232A32] shadow-[0_8px_0_#232A32] bg-[#DCE8F3] select-none">
       {/* Isolated WebGL mount */}
       <div ref={mountRef} className="absolute inset-0 w-full h-full cursor-pointer" />
 
       {/* Top Captured Tray & Turn Status */}
       <div
-        className={`pointer-events-none absolute top-3 inset-x-3 flex items-center justify-between gap-2 px-3 py-1.5 rounded-2xl bg-slate-900/90 border-[3px] border-zinc-950 shadow-[0_4px_0_#111111] ${
+        className={`pointer-events-none absolute top-3 inset-x-3 flex items-center justify-between gap-2 px-3 py-1.5 rounded-2xl bg-[#FFFFFF]/95 border-[3px] border-[#232A32] shadow-[0_4px_0_#232A32] ${
           flipTopPlayer && mode === 'local_2p' ? 'rotate-180' : ''
         }`}
       >
-        <div className="flex items-center gap-1 min-h-[20px] flex-wrap text-base text-white">
-          <span className="text-[11px] font-display font-bold text-rose-400 mr-1">RED</span>
+        <div className="flex items-center gap-1 min-h-[20px] flex-wrap text-base text-[#232A32]">
+          <span className="text-[11px] font-display font-bold text-[#F25041] mr-1">RED</span>
           {capturedByB.map((p, i) => (
             <span key={i} className="leading-none">{PIECE_UNICODE[p.color][p.kind]}</span>
           ))}
         </div>
-        <span className={`text-xs font-display font-bold ${turn === 'b' ? 'text-rose-400' : 'text-sky-400'}`}>
+        <span className={`text-xs font-display font-bold ${turn === 'b' ? 'text-[#F25041]' : 'text-[#1DA1E8]'}`}>
           {status}
         </span>
       </div>
 
       {/* Bottom Dock: Blue Status + Captured + Camera View Switcher */}
-      <div className="absolute bottom-2.5 left-1/2 -translate-x-1/2 w-[min(480px,95%)] flex items-center justify-between gap-2 px-3 py-1.5 rounded-2xl bg-slate-900/92 border-[3px] border-zinc-950 shadow-[0_5px_0_#111111]">
-        <div className="flex items-center gap-1.5 min-h-[20px] flex-wrap text-sm text-white">
-          <span className="text-[11px] font-display font-bold text-sky-400">BLUE</span>
-          {turn === 'w' && <span className="px-1.5 py-0.5 rounded bg-sky-400 text-zinc-950 text-[10px] font-display font-bold">{status}</span>}
+      <div className="absolute bottom-2.5 left-1/2 -translate-x-1/2 w-[min(480px,95%)] flex items-center justify-between gap-2 px-3 py-1.5 rounded-2xl bg-[#FFFFFF]/95 border-[3px] border-[#232A32] shadow-[0_5px_0_#232A32]">
+        <div className="flex items-center gap-1.5 min-h-[20px] flex-wrap text-sm text-[#232A32]">
+          <span className="text-[11px] font-display font-bold text-[#1DA1E8]">BLUE</span>
+          {turn === 'w' && <span className="px-1.5 py-0.5 rounded bg-[#1DA1E8] border-2 border-[#232A32] text-white text-[10px] font-display font-bold">{status}</span>}
           {capturedByW.map((p, i) => (
             <span key={i} className="leading-none">{PIECE_UNICODE[p.color][p.kind]}</span>
           ))}
@@ -881,8 +881,8 @@ export const Chess2P: React.FC<TwoPlayerGameProps> = ({
                 setCamPreset(id);
                 audio.playUiClick();
               }}
-              className={`px-2.5 py-1 rounded-lg border-2 border-zinc-950 text-[11px] font-display font-bold cursor-pointer transition-colors ${
-                camPreset === id ? 'bg-amber-400 text-zinc-950' : 'bg-slate-800 text-slate-200 hover:bg-slate-700'
+              className={`px-2.5 py-1 rounded-lg border-[2.5px] border-[#232A32] text-[11px] font-display font-bold cursor-pointer transition-colors ${
+                camPreset === id ? 'bg-[#F5B422] text-[#232A32]' : 'bg-[#EAF2FA] text-[#232A32] hover:bg-[#DCE8F3]'
               }`}
             >
               {label}

@@ -493,14 +493,14 @@ export class PizzaPanicGame implements ArcadeGameInstance {
   }
 
   public render(ctx: CanvasRenderingContext2D, viewportW: number, viewportH: number): void {
-    ctx.fillStyle = '#1e1b2e';
+    ctx.fillStyle = '#FFE8D6';
     ctx.fillRect(0, 0, viewportW, viewportH);
 
     ctx.save();
     this.ctx.camera.applyTransform(ctx, this.worldWidth, this.worldHeight, viewportW, viewportH);
 
     // Kitchen Floor & Border
-    drawBlock25D(ctx, 26, 20, this.worldWidth - 52, this.worldHeight - 40, 14, '#e2e8f0', '#475569', '#0f172a', 18);
+    drawBlock25D(ctx, 26, 20, this.worldWidth - 52, this.worldHeight - 40, 14, '#F5B422', '#B45309', '#232A32', 18);
     ctx.save();
     ctx.beginPath();
     ctx.roundRect(36, 28, this.worldWidth - 72, this.worldHeight - 56, 12);
@@ -511,8 +511,8 @@ export class PizzaPanicGame implements ArcadeGameInstance {
     // Grease spills
     for (const sp of this.spills) {
       ctx.save();
-      ctx.fillStyle = 'rgba(234, 179, 8, 0.72)';
-      ctx.strokeStyle = '#a16207';
+      ctx.fillStyle = 'rgba(245, 180, 34, 0.72)';
+      ctx.strokeStyle = '#92400E';
       ctx.lineWidth = 2;
       ctx.beginPath();
       ctx.ellipse(sp.x, sp.y, sp.r, sp.r * 0.72, 0.2, 0, Math.PI * 2);
@@ -527,14 +527,14 @@ export class PizzaPanicGame implements ArcadeGameInstance {
       const scy = st.y + st.h / 2;
       const topCol =
         st.kind === 'oven'
-          ? '#7c2d12'
+          ? '#EA580C'
           : st.kind === 'serve'
-          ? '#ca8a04'
+          ? '#F5B422'
           : st.kind === 'board'
-          ? '#92400e'
-          : '#334155';
-      const sideCol = st.kind === 'oven' ? '#431407' : '#0f172a';
-      drawBlock25D(ctx, st.x, st.y, st.w, st.h, 12, topCol, sideCol, '#020617', 10);
+          ? '#D97706'
+          : '#64748B';
+      const sideCol = st.kind === 'oven' ? '#9A3412' : '#334155';
+      drawBlock25D(ctx, st.x, st.y, st.w, st.h, 12, topCol, sideCol, '#232A32', 10);
 
       // Station top detail
       ctx.save();

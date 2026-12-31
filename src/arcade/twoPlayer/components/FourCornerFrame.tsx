@@ -28,41 +28,43 @@ export const FourCornerFrame: React.FC<FourCornerFrameProps> = ({
   const is4P = playerCount === 4;
 
   return (
-    <div className="w-full h-full max-w-4xl flex flex-col items-stretch justify-between gap-1.5 select-none">
+    <div className="w-full h-full max-w-4xl flex flex-col items-stretch justify-between gap-2 p-1.5 sm:p-2 select-none">
       {/* TOP ROW (P4 + P2 for 4P, or P2 full width for 3P) */}
       <div className="shrink-0 w-full flex flex-col gap-1">
         {teamMode && is4P && (
           <div className="flex items-center justify-center">
-            <span className="px-3 py-0.5 rounded-full bg-rose-600/95 text-white border-2 border-zinc-950 font-display font-bold text-[10px] tracking-wider uppercase shadow">
+            <span className="px-3 py-0.5 rounded-full bg-[#F25041] text-white border-[2.5px] border-[#232A32] font-display font-bold text-[10px] tracking-wider uppercase shadow-[0_2px_0_#232A32]">
               Team Red · P2 + P4
             </span>
           </div>
         )}
-        <div className={`w-full grid ${is4P ? 'grid-cols-2' : 'grid-cols-1'} gap-1.5`}>
+        <div className={`w-full grid ${is4P ? 'grid-cols-2' : 'grid-cols-1'} gap-2`}>
           {is4P && (
             <div
-              className={`bg-[#131C28] border-[3px] border-amber-400/90 rounded-2xl p-1.5 flex items-center justify-center shadow-[0_3px_0_#111] ${
+              className={`bg-white border-[3.5px] border-[#232A32] rounded-2xl p-1.5 flex items-center justify-center shadow-[0_4px_0_#232A32] relative overflow-hidden ${
                 flipTopPlayer ? 'rotate-180' : ''
               }`}
             >
-              <div className="w-full flex flex-col gap-1">
-                <div className="flex items-center justify-between px-1 text-[9px] font-mono font-bold text-amber-300 leading-none">
-                  <span>P4 YELLOW</span>
-                  {teamMode && <span>TEAM RED</span>}
+              <span className="pointer-events-none absolute top-0 left-0 right-0 h-1.5 bg-[#F5B422]" />
+              <div className="w-full flex flex-col gap-1 pt-0.5">
+                <div className="flex items-center justify-between px-1 text-[9px] font-display font-bold text-[#232A32] leading-none">
+                  <span className="px-1.5 py-0.5 rounded-full bg-[#F5B422] border border-[#232A32]">P4 YELLOW</span>
+                  {teamMode && <span className="text-[#F25041]">TEAM RED</span>}
                 </div>
                 {controls[3]}
               </div>
             </div>
           )}
           <div
-            className={`bg-[#131C28] border-[3px] border-rose-500/90 rounded-2xl p-1.5 flex items-center justify-center shadow-[0_3px_0_#111] ${
+            className={`bg-white border-[3.5px] border-[#232A32] rounded-2xl p-1.5 flex items-center justify-center shadow-[0_4px_0_#232A32] relative overflow-hidden ${
               flipTopPlayer ? 'rotate-180' : ''
             }`}
           >
-            <div className="w-full flex flex-col gap-1">
-              <div className="flex items-center justify-between px-1 text-[9px] font-mono font-bold text-rose-300 leading-none">
-                <span>P2 RED</span>
-                {teamMode && is4P && <span>TEAM RED</span>}
+            <span className="pointer-events-none absolute top-0 left-0 right-0 h-1.5 bg-[#F25041]" />
+            <div className="w-full flex flex-col gap-1 pt-0.5">
+              <div className="flex items-center justify-between px-1 text-[9px] font-display font-bold text-[#232A32] leading-none">
+                <span className="px-1.5 py-0.5 rounded-full bg-[#F25041] text-white border border-[#232A32]">P2 RED</span>
+                {teamMode && is4P && <span className="text-[#F25041]">TEAM RED</span>}
               </div>
               {controls[1]}
             </div>
@@ -77,21 +79,23 @@ export const FourCornerFrame: React.FC<FourCornerFrameProps> = ({
 
       {/* BOTTOM ROW (P1 + P3) */}
       <div className="shrink-0 w-full flex flex-col gap-1">
-        <div className="w-full grid grid-cols-2 gap-1.5">
-          <div className="bg-[#131C28] border-[3px] border-sky-400/90 rounded-2xl p-1.5 flex items-center justify-center shadow-[0_3px_0_#111]">
-            <div className="w-full flex flex-col gap-1">
-              <div className="flex items-center justify-between px-1 text-[9px] font-mono font-bold text-sky-300 leading-none">
-                <span>P1 BLUE</span>
-                {teamMode && is4P && <span>TEAM BLUE</span>}
+        <div className="w-full grid grid-cols-2 gap-2">
+          <div className="bg-white border-[3.5px] border-[#232A32] rounded-2xl p-1.5 flex items-center justify-center shadow-[0_4px_0_#232A32] relative overflow-hidden">
+            <span className="pointer-events-none absolute bottom-0 left-0 right-0 h-1.5 bg-[#1DA1E8]" />
+            <div className="w-full flex flex-col gap-1 pb-0.5">
+              <div className="flex items-center justify-between px-1 text-[9px] font-display font-bold text-[#232A32] leading-none">
+                <span className="px-1.5 py-0.5 rounded-full bg-[#1DA1E8] text-white border border-[#232A32]">P1 BLUE</span>
+                {teamMode && is4P && <span className="text-[#1DA1E8]">TEAM BLUE</span>}
               </div>
               {controls[0]}
             </div>
           </div>
-          <div className="bg-[#131C28] border-[3px] border-emerald-400/90 rounded-2xl p-1.5 flex items-center justify-center shadow-[0_3px_0_#111]">
-            <div className="w-full flex flex-col gap-1">
-              <div className="flex items-center justify-between px-1 text-[9px] font-mono font-bold text-emerald-300 leading-none">
-                <span>P3 GREEN</span>
-                {teamMode && is4P && <span>TEAM BLUE</span>}
+          <div className="bg-white border-[3.5px] border-[#232A32] rounded-2xl p-1.5 flex items-center justify-center shadow-[0_4px_0_#232A32] relative overflow-hidden">
+            <span className="pointer-events-none absolute bottom-0 left-0 right-0 h-1.5 bg-[#58B847]" />
+            <div className="w-full flex flex-col gap-1 pb-0.5">
+              <div className="flex items-center justify-between px-1 text-[9px] font-display font-bold text-[#232A32] leading-none">
+                <span className="px-1.5 py-0.5 rounded-full bg-[#58B847] text-white border border-[#232A32]">P3 GREEN</span>
+                {teamMode && is4P && <span className="text-[#1DA1E8]">TEAM BLUE</span>}
               </div>
               {controls[2]}
             </div>
@@ -99,7 +103,7 @@ export const FourCornerFrame: React.FC<FourCornerFrameProps> = ({
         </div>
         {teamMode && is4P && (
           <div className="flex items-center justify-center">
-            <span className="px-3 py-0.5 rounded-full bg-sky-500/95 text-zinc-950 border-2 border-zinc-950 font-display font-bold text-[10px] tracking-wider uppercase shadow">
+            <span className="px-3 py-0.5 rounded-full bg-[#1DA1E8] text-white border-[2.5px] border-[#232A32] font-display font-bold text-[10px] tracking-wider uppercase shadow-[0_2px_0_#232A32]">
               Team Blue · P1 + P3
             </span>
           </div>

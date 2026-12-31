@@ -424,13 +424,13 @@ export class BugBashGame implements ArcadeGameInstance {
   }
 
   public render(ctx: CanvasRenderingContext2D, viewportW: number, viewportH: number): void {
-    ctx.fillStyle = '#142612';
+    ctx.fillStyle = '#8AD86A';
     ctx.fillRect(0, 0, viewportW, viewportH);
 
     ctx.save();
     this.ctx.camera.applyTransform(ctx, this.worldWidth, this.worldHeight, viewportW, viewportH);
 
-    drawBlock25D(ctx, 26, 20, this.worldWidth - 52, this.worldHeight - 40, 14, '#3c8d40', '#166534', '#052e16', 20);
+    drawBlock25D(ctx, 26, 20, this.worldWidth - 52, this.worldHeight - 40, 14, '#58B847', '#2E7D32', '#232A32', 20);
     ctx.save();
     ctx.beginPath();
     ctx.roundRect(36, 28, this.worldWidth - 72, this.worldHeight - 56, 12);

@@ -516,7 +516,7 @@ export class SlimeballScrambleGame implements ArcadeGameInstance {
 
   public render(ctx: CanvasRenderingContext2D, viewportW: number, viewportH: number): void {
     const aIdx = this.ctx.match.arenaIndex;
-    ctx.fillStyle = aIdx === 2 ? '#082f49' : '#0b2218';
+    ctx.fillStyle = aIdx === 2 ? '#A6E1FA' : '#7AD364';
     ctx.fillRect(0, 0, viewportW, viewportH);
 
     ctx.save();
@@ -527,7 +527,7 @@ export class SlimeballScrambleGame implements ArcadeGameInstance {
     const cy = f.y + f.h / 2;
 
     // Stadium border 2.5D frame
-    drawBlock25D(ctx, f.x - 18, f.y - 18, f.w + 36, f.h + 36, 16, '#1e293b', '#0f172a', '#020617', 20);
+    drawBlock25D(ctx, f.x - 18, f.y - 18, f.w + 36, f.h + 36, 16, '#F7FAFD', '#CBD5E1', '#232A32', 20);
 
     // Pitch surface
     ctx.save();

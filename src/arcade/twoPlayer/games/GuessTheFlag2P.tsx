@@ -325,16 +325,16 @@ export const GuessTheFlag2P: React.FC<TwoPlayerGameProps> = ({
   if (phase === 'pick_pack') {
     return (
       <div className="w-full h-full flex items-center justify-center p-2.5 sm:p-4 overflow-hidden">
-        <div className="w-full max-w-lg max-h-full flex flex-col rounded-3xl bg-[#131C28] border-[4px] border-zinc-950 shadow-[0_8px_0_#111] p-4 sm:p-5 text-center gap-3.5 overflow-hidden">
+        <div className="w-full max-w-lg max-h-full flex flex-col rounded-[28px] bg-white border-[4px] border-[#232A32] shadow-[0_8px_0_#232A32] p-4 sm:p-5 text-center gap-3.5 overflow-hidden">
           <div className="flex items-center gap-3 text-left shrink-0">
-            <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-sky-400 via-blue-500 to-emerald-400 border-[3px] border-zinc-950 shadow-[0_3px_0_#111] flex items-center justify-center shrink-0">
-              <Flag className="w-6 h-6 text-zinc-950 fill-zinc-950/20" />
+            <div className="w-12 h-12 rounded-2xl bg-[#1DA1E8] border-[3px] border-[#232A32] shadow-[0_3px_0_#232A32] flex items-center justify-center shrink-0">
+              <Flag className="w-6 h-6 text-white fill-white/25" />
             </div>
             <div>
-              <h2 className="font-display font-black text-xl sm:text-2xl text-white leading-none">
+              <h2 className="font-display font-black text-xl sm:text-2xl text-[#232A32] leading-none">
                 Guess the Flag
               </h2>
-              <p className="text-[11px] font-mono text-amber-300 mt-1">
+              <p className="text-[11px] font-display font-bold text-[#1DA1E8] mt-1">
                 {FLAG_COUNTRIES.length} Countries · First to {WIN_SCORE}
                 {isTeam2v2 ? ' · 2v2 Teams' : isMulti ? ` · ${playerCount}P Live FFA` : ''}
               </p>
@@ -349,23 +349,23 @@ export const GuessTheFlag2P: React.FC<TwoPlayerGameProps> = ({
                   key={pack.id}
                   type="button"
                   onClick={() => handlePickPack(pack.id)}
-                  className="py-3 px-2 rounded-2xl bg-[#1E293B] hover:bg-[#293548] border-[3px] border-zinc-950 shadow-[0_3px_0_#111] active:translate-y-0.5 flex flex-col items-center gap-1 cursor-pointer relative overflow-hidden"
+                  className="py-3 px-2 rounded-2xl bg-[#F7FAFD] hover:bg-[#EAF2FA] border-[3px] border-[#232A32] shadow-[0_3px_0_#232A32] active:translate-y-0.5 flex flex-col items-center gap-1 cursor-pointer relative overflow-hidden"
                 >
                   <span
                     className="absolute top-0 inset-x-0 h-1.5"
                     style={{ backgroundColor: pack.accent }}
                   />
                   <span className="text-2xl leading-none mt-1">{pack.emoji}</span>
-                  <span className="font-display font-bold text-xs sm:text-sm text-white leading-tight">
+                  <span className="font-display font-bold text-xs sm:text-sm text-[#232A32] leading-tight">
                     {pack.label}
                   </span>
-                  <span className="text-[10px] font-mono text-slate-400">{count} flags</span>
+                  <span className="text-[10px] font-display font-bold text-slate-500">{count} flags</span>
                 </button>
               );
             })}
           </div>
 
-          <p className="text-[10px] text-slate-400 shrink-0">
+          <p className="text-[10px] font-medium text-slate-500 shrink-0">
             Wrong guesses lock you out for the round — rivals can steal the point!
           </p>
         </div>
@@ -451,7 +451,7 @@ export const GuessTheFlag2P: React.FC<TwoPlayerGameProps> = ({
         <div
           className={`relative min-h-0 ${
             showDual
-              ? 'flex-1 max-h-[145px] sm:max-h-[195px] aspect-[3/2] max-w-[92%]'
+              ? 'flex-1 max-h-[145px] sm:max-h-[195px] [@media(max-height:720px)]:max-h-[108px] aspect-[3/2] max-w-[92%]'
               : isMulti
                 ? 'w-[190px] h-[126px] sm:w-[280px] sm:h-[186px]'
                 : 'w-[228px] h-[152px] sm:w-[320px] sm:h-[212px]'
@@ -550,7 +550,7 @@ export const GuessTheFlag2P: React.FC<TwoPlayerGameProps> = ({
   );
 
   const centerArena = (
-    <div className="w-full h-full flex flex-col items-stretch justify-between bg-gradient-to-b from-[#0E2438] via-[#131C28] to-[#112A24] rounded-3xl border-[4px] border-zinc-950 shadow-[0_6px_0_#111] relative overflow-hidden">
+    <div className="w-full h-full flex flex-col items-stretch justify-between bg-gradient-to-b from-[#DCE8F3] via-[#EAF2FA] to-[#E3F5E1] rounded-[28px] border-[4px] border-[#232A32] shadow-[0_6px_0_#232A32] relative overflow-hidden text-[#232A32]">
       {showDual ? (
         <>
           {renderFlagView(true)}

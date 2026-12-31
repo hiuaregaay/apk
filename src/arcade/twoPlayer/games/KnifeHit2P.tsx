@@ -31,12 +31,16 @@ interface Chip {
 
 export const KnifeHit2P: React.FC<TwoPlayerGameProps> = ({
   mode,
+  flipTopPlayer = false,
   audio,
   roundKey,
+  paused = false,
   onScoreChange,
   onGameOver,
 }) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const pausedRef = useRef(Boolean(paused));
+  pausedRef.current = Boolean(paused);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -97,7 +101,7 @@ export const KnifeHit2P: React.FC<TwoPlayerGameProps> = ({
     onScoreChange(0, 0, `First to ${WIN_SCORE} Hits`);
 
     const throwKnife = (player: 1 | 2) => {
-      if (finished) return;
+      if (pausedRef.current || finished) return;
       if (player === 1 && stun1 > 0) return;
       if (player === 2 && stun2 > 0) return;
       if (flying.some((k) => k.owner === player && !k.bounced)) return;
@@ -307,7 +311,7 @@ export const KnifeHit2P: React.FC<TwoPlayerGameProps> = ({
       const dt = Math.min(0.03, Math.max(0.004, (now - last) / 1000));
       last = now;
 
-      if (!finished) {
+      if (!finished && !pausedRef.current) {
         stun1 = Math.max(0, stun1 - dt);
         stun2 = Math.max(0, stun2 - dt);
         logShake = Math.max(0, logShake - dt * 5.5);
@@ -419,11 +423,11 @@ export const KnifeHit2P: React.FC<TwoPlayerGameProps> = ({
       // ==================== RENDER STADIUM DOJO ARENA ====================
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-      // Rich radial dojo background instead of flat slate box
-      const bg = ctx.createRadialGradient(CX, CY, 35, CX, CY, H * 0.68);
-      bg.addColorStop(0, '#334155');
-      bg.addColorStop(0.5, '#1E293B');
-      bg.addColorStop(1, '#0B1120');
+      // Bright bold-ink cartoon dojo background
+      const bg = ctx.createRadialGradient(CX, CY, 45, CX, CY, H * 0.72);
+      bg.addColorStop(0, '#FFF5D6');
+      bg.addColorStop(0.55, '#F5D6A1');
+      bg.addColorStop(1, '#DDA96A');
       ctx.fillStyle = bg;
       ctx.fillRect(0, 0, W, H);
 
@@ -603,6 +607,12 @@ export const KnifeHit2P: React.FC<TwoPlayerGameProps> = ({
         ctx.stroke();
         drawBlade(CX, 58, Math.PI, 2);
       } else {
+        ctx.save();
+        if (mode === 'local_2p' && flipTopPlayer) {
+          ctx.translate(CX, 54);
+          ctx.rotate(Math.PI);
+          ctx.translate(-CX, -54);
+        }
         ctx.fillStyle = '#FB7185';
         ctx.strokeStyle = '#111111';
         ctx.lineWidth = 4;
@@ -610,6 +620,7 @@ export const KnifeHit2P: React.FC<TwoPlayerGameProps> = ({
         ctx.textAlign = 'center';
         ctx.strokeText('CLANG! RECOVERING...', CX, 54);
         ctx.fillText('CLANG! RECOVERING...', CX, 54);
+        ctx.restore();
       }
 
       // Wood chips & clang star sparks
@@ -653,6 +664,14 @@ export const KnifeHit2P: React.FC<TwoPlayerGameProps> = ({
       ctx.textAlign = 'center';
       ctx.strokeText('TAP YOUR HALF TO THROW KNIVES!', CX, H - 12);
       ctx.fillText('TAP YOUR HALF TO THROW KNIVES!', CX, H - 12);
+      if (mode === 'local_2p' && flipTopPlayer) {
+        ctx.save();
+        ctx.translate(CX, 14);
+        ctx.rotate(Math.PI);
+        ctx.strokeText('TAP YOUR HALF TO THROW KNIVES!', 0, 0);
+        ctx.fillText('TAP YOUR HALF TO THROW KNIVES!', 0, 0);
+        ctx.restore();
+      }
 
       raf = requestAnimationFrame(tick);
     };
@@ -664,11 +683,11 @@ export const KnifeHit2P: React.FC<TwoPlayerGameProps> = ({
       canvas.removeEventListener('pointerdown', onPointerDown);
       window.removeEventListener('keydown', onKeyDown);
     };
-  }, [mode, roundKey, audio, onScoreChange, onGameOver]);
+  }, [mode, flipTopPlayer, roundKey, audio, onScoreChange, onGameOver]);
 
   return (
     <div className="w-full h-full flex items-center justify-center p-2">
-      <div className="relative h-full max-h-full aspect-[440/600] max-w-full rounded-3xl border-[4px] border-zinc-950 shadow-[0_7px_0_#111111] overflow-hidden bg-slate-900">
+      <div className="relative h-full max-h-full aspect-[440/600] max-w-full rounded-[28px] border-[4px] border-[#232A32] shadow-[0_7px_0_#232A32] overflow-hidden bg-[#F5D6A1]">
         <canvas ref={canvasRef} className="w-full h-full block touch-none cursor-pointer" />
       </div>
     </div>

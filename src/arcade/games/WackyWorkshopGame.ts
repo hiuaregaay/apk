@@ -297,13 +297,13 @@ export class WackyWorkshopGame implements ArcadeGameInstance {
   }
 
   public render(ctx: CanvasRenderingContext2D, viewportW: number, viewportH: number): void {
-    ctx.fillStyle = '#121826';
+    ctx.fillStyle = '#DCE8F3';
     ctx.fillRect(0, 0, viewportW, viewportH);
 
     ctx.save();
     this.ctx.camera.applyTransform(ctx, this.worldWidth, this.worldHeight, viewportW, viewportH);
 
-    drawBlock25D(ctx, 26, 20, this.worldWidth - 52, this.worldHeight - 40, 14, '#334155', '#0f172a', '#020617', 18);
+    drawBlock25D(ctx, 26, 20, this.worldWidth - 52, this.worldHeight - 40, 14, '#F5B422', '#B45309', '#232A32', 18);
     ctx.save();
     ctx.beginPath();
     ctx.roundRect(36, 28, this.worldWidth - 72, this.worldHeight - 56, 12);
@@ -313,7 +313,7 @@ export class WackyWorkshopGame implements ArcadeGameInstance {
 
     // Conveyors
     for (const b of this.belts) {
-      drawBlock25D(ctx, b.x, b.y, b.w, b.h, 8, '#1e293b', '#0f172a', '#020617', 8);
+      drawBlock25D(ctx, b.x, b.y, b.w, b.h, 8, '#475569', '#334155', '#232A32', 8);
       ctx.save();
       ctx.fillStyle = '#fbbf24';
       const dir = b.vx >= 0 ? 1 : -1;

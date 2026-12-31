@@ -119,6 +119,7 @@ const HOLES: HoleLayout[] = [
 
 export const MiniGolf2P: React.FC<TwoPlayerGameProps> = ({
   mode,
+  flipTopPlayer = false,
   audio,
   roundKey,
   onScoreChange,
@@ -732,6 +733,13 @@ export const MiniGolf2P: React.FC<TwoPlayerGameProps> = ({
       ctx.font = '800 12px "Fredoka", sans-serif';
       ctx.textAlign = 'center';
       ctx.fillText('DRAG BACK TO PUTT · HIT BOOST PADS!', W / 2, H - 6);
+      if (mode === 'local_2p' && flipTopPlayer) {
+        ctx.save();
+        ctx.translate(W / 2, 12);
+        ctx.rotate(Math.PI);
+        ctx.fillText('DRAG BACK TO PUTT · HIT BOOST PADS!', 0, 0);
+        ctx.restore();
+      }
 
       raf = requestAnimationFrame(tick);
     };
@@ -744,7 +752,7 @@ export const MiniGolf2P: React.FC<TwoPlayerGameProps> = ({
       canvas.removeEventListener('pointerup', onPointerUp);
       canvas.removeEventListener('pointercancel', onPointerUp);
     };
-  }, [mode, roundKey, audio, onScoreChange, onGameOver]);
+  }, [mode, flipTopPlayer, roundKey, audio, onScoreChange, onGameOver]);
 
   return (
     <div className="w-full h-full flex items-center justify-center p-2">

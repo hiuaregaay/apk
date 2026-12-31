@@ -468,16 +468,16 @@ export class TreasureTroubleGame implements ArcadeGameInstance {
   }
 
   public render(ctx: CanvasRenderingContext2D, viewportW: number, viewportH: number): void {
-    ctx.fillStyle = '#1f140a';
+    ctx.fillStyle = '#F5DFB0';
     ctx.fillRect(0, 0, viewportW, viewportH);
 
     ctx.save();
     this.ctx.camera.applyTransform(ctx, this.worldWidth, this.worldHeight, viewportW, viewportH);
 
     fillPatternRect(ctx, 'sand', 0, 0, this.worldWidth, this.worldHeight);
-    ctx.strokeStyle = '#78350f';
-    ctx.lineWidth = 14;
-    ctx.strokeRect(7, 7, this.worldWidth - 14, this.worldHeight - 14);
+    ctx.strokeStyle = '#232A32';
+    ctx.lineWidth = 10;
+    ctx.strokeRect(5, 5, this.worldWidth - 10, this.worldHeight - 10);
 
     // Center Crown Pedestal
     const cx = this.worldWidth / 2;

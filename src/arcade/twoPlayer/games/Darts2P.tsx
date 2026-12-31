@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { TwoPlayerGameProps } from '../TwoPlayerProps';
 
 const BOARD_NUMBERS = [20, 1, 18, 4, 13, 6, 10, 15, 2, 17, 3, 19, 7, 16, 8, 11, 14, 9, 12, 5];
@@ -31,6 +31,7 @@ export const Darts2P: React.FC<TwoPlayerGameProps> = ({
 }) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const tapRef = useRef<() => void>(() => {});
+  const [turnUi, setTurnUi] = useState<1 | 2>(1);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -89,6 +90,7 @@ export const Darts2P: React.FC<TwoPlayerGameProps> = ({
         `${MAX_DARTS - p1Darts} / ${MAX_DARTS - p2Darts} Darts Left`,
       );
     };
+    setTurnUi(1);
     updateHud();
 
     const scoreDart = (x: number, y: number): { points: number; label: string; isBull: boolean } => {
@@ -229,6 +231,7 @@ export const Darts2P: React.FC<TwoPlayerGameProps> = ({
             );
           } else {
             turn = turn === 1 ? 2 : 1;
+            setTurnUi(turn);
             phase = 'aimX';
             swayT = 0;
             cpuTimer = 0;
@@ -283,18 +286,18 @@ export const Darts2P: React.FC<TwoPlayerGameProps> = ({
           bg.addColorStop(0, light);
           bg.addColorStop(1, color);
         } else {
-          bg.addColorStop(0, '#334155');
-          bg.addColorStop(1, '#1E293B');
+          bg.addColorStop(0, '#FFFFFF');
+          bg.addColorStop(1, '#EAF2FA');
         }
         ctx.fillStyle = bg;
-        ctx.strokeStyle = '#111111';
+        ctx.strokeStyle = '#232A32';
         ctx.lineWidth = 3.5;
         ctx.beginPath();
         ctx.roundRect(x, 14, 198, 62, 16);
         ctx.fill();
         ctx.stroke();
 
-        ctx.fillStyle = active ? '#111111' : '#FFFFFF';
+        ctx.fillStyle = active ? '#FFFFFF' : '#232A32';
         ctx.font = '800 13px Fredoka, sans-serif';
         ctx.textAlign = 'left';
         ctx.fillText(label, x + 14, 36);
@@ -304,29 +307,29 @@ export const Darts2P: React.FC<TwoPlayerGameProps> = ({
         ctx.fillText(`${score}`, x + 184, 52);
 
         for (let i = 0; i < MAX_DARTS; i++) {
-          ctx.fillStyle = i < MAX_DARTS - dartsThrown ? (active ? '#111111' : color) : 'rgba(255,255,255,0.22)';
+          ctx.fillStyle = i < MAX_DARTS - dartsThrown ? (active ? '#FFFFFF' : color) : 'rgba(35,42,50,0.22)';
           ctx.beginPath();
           ctx.arc(x + 20 + i * 16, 56, 5, 0, Math.PI * 2);
           ctx.fill();
         }
       };
 
-      drawPlayerBox(14, 'P1 BLUE', '#0284C7', '#38BDF8', p1Score, p1Darts, turn === 1 && phase !== 'done');
-      drawPlayerBox(228, mode === 'vs_cpu' ? 'CPU RED' : 'P2 RED', '#DC2626', '#FB7185', p2Score, p2Darts, turn === 2 && phase !== 'done');
+      drawPlayerBox(14, 'P1 BLUE', '#1DA1E8', '#5EC2F6', p1Score, p1Darts, turn === 1 && phase !== 'done');
+      drawPlayerBox(228, mode === 'vs_cpu' ? 'CPU RED' : 'P2 RED', '#F25041', '#FF7B6E', p2Score, p2Darts, turn === 2 && phase !== 'done');
 
-      // Dartboard deep wall shadow
-      ctx.fillStyle = 'rgba(0,0,0,0.55)';
+      // Dartboard soft offset drop shadow
+      ctx.fillStyle = 'rgba(35,42,50,0.28)';
       ctx.beginPath();
-      ctx.arc(CX, CY + 12, BOARD_R + 36, 0, Math.PI * 2);
+      ctx.arc(CX + 4, CY + 10, BOARD_R + 36, 0, Math.PI * 2);
       ctx.fill();
 
-      // Outer brass-trimmed ebony cabinet surround
+      // Bold-ink warm cartoon timber cabinet surround
       const rimGrad = ctx.createRadialGradient(CX - 35, CY - 35, BOARD_R, CX, CY, BOARD_R + 38);
-      rimGrad.addColorStop(0, '#334155');
-      rimGrad.addColorStop(0.7, '#0F172A');
-      rimGrad.addColorStop(1, '#020617');
+      rimGrad.addColorStop(0, '#505B68');
+      rimGrad.addColorStop(0.75, '#2E3742');
+      rimGrad.addColorStop(1, '#232A32');
       ctx.fillStyle = rimGrad;
-      ctx.strokeStyle = '#111111';
+      ctx.strokeStyle = '#232A32';
       ctx.lineWidth = 5;
       ctx.beginPath();
       ctx.arc(CX, CY, BOARD_R + 34, 0, Math.PI * 2);
@@ -652,25 +655,24 @@ export const Darts2P: React.FC<TwoPlayerGameProps> = ({
     };
   }, [mode, flipTopPlayer, audio, roundKey, onScoreChange, onGameOver]);
 
+  const isBoardRotated = mode === 'local_2p' && flipTopPlayer && turnUi === 2;
+
   return (
-    <div className="relative w-full h-full flex items-center justify-center">
-      {mode === 'local_2p' && (
-        <div
-          className={`pointer-events-none absolute top-2 left-1/2 -translate-x-1/2 px-3 py-1 rounded-xl bg-rose-500/95 border-2 border-zinc-950 font-display font-bold text-[11px] text-white shadow-[0_2px_0_#111] ${
-            flipTopPlayer ? 'rotate-180' : ''
-          }`}
-        >
-          P2 RED · TAP TO THROW ON YOUR TURN
-        </div>
-      )}
-      <canvas
-        ref={canvasRef}
-        onPointerDown={(e) => {
-          e.preventDefault();
-          tapRef.current();
-        }}
-        className="max-w-full max-h-full aspect-[440/600] rounded-[28px] border-[4px] border-zinc-950 shadow-[0_8px_0_#111111] touch-none cursor-pointer bg-[#140C08]"
-      />
+    <div className="relative w-full h-full flex items-center justify-center p-1 sm:p-2 overflow-hidden">
+      <div
+        className={`relative h-full max-h-full aspect-[440/600] max-w-full flex items-center justify-center transition-transform duration-300 ease-in-out ${
+          isBoardRotated ? 'rotate-180' : 'rotate-0'
+        }`}
+      >
+        <canvas
+          ref={canvasRef}
+          onPointerDown={(e) => {
+            e.preventDefault();
+            tapRef.current();
+          }}
+          className="w-full h-full rounded-[28px] border-[4px] border-zinc-950 shadow-[0_8px_0_#111111] touch-none cursor-pointer bg-[#140C08]"
+        />
+      </div>
     </div>
   );
 };

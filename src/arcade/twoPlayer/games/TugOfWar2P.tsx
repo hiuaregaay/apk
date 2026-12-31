@@ -17,6 +17,7 @@ export const TugOfWar2P: React.FC<TwoPlayerGameProps> = ({
   flipTopPlayer,
   audio,
   roundKey,
+  paused = false,
   playerCount = 2,
   teamMode = false,
   onScoreChange,
@@ -27,6 +28,8 @@ export const TugOfWar2P: React.FC<TwoPlayerGameProps> = ({
   const isMulti = playerCount > 2;
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const pullRef = useRef<(player: 1 | 2 | 3 | 4) => void>(() => {});
+  const pausedRef = useRef(Boolean(paused));
+  pausedRef.current = Boolean(paused);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -87,7 +90,7 @@ export const TugOfWar2P: React.FC<TwoPlayerGameProps> = ({
     };
 
     const doPull = (player: 1 | 2 | 3 | 4) => {
-      if (finished || roundPause > 0) return;
+      if (pausedRef.current || finished || roundPause > 0) return;
       // Team Blue (bottom): P1 (1) & P3 (3) | Team Red (top): P2 (2) & P4 (4)
       const isBottom = player === 1 || player === 3;
       const pullPower = isMulti ? (is3P && player === 2 ? 156 : 86) : 126;
@@ -282,7 +285,7 @@ export const TugOfWar2P: React.FC<TwoPlayerGameProps> = ({
       p2Pulse = Math.max(0, p2Pulse - dt * 5.5);
       shake = Math.max(0, shake - dt * 4);
 
-      if (!finished) {
+      if (!finished && !pausedRef.current) {
         if (roundPause > 0) {
           roundPause -= dt;
           if (roundPause <= 0) {
@@ -394,21 +397,24 @@ export const TugOfWar2P: React.FC<TwoPlayerGameProps> = ({
         }
       }
 
-      // Center textured slate hazard zone + red/blue victory thresholds
+      // Center textured sandy/stone arena zone + red/blue victory thresholds
       const roadGrad = ctx.createLinearGradient(0, H / 2 - 64, 0, H / 2 + 64);
-      roadGrad.addColorStop(0, '#1E293B');
-      roadGrad.addColorStop(0.5, '#334155');
-      roadGrad.addColorStop(1, '#1E293B');
+      roadGrad.addColorStop(0, '#D4B98C');
+      roadGrad.addColorStop(0.5, '#EAD5B0');
+      roadGrad.addColorStop(1, '#D4B98C');
       ctx.fillStyle = roadGrad;
       ctx.fillRect(0, H / 2 - 60, W, 120);
 
-      // Red & Blue win border stripes
-      ctx.fillStyle = '#EF4444';
+      // Red & Blue win border stripes with crisp charcoal ink
+      ctx.fillStyle = '#F25041';
       ctx.fillRect(0, H / 2 - 67, W, 8);
-      ctx.fillStyle = '#0EA5E9';
+      ctx.fillStyle = '#1DA1E8';
       ctx.fillRect(0, H / 2 + 59, W, 8);
+      ctx.fillStyle = '#232A32';
+      ctx.fillRect(0, H / 2 - 68, W, 3);
+      ctx.fillRect(0, H / 2 + 66, W, 3);
       ctx.fillStyle = '#FFFFFF';
-      ctx.fillRect(0, H / 2 - 2, W, 4);
+      ctx.fillRect(0, H / 2 - 2.5, W, 5);
 
       // Braided 3D hemp rope with contact shadow & twisted strand highlight
       const rTop = 104 + ropeOffset;
@@ -531,18 +537,25 @@ export const TugOfWar2P: React.FC<TwoPlayerGameProps> = ({
       {(mode === 'local_2p' || isMulti) && (
         is4P ? (
           <div className={`w-full max-w-[460px] grid grid-cols-2 gap-2 ${flipTopPlayer ? 'rotate-180' : ''}`}>
-            <button
-              onPointerDown={() => pullRef.current(4)}
-              className="py-3 sm:py-3.5 rounded-2xl bg-[#FBBF24] hover:bg-amber-300 text-zinc-950 font-display font-bold text-sm sm:text-base border-[3px] border-zinc-950 shadow-[0_4px_0_#111] active:translate-y-1 cursor-pointer touch-manipulation"
-            >
-              P4 PULL! (RED TEAM)
-            </button>
-            <button
-              onPointerDown={() => pullRef.current(2)}
-              className="py-3 sm:py-3.5 rounded-2xl bg-[#FF3B30] hover:bg-rose-500 text-white font-display font-bold text-sm sm:text-base border-[3px] border-zinc-950 shadow-[0_4px_0_#111] active:translate-y-1 cursor-pointer touch-manipulation"
-            >
-              P2 PULL! (RED TEAM)
-            </button>
+            {(flipTopPlayer ? ([2, 4] as const) : ([4, 2] as const)).map((pid) =>
+              pid === 4 ? (
+                <button
+                  key={pid}
+                  onPointerDown={() => pullRef.current(4)}
+                  className="py-3 sm:py-3.5 rounded-2xl bg-[#FBBF24] hover:bg-amber-300 text-zinc-950 font-display font-bold text-sm sm:text-base border-[3px] border-zinc-950 shadow-[0_4px_0_#111] active:translate-y-1 cursor-pointer touch-manipulation"
+                >
+                  P4 PULL! (RED TEAM)
+                </button>
+              ) : (
+                <button
+                  key={pid}
+                  onPointerDown={() => pullRef.current(2)}
+                  className="py-3 sm:py-3.5 rounded-2xl bg-[#FF3B30] hover:bg-rose-500 text-white font-display font-bold text-sm sm:text-base border-[3px] border-zinc-950 shadow-[0_4px_0_#111] active:translate-y-1 cursor-pointer touch-manipulation"
+                >
+                  P2 PULL! (RED TEAM)
+                </button>
+              ),
+            )}
           </div>
         ) : (
           <button

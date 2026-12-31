@@ -270,13 +270,13 @@ export class LaserTagGame implements ArcadeGameInstance {
   }
 
   public render(ctx: CanvasRenderingContext2D, viewportW: number, viewportH: number): void {
-    ctx.fillStyle = '#070B19';
+    ctx.fillStyle = '#BAE6FD';
     ctx.fillRect(0, 0, viewportW, viewportH);
 
     ctx.save();
     this.ctx.camera.applyTransform(ctx, this.worldWidth, this.worldHeight, viewportW, viewportH);
 
-    drawBlock25D(ctx, 32, 32, this.worldWidth - 64, this.worldHeight - 64, 18, '#38BDF8', '#0F172A', '#111111', 22);
+    drawBlock25D(ctx, 32, 32, this.worldWidth - 64, this.worldHeight - 64, 18, '#1DA1E8', '#0284C7', '#232A32', 22);
     ctx.save();
     ctx.beginPath();
     ctx.roundRect(36, 36, this.worldWidth - 72, this.worldHeight - 72, 18);
@@ -285,12 +285,12 @@ export class LaserTagGame implements ArcadeGameInstance {
     ctx.restore();
 
     for (const pr of this.prisms) {
-      drawBlock25D(ctx, pr.x, pr.y, pr.w, pr.h, 14, '#22D3EE', '#0E7490', '#111111', 9);
+      drawBlock25D(ctx, pr.x, pr.y, pr.w, pr.h, 14, '#22D3EE', '#0E7490', '#232A32', 9);
     }
 
     for (const pk of this.pickups) {
       const py = pk.y + Math.sin(this.timeElapsed * 5 + pk.bob) * 4;
-      drawBlock25D(ctx, pk.x - 12, py - 12, 24, 24, 6, '#A855F7', '#581C87', '#111111', 6);
+      drawBlock25D(ctx, pk.x - 12, py - 12, 24, 24, 6, '#A855F7', '#581C87', '#232A32', 6);
     }
 
     for (const b of this.bolts) {

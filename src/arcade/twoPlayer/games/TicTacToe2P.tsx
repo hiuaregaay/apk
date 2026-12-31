@@ -193,7 +193,7 @@ export const TicTacToe2P: React.FC<TwoPlayerGameProps> = ({
       }
       centerContent={
         <div className="w-full h-full flex flex-col items-center justify-center gap-2">
-          <div className="inline-flex p-0.5 rounded-xl bg-white border-2 border-zinc-900 shadow-[0_2px_0_#18181b]">
+          <div className="inline-flex p-0.5 rounded-xl bg-white border-[2.5px] border-[#232A32] shadow-[0_3px_0_#232A32]">
             {(
               [
                 ['fade', 'Infinity 3×3'],
@@ -208,7 +208,7 @@ export const TicTacToe2P: React.FC<TwoPlayerGameProps> = ({
                   resetBoardOnly(v, 1);
                 }}
                 className={`px-2 py-0.5 rounded-lg text-[10px] font-black cursor-pointer transition-colors ${
-                  variant === v ? 'bg-zinc-900 text-white' : 'text-zinc-600 hover:text-zinc-900'
+                  variant === v ? 'bg-[#1DA1E8] text-white' : 'text-[#232A32]/75 hover:text-[#232A32]'
                 }`}
               >
                 {label}
@@ -217,14 +217,14 @@ export const TicTacToe2P: React.FC<TwoPlayerGameProps> = ({
           </div>
 
           {variant === 'fade' && (
-            <div className="text-[10px] font-bold text-zinc-900 bg-amber-200 border border-amber-500 px-2.5 py-0.5 rounded-full">
+            <div className="text-[10px] font-bold text-[#232A32] bg-[#FFE135] border-2 border-[#232A32] px-2.5 py-0.5 rounded-full">
               Max 3 marks — faded mark vanishes next!
             </div>
           )}
 
           {/* Tactile Board */}
           <div
-            className={`w-full max-w-[360px] aspect-square p-2.5 sm:p-3.5 rounded-3xl bg-white border-[4px] border-zinc-950 shadow-[0_6px_0_#111111] grid gap-2 sm:gap-2.5 ${
+            className={`w-full max-w-[360px] aspect-square p-2.5 sm:p-3.5 rounded-3xl bg-white border-[4px] border-[#232A32] shadow-[0_6px_0_#232A32] grid gap-2 sm:gap-2.5 ${
               gridSize === 3 ? 'grid-cols-3' : 'grid-cols-4'
             }`}
           >

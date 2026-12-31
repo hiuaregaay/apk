@@ -1,4 +1,4 @@
-name: Build DUELBOX Android APK
+name: Build CLASHPOP Android APK
 
 on:
   push:
@@ -79,14 +79,18 @@ jobs:
           elif command -v convert >/dev/null 2>&1; then
             IMG_CMD="convert"
           fi
-          if [ -f resources/icon.png ] && [ -n "$IMG_CMD" ]; then
+          ICON_SRC="resources/icon.png"
+          if [ -f public/icon.svg ] && [ -n "$IMG_CMD" ]; then
+            "$IMG_CMD" -background none public/icon.svg -resize 512x512 /tmp/clashpop-icon.png 2>/dev/null && ICON_SRC="/tmp/clashpop-icon.png" || true
+          fi
+          if [ -f "$ICON_SRC" ] && [ -n "$IMG_CMD" ]; then
             for pair in "mdpi:48" "hdpi:72" "xhdpi:96" "xxhdpi:144" "xxxhdpi:192"; do
               d="${pair%%:*}"
               s="${pair##*:}"
               mkdir -p "android/app/src/main/res/mipmap-$d"
-              "$IMG_CMD" resources/icon.png -resize "${s}x${s}" "android/app/src/main/res/mipmap-$d/ic_launcher.png"
-              "$IMG_CMD" resources/icon.png -resize "${s}x${s}" "android/app/src/main/res/mipmap-$d/ic_launcher_round.png"
-              "$IMG_CMD" resources/icon.png -resize "${s}x${s}" -background '#182230' -gravity center -extent "$((s + s / 4))x$((s + s / 4))" "android/app/src/main/res/mipmap-$d/ic_launcher_foreground.png"
+              "$IMG_CMD" "$ICON_SRC" -resize "${s}x${s}" "android/app/src/main/res/mipmap-$d/ic_launcher.png"
+              "$IMG_CMD" "$ICON_SRC" -resize "${s}x${s}" "android/app/src/main/res/mipmap-$d/ic_launcher_round.png"
+              "$IMG_CMD" "$ICON_SRC" -resize "${s}x${s}" -background '#261F47' -gravity center -extent "$((s + s / 4))x$((s + s / 4))" "android/app/src/main/res/mipmap-$d/ic_launcher_foreground.png"
             done
           fi
 
@@ -98,14 +102,14 @@ jobs:
 
       - name: Prepare Downloadable APK
         run: |
-          cp android/app/build/outputs/apk/debug/app-debug.apk DUELBOX-fullscreen.apk
-          ls -lh DUELBOX-fullscreen.apk
+          cp android/app/build/outputs/apk/debug/app-debug.apk CLASHPOP-fullscreen.apk
+          ls -lh CLASHPOP-fullscreen.apk
 
       - name: Upload Downloadable APK Artifact
         uses: actions/upload-artifact@v7
         with:
-          name: DUELBOX-Android-APK
-          path: DUELBOX-fullscreen.apk
+          name: CLASHPOP-Android-APK
+          path: CLASHPOP-fullscreen.apk
           retention-days: 30
 
       - name: Publish Direct APK Download to GitHub Releases
@@ -114,9 +118,9 @@ jobs:
         continue-on-error: true
         with:
           tag_name: latest
-          name: DUELBOX Android APK (Latest)
+          name: CLASHPOP Android APK (Latest)
           body: |
-            Direct Android APK build for **DUELBOX**.
-            Tap **DUELBOX-fullscreen.apk** below to download and install directly on Android.
-          files: DUELBOX-fullscreen.apk
+            Direct Android APK build for **CLASHPOP**.
+            Tap **CLASHPOP-fullscreen.apk** below to download and install directly on Android.
+          files: CLASHPOP-fullscreen.apk
           make_latest: true

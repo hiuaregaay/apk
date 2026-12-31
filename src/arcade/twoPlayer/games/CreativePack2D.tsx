@@ -9,10 +9,13 @@ export const FruitSlice2D: React.FC<TwoPlayerGameProps> = ({
   flipTopPlayer,
   audio,
   roundKey,
+  paused = false,
   onScoreChange,
   onGameOver,
 }) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const pausedRef = useRef(Boolean(paused));
+  pausedRef.current = Boolean(paused);
   const slashRef = useRef<{ p1: { x: number; y: number }[]; p2: { x: number; y: number }[] }>({ p1: [], p2: [] });
 
   useEffect(() => {
@@ -75,7 +78,11 @@ export const FruitSlice2D: React.FC<TwoPlayerGameProps> = ({
     const tick = (now: number) => {
       const dt = Math.min(0.04, (now - last) / 1000);
       last = now;
-      if (!done) {
+      if (pausedRef.current) {
+        slashRef.current.p1 = [];
+        slashRef.current.p2 = [];
+      }
+      if (!done && !pausedRef.current) {
         spawnT -= dt;
         if (spawnT <= 0) {
           spawnT = 0.62;
@@ -190,10 +197,13 @@ export const DinoSprint2D: React.FC<TwoPlayerGameProps> = ({
   flipTopPlayer,
   audio,
   roundKey,
+  paused = false,
   onScoreChange,
   onGameOver,
 }) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const pausedRef = useRef(Boolean(paused));
+  pausedRef.current = Boolean(paused);
   const inputRef = useRef({ p1Jump: false, p1Duck: false, p2Jump: false, p2Duck: false });
 
   useEffect(() => {
@@ -265,7 +275,11 @@ export const DinoSprint2D: React.FC<TwoPlayerGameProps> = ({
     let last = performance.now(); let raf = 0;
     const tick = (now: number) => {
       const dt = Math.min(0.04, (now - last) / 1000); last = now;
-      if (!done) {
+      if (pausedRef.current) {
+        inputRef.current.p1Jump = false;
+        inputRef.current.p2Jump = false;
+      }
+      if (!done && !pausedRef.current) {
         if (pause > 0) {
           pause -= dt;
           if (pause <= 0) { l1 = mkLane(); l2 = mkLane(); }
@@ -333,10 +347,13 @@ export const BlockDrop2D: React.FC<TwoPlayerGameProps> = ({
   flipTopPlayer,
   audio,
   roundKey,
+  paused = false,
   onScoreChange,
   onGameOver,
 }) => {
   const COLS = 8; const ROWS = 14;
+  const pausedRef = useRef(Boolean(paused));
+  pausedRef.current = Boolean(paused);
   const mkGrid = () => Array.from({ length: ROWS }, () => Array(COLS).fill(0));
   const mkPiece = () => {
     const idx = Math.floor(Math.random() * SHAPES.length);
@@ -384,7 +401,7 @@ export const BlockDrop2D: React.FC<TwoPlayerGameProps> = ({
   };
 
   const act = (who: 1 | 2, k: 'l' | 'r' | 'rot' | 'drop') => {
-    const st = stateRef.current; if (st.done) return;
+    const st = stateRef.current; if (st.done || pausedRef.current) return;
     const g = who === 1 ? st.g1 : st.g2;
     const p = who === 1 ? st.p1 : st.p2;
     if (k === 'l' && fits(g, p.m, p.x - 1, p.y)) p.x--;
@@ -398,7 +415,7 @@ export const BlockDrop2D: React.FC<TwoPlayerGameProps> = ({
     stateRef.current = { g1: mkGrid(), g2: mkGrid(), p1: mkPiece(), p2: mkPiece(), s1: 0, s2: 0, done: false };
     onScoreChange(0, 0, 'First to 5 Lines');
     const id = window.setInterval(() => {
-      const st = stateRef.current; if (st.done) return;
+      const st = stateRef.current; if (st.done || pausedRef.current) return;
       for (const who of [1, 2] as const) {
         const g = who === 1 ? st.g1 : st.g2;
         const p = who === 1 ? st.p1 : st.p2;
@@ -424,15 +441,15 @@ export const BlockDrop2D: React.FC<TwoPlayerGameProps> = ({
     const activeSet = new Set<string>();
     p.m.forEach((row, r) => row.forEach((v, c) => { if (v) activeSet.add(`${p.y + r},${p.x + c}`); }));
     return (
-      <div className="flex-1 flex flex-col items-center gap-1 min-w-0">
-        <div className={`text-[11px] font-display font-bold ${who === 1 ? 'text-sky-400' : 'text-rose-400'}`}>
+      <div className="flex-1 h-full flex flex-col items-center justify-center gap-1 min-w-0 min-h-0">
+        <div className={`shrink-0 px-2.5 py-0.5 rounded-full border-2 border-[#232A32] text-[11px] font-display font-bold text-white shadow-[0_2px_0_#232A32] ${who === 1 ? 'bg-[#1DA1E8]' : 'bg-[#F25041]'}`}>
           {who === 1 ? `BLUE ${st.s1}/5` : `${mode === 'vs_cpu' ? 'CPU' : 'RED'} ${st.s2}/5`}
         </div>
-        <div className="w-full max-w-[190px] aspect-[8/14] bg-slate-950 border-[3px] border-zinc-950 rounded-xl p-0.5 grid grid-cols-8 grid-rows-14 gap-[1px]">
+        <div className="flex-1 min-h-0 max-h-[340px] aspect-[8/14] max-w-full bg-white border-[3.5px] border-[#232A32] rounded-2xl p-1 grid grid-cols-8 grid-rows-14 gap-[1.5px] shadow-[0_4px_0_#232A32]">
           {g.map((row, r) =>
             row.map((val, c) => {
-              const col = activeSet.has(`${r},${c}`) ? SHAPE_COLS[p.c - 1] : val === 8 ? '#64748B' : val > 0 ? SHAPE_COLS[val - 1] : '#1E293B';
-              return <div key={`${r}-${c}`} className="rounded-[2px]" style={{ backgroundColor: col }} />;
+              const col = activeSet.has(`${r},${c}`) ? SHAPE_COLS[p.c - 1] : val === 8 ? '#94A3B8' : val > 0 ? SHAPE_COLS[val - 1] : '#EAF2FA';
+              return <div key={`${r}-${c}`} className="rounded-[3px] border border-[#232A32]/15" style={{ backgroundColor: col }} />;
             }),
           )}
         </div>
@@ -443,7 +460,7 @@ export const BlockDrop2D: React.FC<TwoPlayerGameProps> = ({
   const ctrl = (who: 1 | 2) => (
     <div className="flex gap-1.5 w-full max-w-md mx-auto">
       {(['l', 'rot', 'drop', 'r'] as const).map((k) => (
-        <button key={k} type="button" onPointerDown={(e) => { e.preventDefault(); audio.unlock(); act(who, k); }} className={`${k === 'drop' ? 'flex-[1.6] bg-amber-300' : 'flex-1 bg-white'} py-2 rounded-xl text-zinc-950 font-display font-bold text-xs border-[2.5px] border-zinc-950 shadow-[0_3px_0_#111111] cursor-pointer`}>
+        <button key={k} type="button" onPointerDown={(e) => { e.preventDefault(); audio.unlock(); act(who, k); }} className={`${k === 'drop' ? 'flex-[1.6] bg-[#F5B422]' : 'flex-1 bg-white'} py-2 rounded-xl text-[#232A32] font-display font-bold text-xs border-[3px] border-[#232A32] shadow-[0_3px_0_#232A32] active:translate-y-0.5 cursor-pointer`}>
           {k === 'l' ? '◀' : k === 'r' ? '▶' : k === 'rot' ? '↻' : 'DROP'}
         </button>
       ))}
@@ -451,7 +468,7 @@ export const BlockDrop2D: React.FC<TwoPlayerGameProps> = ({
   );
 
   return (
-    <div className="w-full h-full flex flex-col justify-between bg-[#131C28] p-2 gap-1.5 select-none touch-none">
+    <div className="w-full h-full flex flex-col justify-between bg-[#DCE8F3] tabletop-dots p-2 gap-1.5 select-none touch-none">
       {mode === 'local_2p' && <div className={flipTopPlayer ? 'rotate-180' : ''}>{ctrl(2)}</div>}
       <div className="flex-1 min-h-0 flex items-center justify-center gap-3 w-full max-w-md mx-auto">
         {renderWell(1)}
@@ -470,10 +487,13 @@ export const FlappyRace2D: React.FC<TwoPlayerGameProps> = ({
   flipTopPlayer,
   audio,
   roundKey,
+  paused = false,
   onScoreChange,
   onGameOver,
 }) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const pausedRef = useRef(Boolean(paused));
+  pausedRef.current = Boolean(paused);
   const flapRef = useRef({ p1: false, p2: false });
 
   useEffect(() => {
@@ -539,7 +559,11 @@ export const FlappyRace2D: React.FC<TwoPlayerGameProps> = ({
     let last = performance.now(); let raf = 0;
     const tick = (now: number) => {
       const dt = Math.min(0.04, (now - last) / 1000); last = now;
-      if (!done) {
+      if (pausedRef.current) {
+        flapRef.current.p1 = false;
+        flapRef.current.p2 = false;
+      }
+      if (!done && !pausedRef.current) {
         if (pause > 0) { pause -= dt; if (pause <= 0) { b1 = mk(); b2 = mk(); } }
         else {
           step(b1, flapRef.current.p1, dt, false);

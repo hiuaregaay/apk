@@ -631,18 +631,18 @@ export const GuessTheSong2P: React.FC<TwoPlayerGameProps> = ({
   if (phase === 'pick_genre' || phase === 'loading' || phase === 'error') {
     return (
       <div className="w-full h-full flex items-center justify-center p-2.5 sm:p-3 overflow-hidden">
-        <div className="w-full max-w-lg max-h-full flex flex-col rounded-3xl bg-[#131C28] border-[4px] border-zinc-950 shadow-[0_8px_0_#111] p-4 sm:p-5 text-center gap-3 overflow-hidden">
+        <div className="w-full max-w-lg max-h-full flex flex-col rounded-[28px] bg-white border-[4px] border-[#232A32] shadow-[0_8px_0_#232A32] p-4 sm:p-5 text-center gap-3 overflow-hidden text-[#232A32]">
           {/* Header */}
           <div className="flex items-center justify-between gap-2 shrink-0">
             <div className="flex items-center gap-2.5 text-left">
-              <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-fuchsia-500 via-violet-600 to-sky-500 border-[3px] border-zinc-950 shadow-[0_3px_0_#111] flex items-center justify-center shrink-0">
+              <div className="w-11 h-11 rounded-2xl bg-[#9333EA] border-[3px] border-[#232A32] shadow-[0_3px_0_#232A32] flex items-center justify-center shrink-0">
                 <Music2 className="w-6 h-6 text-white" />
               </div>
               <div>
-                <h2 className="font-display font-black text-lg sm:text-xl text-white leading-none">
+                <h2 className="font-display font-black text-lg sm:text-xl text-[#232A32] leading-none">
                   Guess the Song
                 </h2>
-                <p className="text-[10px] font-mono text-amber-300 mt-1">
+                <p className="text-[10px] font-display font-bold text-[#9333EA] mt-1">
                   ONLINE · 30s Previews · First to {WIN_SCORE}
                 </p>
               </div>
@@ -652,7 +652,7 @@ export const GuessTheSong2P: React.FC<TwoPlayerGameProps> = ({
                 type="button"
                 onClick={handleResetHistory}
                 title="Reset played songs history so all songs can appear again"
-                className="px-2 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-[10px] font-mono text-slate-200 flex items-center gap-1 cursor-pointer shrink-0"
+                className="px-2.5 py-1.5 rounded-full bg-[#EAF2FA] hover:bg-slate-200 border-2 border-[#232A32] text-[10px] font-display font-bold text-[#232A32] flex items-center gap-1 cursor-pointer shrink-0 shadow-[0_2px_0_#232A32]"
               >
                 <RotateCcw className="w-3 h-3" />
                 <span>Reset ({totalPlayedCount})</span>
@@ -756,17 +756,17 @@ export const GuessTheSong2P: React.FC<TwoPlayerGameProps> = ({
                       key={pack.id}
                       type="button"
                       onClick={() => loadPackAndStart(pack)}
-                      className="py-2.5 px-2 rounded-2xl bg-[#1E293B] hover:bg-[#293548] border-[3px] border-zinc-950 shadow-[0_3px_0_#111] active:translate-y-0.5 flex flex-col items-center gap-0.5 cursor-pointer relative overflow-hidden"
+                      className="py-2.5 px-2 rounded-2xl bg-[#F7FAFD] hover:bg-[#EAF2FA] border-[3px] border-[#232A32] shadow-[0_3px_0_#232A32] active:translate-y-0.5 flex flex-col items-center gap-0.5 cursor-pointer relative overflow-hidden"
                     >
                       <span
-                        className="absolute top-0 inset-x-0 h-1"
+                        className="absolute top-0 inset-x-0 h-1.5"
                         style={{ backgroundColor: pack.accent ?? '#A855F7' }}
                       />
-                      <span className="text-xl leading-none mt-0.5">{pack.emoji}</span>
-                      <span className="font-display font-bold text-xs text-white leading-tight mt-0.5">
+                      <span className="text-xl leading-none mt-1">{pack.emoji}</span>
+                      <span className="font-display font-bold text-xs text-[#232A32] leading-tight mt-0.5">
                         {pack.label}
                       </span>
-                      <span className="text-[9px] font-mono text-slate-400 truncate max-w-full">
+                      <span className="text-[9px] font-display font-bold text-slate-500 truncate max-w-full">
                         {played > 0 ? `${played} played` : pack.subtitle ?? 'Deezer Hits'}
                       </span>
                     </button>
@@ -987,7 +987,7 @@ export const GuessTheSong2P: React.FC<TwoPlayerGameProps> = ({
   );
 
   const centerDeck = (
-    <div className="w-full h-full flex flex-col items-stretch justify-between bg-gradient-to-b from-[#1E1038] via-[#131C28] to-[#0E2438] rounded-3xl border-[4px] border-zinc-950 shadow-[0_6px_0_#111] relative overflow-hidden">
+    <div className="w-full h-full flex flex-col items-stretch justify-between bg-gradient-to-b from-[#EDE9FE] via-[#EAF2FA] to-[#E0F2FE] rounded-[28px] border-[4px] border-[#232A32] shadow-[0_6px_0_#232A32] relative overflow-hidden text-[#232A32]">
       {showDual ? (
         <>
           {renderSongHalf(true)}

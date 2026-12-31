@@ -158,8 +158,8 @@ interface HudSnapshot {
   stats: StatPointsState;
 }
 
-const BEST_SCORE_KEY = 'duelbox_jade_sight_best_score';
-const BEST_WAVE_KEY = 'duelbox_jade_sight_best_wave';
+const BEST_SCORE_KEY = 'clashpop_jade_sight_best_score';
+const BEST_WAVE_KEY = 'clashpop_jade_sight_best_wave';
 const MAX_AMMO = 36;
 const RELOAD_TIME = 1.25;
 const PLAYER_EYE_HEIGHT = 1.9;

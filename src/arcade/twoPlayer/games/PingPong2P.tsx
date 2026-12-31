@@ -5,10 +5,13 @@ export const PingPong2P: React.FC<TwoPlayerGameProps> = ({
   mode,
   audio,
   roundKey,
+  paused = false,
   onScoreChange,
   onGameOver,
 }) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const pausedRef = useRef(Boolean(paused));
+  pausedRef.current = Boolean(paused);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -83,6 +86,7 @@ export const PingPong2P: React.FC<TwoPlayerGameProps> = ({
     };
 
     const onPointerDown = (e: PointerEvent) => {
+      if (pausedRef.current) return;
       canvas.setPointerCapture(e.pointerId);
       const pt = toBoard(e.clientX, e.clientY);
       if (pt.y >= H / 2) {
@@ -146,30 +150,32 @@ export const PingPong2P: React.FC<TwoPlayerGameProps> = ({
       const dt = Math.min(0.032, Math.max(0.004, (now - last) / 1000));
       last = now;
 
-      const kSpd = 460 * dt;
-      if (keys.has('KeyA')) clampPad(p1, false, p1.x - kSpd, p1.y);
-      if (keys.has('KeyD')) clampPad(p1, false, p1.x + kSpd, p1.y);
-      if (keys.has('KeyW')) clampPad(p1, false, p1.x, p1.y - kSpd);
-      if (keys.has('KeyS')) clampPad(p1, false, p1.x, p1.y + kSpd);
+      if (!pausedRef.current) {
+        const kSpd = 460 * dt;
+        if (keys.has('KeyA')) clampPad(p1, false, p1.x - kSpd, p1.y);
+        if (keys.has('KeyD')) clampPad(p1, false, p1.x + kSpd, p1.y);
+        if (keys.has('KeyW')) clampPad(p1, false, p1.x, p1.y - kSpd);
+        if (keys.has('KeyS')) clampPad(p1, false, p1.x, p1.y + kSpd);
 
-      if (mode === 'local_2p') {
-        if (keys.has('ArrowLeft')) clampPad(p2, true, p2.x - kSpd, p2.y);
-        if (keys.has('ArrowRight')) clampPad(p2, true, p2.x + kSpd, p2.y);
-        if (keys.has('ArrowUp')) clampPad(p2, true, p2.x, p2.y - kSpd);
-        if (keys.has('ArrowDown')) clampPad(p2, true, p2.x, p2.y + kSpd);
-      } else {
-        const targetX = ball.vy < 0 ? ball.x + ball.vx * 0.12 : W / 2;
-        const targetY = ball.vy < 0 && ball.y < H * 0.42 ? Math.max(62, ball.y - 36) : 68;
-        const maxStep = 360 * dt;
-        clampPad(
-          p2,
-          true,
-          p2.x + Math.max(-maxStep, Math.min(maxStep, (targetX - p2.x) * 0.2)),
-          p2.y + Math.max(-maxStep, Math.min(maxStep, (targetY - p2.y) * 0.16)),
-        );
+        if (mode === 'local_2p') {
+          if (keys.has('ArrowLeft')) clampPad(p2, true, p2.x - kSpd, p2.y);
+          if (keys.has('ArrowRight')) clampPad(p2, true, p2.x + kSpd, p2.y);
+          if (keys.has('ArrowUp')) clampPad(p2, true, p2.x, p2.y - kSpd);
+          if (keys.has('ArrowDown')) clampPad(p2, true, p2.x, p2.y + kSpd);
+        } else {
+          const targetX = ball.vy < 0 ? ball.x + ball.vx * 0.12 : W / 2;
+          const targetY = ball.vy < 0 && ball.y < H * 0.42 ? Math.max(62, ball.y - 36) : 68;
+          const maxStep = 360 * dt;
+          clampPad(
+            p2,
+            true,
+            p2.x + Math.max(-maxStep, Math.min(maxStep, (targetX - p2.x) * 0.2)),
+            p2.y + Math.max(-maxStep, Math.min(maxStep, (targetY - p2.y) * 0.16)),
+          );
+        }
       }
 
-      if (!finished) {
+      if (!finished && !pausedRef.current) {
         if (servePause > 0) {
           servePause -= dt;
         } else {

@@ -25,10 +25,10 @@ export const DualPromptOverlay: React.FC<DualPromptOverlayProps> = ({
 
   const baseStyle =
     variant === 'card'
-      ? 'px-5 py-1.5 rounded-2xl bg-white border-[3px] border-zinc-950 shadow-[0_4px_0_#111111] text-zinc-950 font-display font-bold text-xl sm:text-2xl tracking-wider'
+      ? 'px-5 py-1.5 rounded-2xl bg-white border-[3.5px] border-[#232A32] shadow-[0_4px_0_#232A32] text-[#232A32] font-display font-bold text-xl sm:text-2xl tracking-wider'
       : variant === 'status'
-        ? 'px-3.5 py-1 rounded-full bg-zinc-950/90 border-2 border-amber-400 text-[11px] font-display font-bold text-amber-200 shadow-[0_3px_0_#111111]'
-        : 'px-3.5 py-1 rounded-full bg-zinc-950/88 border-2 border-white/40 text-[11px] font-display font-bold text-amber-300 shadow-[0_3px_0_#111111]';
+        ? 'px-3.5 py-1 rounded-full bg-[#F5B422] border-[3px] border-[#232A32] text-[11px] font-display font-bold text-[#232A32] shadow-[0_3px_0_#232A32]'
+        : 'px-3.5 py-1 rounded-full bg-white border-[3px] border-[#232A32] text-[11px] font-display font-bold text-[#232A32] shadow-[0_3px_0_#232A32]';
 
   return (
     <>

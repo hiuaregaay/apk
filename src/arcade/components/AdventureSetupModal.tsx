@@ -126,13 +126,9 @@ export const AdventureSetupModal: React.FC<AdventureSetupModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-40 bg-[#1D2B3E] text-white overflow-y-auto p-3 sm:p-8 landscape:px-safe short-landscape:py-2.5 pt-safe pb-safe">
+    <div className="fixed inset-0 z-40 bg-gradient-to-b from-[#EAF2FA] via-[#F5F9FC] to-[#E6EFF8] text-[#232A32] overflow-y-auto p-3 sm:p-8 landscape:px-safe short-landscape:py-2.5 pt-safe pb-safe">
       <div
-        className="fixed inset-0 pointer-events-none opacity-15"
-        style={{
-          backgroundImage: 'radial-gradient(#ffffff 1.4px, transparent 1.4px)',
-          backgroundSize: '24px 24px',
-        }}
+        className="fixed inset-0 pointer-events-none tabletop-dots"
         aria-hidden="true"
       />
 
@@ -143,7 +139,7 @@ export const AdventureSetupModal: React.FC<AdventureSetupModalProps> = ({
               audio.playUiClick();
               onBack();
             }}
-            className="inline-flex items-center gap-1.5 px-4 py-2.5 min-h-[44px] rounded-2xl bg-white hover:bg-amber-100 border-[3.5px] border-[#1a1a2e] text-sm font-display font-bold text-[#1a1a2e] shadow-[0_5px_0_#1a1a2e] active:translate-y-1 transition-transform cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-4 py-2.5 min-h-[44px] rounded-2xl bg-white hover:bg-amber-100 border-[3.5px] border-[#232A32] text-sm font-display font-bold text-[#232A32] shadow-[0_4px_0_#232A32] active:translate-y-0.5 transition-transform cursor-pointer"
           >
             <ChevronLeft className="w-4 h-4 stroke-[3]" />
             <span>Back to Arcade</span>
@@ -506,8 +502,8 @@ export const AdventureSetupModal: React.FC<AdventureSetupModalProps> = ({
               )}
             </div>
 
-            <div className="p-3.5 rounded-2xl bg-[#1E2936] text-white border-[3px] border-[#1a1a2e] text-xs space-y-1">
-              <div className="font-display font-bold text-[#FFCC00]">Adventure Rules</div>
+            <div className="p-3.5 rounded-2xl bg-[#EAF2FA] text-[#232A32] border-[3px] border-[#232A32] text-xs space-y-1">
+              <div className="font-display font-bold text-[#1DA1E8]">Adventure Rules</div>
               <div>
                 • <strong>1–9 Wheel Spin:</strong> Opening roll-off sets Turn Order, then spin 1–9 each turn!
               </div>

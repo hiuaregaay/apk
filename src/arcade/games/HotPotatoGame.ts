@@ -252,7 +252,7 @@ export class HotPotatoGame implements ArcadeGameInstance {
   }
 
   public render(ctx: CanvasRenderingContext2D, viewportW: number, viewportH: number): void {
-    ctx.fillStyle = '#1E1B4B';
+    ctx.fillStyle = '#FFE4B5';
     ctx.fillRect(0, 0, viewportW, viewportH);
 
     ctx.save();
@@ -260,7 +260,7 @@ export class HotPotatoGame implements ArcadeGameInstance {
 
     const theme: PatternTheme =
       this.ctx.match.arenaIndex === 1 ? 'cyber' : this.ctx.match.arenaIndex === 2 ? 'factory' : 'stone';
-    drawBlock25D(ctx, 32, 32, this.worldWidth - 64, this.worldHeight - 64, 18, '#334155', '#0F172A', '#111111', 22);
+    drawBlock25D(ctx, 32, 32, this.worldWidth - 64, this.worldHeight - 64, 18, '#F25041', '#B91C1C', '#232A32', 22);
     ctx.save();
     ctx.beginPath();
     ctx.roundRect(36, 36, this.worldWidth - 72, this.worldHeight - 72, 18);
@@ -269,12 +269,12 @@ export class HotPotatoGame implements ArcadeGameInstance {
     ctx.restore();
 
     for (const pl of this.pillars) {
-      drawBlock25D(ctx, pl.x, pl.y, pl.w, pl.h, 16, '#F59E0B', '#B45309', '#111111', 10);
+      drawBlock25D(ctx, pl.x, pl.y, pl.w, pl.h, 16, '#F5B422', '#B45309', '#232A32', 10);
     }
 
     for (const bmp of this.bumpers) {
       const sc = 1 + bmp.pulse * 0.25;
-      drawCylinder25D(ctx, bmp.x, bmp.y, bmp.r * sc, 12, '#38BDF8', '#0284C7', '#111111');
+      drawCylinder25D(ctx, bmp.x, bmp.y, bmp.r * sc, 12, '#1DA1E8', '#0284C7', '#232A32');
     }
 
     const sorted = [...this.players].sort((a, b) => a.y - b.y);

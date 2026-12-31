@@ -186,12 +186,24 @@ export function resolvePlayerBump(
   a.y -= ny * ov * 0.5;
   b.x += nx * ov * 0.5;
   b.y += ny * ov * 0.5;
-  const aForce = baseForce * (a.dashTimer > 0 ? dashMult : 0.85);
-  const bForce = baseForce * (b.dashTimer > 0 ? dashMult : 0.85);
+  const speedA = Math.hypot(a.vx, a.vy);
+  const speedB = Math.hypot(b.vx, b.vy);
+  const dashA = a.dashTimer > 0;
+  const dashB = b.dashTimer > 0;
+  const aForce = baseForce * (dashA ? dashMult : 0.85) + speedA * 0.35;
+  const bForce = baseForce * (dashB ? dashMult : 0.85) + speedB * 0.35;
   a.vx -= nx * bForce;
   a.vy -= ny * bForce;
   b.vx += nx * aForce;
   b.vy += ny * aForce;
+  if (dashA && !dashB) {
+    b.stunTimer = Math.max(b.stunTimer, 0.16);
+    b.hitFlash = Math.max(b.hitFlash, 0.28);
+  }
+  if (dashB && !dashA) {
+    a.stunTimer = Math.max(a.stunTimer, 0.16);
+    a.hitFlash = Math.max(a.hitFlash, 0.28);
+  }
   return true;
 }
 

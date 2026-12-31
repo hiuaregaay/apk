@@ -885,16 +885,16 @@ export const Bowling2P: React.FC<TwoPlayerGameProps> = ({
       {/* Top Flipped P2 Action Dock for Shared Portrait Phone Play */}
       {mode === 'local_2p' && hud.turn === 2 && hud.phase !== 'done' && (
         <div
-          className={`absolute top-[74px] left-1/2 -translate-x-1/2 w-[min(360px,90%)] flex flex-col items-center gap-1.5 ${
+          className={`absolute top-[72px] sm:top-3 left-1/2 -translate-x-1/2 w-[min(360px,90%)] sm:w-[min(300px,42%)] flex flex-col items-center gap-1.5 z-10 ${
             flipTopPlayer ? 'rotate-180' : ''
           }`}
         >
           {hud.phase === 'power' && (
-            <div className="relative w-full h-4 rounded-full bg-slate-900 border-[2.5px] border-zinc-950 overflow-hidden shadow-[0_3px_0_#111111]">
-              <div className="absolute inset-y-0 left-[22%] right-[22%] bg-amber-400" />
-              <div className="absolute inset-y-0 left-[38%] right-[38%] bg-emerald-500" />
+            <div className="relative w-full h-4 rounded-full bg-white border-[3px] border-[#232A32] overflow-hidden shadow-[0_3px_0_#232A32]">
+              <div className="absolute inset-y-0 left-[22%] right-[22%] bg-[#F5B422]" />
+              <div className="absolute inset-y-0 left-[38%] right-[38%] bg-[#58B847]" />
               <div
-                className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-4 h-4 rounded-full bg-white border-2 border-zinc-950"
+                className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-4 h-4 rounded-full bg-white border-[2.5px] border-[#232A32]"
                 style={{ left: `${50 + hud.needle * 44}%` }}
               />
             </div>
@@ -911,13 +911,13 @@ export const Bowling2P: React.FC<TwoPlayerGameProps> = ({
       )}
 
       {/* Compact Bottom Control Dock */}
-      <div className={`absolute bottom-3 left-1/2 -translate-x-1/2 w-[min(380px,92%)] flex flex-col items-center gap-2 ${mode === 'local_2p' && hud.turn === 2 ? 'opacity-40 pointer-events-none' : ''}`}>
+      <div className={`absolute bottom-2 sm:bottom-3 left-1/2 -translate-x-1/2 w-[min(380px,92%)] flex flex-col items-center gap-2 ${mode === 'local_2p' && hud.turn === 2 ? 'opacity-40 pointer-events-none' : ''}`}>
         {hud.phase === 'power' && !(mode === 'local_2p' && hud.turn === 2) && (
-          <div className="relative w-full h-5 rounded-full bg-slate-900 border-[3px] border-zinc-950 overflow-hidden shadow-[0_4px_0_#111111]">
-            <div className="absolute inset-y-0 left-[22%] right-[22%] bg-amber-400" />
-            <div className="absolute inset-y-0 left-[38%] right-[38%] bg-emerald-500" />
+          <div className="relative w-full h-5 rounded-full bg-white border-[3px] border-[#232A32] overflow-hidden shadow-[0_4px_0_#232A32]">
+            <div className="absolute inset-y-0 left-[22%] right-[22%] bg-[#F5B422]" />
+            <div className="absolute inset-y-0 left-[38%] right-[38%] bg-[#58B847]" />
             <div
-              className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-5 h-5 rounded-full bg-white border-[3px] border-zinc-950"
+              className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-5 h-5 rounded-full bg-white border-[3px] border-[#232A32]"
               style={{ left: `${50 + hud.needle * 44}%` }}
             />
           </div>

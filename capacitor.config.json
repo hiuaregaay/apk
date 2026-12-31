@@ -1,13 +1,13 @@
 {
-  "appId": "com.duelbox.arcade",
-  "appName": "DUELBOX",
+  "appId": "com.clashpop.party",
+  "appName": "CLASHPOP",
   "webDir": "dist",
-  "backgroundColor": "#182230",
+  "backgroundColor": "#261F47",
   "server": {
     "androidScheme": "https"
   },
   "android": {
-    "backgroundColor": "#182230",
+    "backgroundColor": "#261F47",
     "allowMixedContent": false,
     "captureInput": true,
     "webContentsDebuggingEnabled": false
@@ -16,13 +16,13 @@
     "SplashScreen": {
       "launchShowDuration": 500,
       "launchAutoHide": true,
-      "backgroundColor": "#182230",
+      "backgroundColor": "#261F47",
       "showSpinner": false
     },
     "StatusBar": {
       "overlaysWebView": true,
       "style": "DARK",
-      "backgroundColor": "#182230"
+      "backgroundColor": "#261F47"
     }
   }
 }

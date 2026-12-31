@@ -123,6 +123,7 @@ export const AirHockey2P: React.FC<TwoPlayerGameProps> = ({
   audio,
   roundKey,
   playerCount = 2,
+  paused = false,
   onScoreChange,
   onGameOver,
 }) => {
@@ -130,6 +131,8 @@ export const AirHockey2P: React.FC<TwoPlayerGameProps> = ({
   const is3P = playerCount === 3;
   const isMulti = playerCount > 2;
   const mountRef = useRef<HTMLDivElement>(null);
+  const pausedRef = useRef(Boolean(paused));
+  pausedRef.current = Boolean(paused);
   const [goalBanner, setGoalBanner] = useState<{ text: string; color: string } | null>(null);
 
   useEffect(() => {
@@ -332,6 +335,7 @@ export const AirHockey2P: React.FC<TwoPlayerGameProps> = ({
     };
 
     const onPointerDown = (e: PointerEvent) => {
+      if (pausedRef.current) return;
       renderer.domElement.setPointerCapture(e.pointerId);
       const pt = toTable(e.clientX, e.clientY);
       if (!pt) return;
@@ -432,36 +436,38 @@ export const AirHockey2P: React.FC<TwoPlayerGameProps> = ({
     };
 
     const stopLoop = handle.startLoop((dt) => {
-      const ks = 6.4 * dt;
-      if (keys.has('KeyA')) moveMallet(m1, false, m1.x - ks, m1.z);
-      if (keys.has('KeyD')) moveMallet(m1, false, m1.x + ks, m1.z);
-      if (keys.has('KeyW')) moveMallet(m1, false, m1.x, m1.z - ks);
-      if (keys.has('KeyS')) moveMallet(m1, false, m1.x, m1.z + ks);
+      if (!pausedRef.current) {
+        const ks = 6.4 * dt;
+        if (keys.has('KeyA')) moveMallet(m1, false, m1.x - ks, m1.z);
+        if (keys.has('KeyD')) moveMallet(m1, false, m1.x + ks, m1.z);
+        if (keys.has('KeyW')) moveMallet(m1, false, m1.x, m1.z - ks);
+        if (keys.has('KeyS')) moveMallet(m1, false, m1.x, m1.z + ks);
 
-      if (mode === 'local_2p') {
-        if (keys.has('ArrowLeft')) moveMallet(m2, true, m2.x - ks, m2.z);
-        if (keys.has('ArrowRight')) moveMallet(m2, true, m2.x + ks, m2.z);
-        if (keys.has('ArrowUp')) moveMallet(m2, true, m2.x, m2.z - ks);
-        if (keys.has('ArrowDown')) moveMallet(m2, true, m2.x, m2.z + ks);
-      } else {
-        const defendX = THREE.MathUtils.clamp(puck.x, -GOAL_HALF + 0.16, GOAL_HALF - 0.16);
-        const tx = puck.z < 0.2 ? puck.x : defendX;
-        const ty = puck.z < 0.2 && puck.z > -HALF_L + 0.6 ? Math.min(-0.5, puck.z - 0.35) : -HALF_L + 1.05;
-        const maxS = 5.0 * dt;
-        moveMallet(
-          m2,
-          true,
-          m2.x + THREE.MathUtils.clamp((tx - m2.x) * 0.2, -maxS, maxS),
-          m2.z + THREE.MathUtils.clamp((ty - m2.z) * 0.2, -maxS, maxS),
-        );
+        if (mode === 'local_2p') {
+          if (keys.has('ArrowLeft')) moveMallet(m2, true, m2.x - ks, m2.z);
+          if (keys.has('ArrowRight')) moveMallet(m2, true, m2.x + ks, m2.z);
+          if (keys.has('ArrowUp')) moveMallet(m2, true, m2.x, m2.z - ks);
+          if (keys.has('ArrowDown')) moveMallet(m2, true, m2.x, m2.z + ks);
+        } else {
+          const defendX = THREE.MathUtils.clamp(puck.x, -GOAL_HALF + 0.16, GOAL_HALF - 0.16);
+          const tx = puck.z < 0.2 ? puck.x : defendX;
+          const ty = puck.z < 0.2 && puck.z > -HALF_L + 0.6 ? Math.min(-0.5, puck.z - 0.35) : -HALF_L + 1.05;
+          const maxS = 5.0 * dt;
+          moveMallet(
+            m2,
+            true,
+            m2.x + THREE.MathUtils.clamp((tx - m2.x) * 0.2, -maxS, maxS),
+            m2.z + THREE.MathUtils.clamp((ty - m2.z) * 0.2, -maxS, maxS),
+          );
+        }
+
+        if (bannerTimer > 0) {
+          bannerTimer -= dt;
+          if (bannerTimer <= 0) setGoalBanner(null);
+        }
       }
 
-      if (bannerTimer > 0) {
-        bannerTimer -= dt;
-        if (bannerTimer <= 0) setGoalBanner(null);
-      }
-
-      if (!finished) {
+      if (!finished && !pausedRef.current) {
         if (freezeTimer > 0) {
           freezeTimer -= dt;
         } else {
@@ -604,7 +610,7 @@ export const AirHockey2P: React.FC<TwoPlayerGameProps> = ({
   }, [mode, roundKey, playerCount, isMulti, is3P, is4P, audio, onScoreChange, onGameOver]);
 
   return (
-    <div className="relative w-full h-full overflow-hidden rounded-[26px] border-[4px] border-zinc-950 shadow-[0_8px_0_#111111] bg-[#0b1220] select-none">
+    <div className="relative w-full h-full overflow-hidden rounded-[26px] border-[4px] border-[#232A32] shadow-[0_8px_0_#232A32] bg-[#DCE8F3] select-none">
       <div ref={mountRef} className="absolute inset-0 w-full h-full cursor-grab active:cursor-grabbing" />
 
       {goalBanner && (

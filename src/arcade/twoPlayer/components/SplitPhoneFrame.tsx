@@ -24,20 +24,21 @@ export const SplitPhoneFrame: React.FC<SplitPhoneFrameProps> = ({
   cpuLabel = 'CPU OPPONENT',
 }) => {
   return (
-    <div className="w-full h-full max-w-2xl lg:max-w-4xl flex flex-col items-stretch justify-between gap-1.5 select-none">
+    <div className="w-full h-full max-w-2xl lg:max-w-4xl flex flex-col items-stretch justify-between gap-2 [@media(max-height:700px)]:gap-1 p-1.5 sm:p-2 [@media(max-height:700px)]:p-1 select-none">
       {/* P2 RED TOP BAR (rotated 180° for face-to-face phone play) */}
       {mode === 'local_2p' ? (
         <div
-          className={`shrink-0 w-full bg-[#131C28] border-[3px] border-rose-500/80 rounded-2xl px-2 py-1.5 flex items-center justify-between gap-2 shadow-[0_4px_0_#111111] ${
+          className={`shrink-0 w-full bg-white border-[3.5px] border-[#232A32] rounded-2xl px-2.5 py-1.5 [@media(max-height:700px)]:py-1 flex items-center justify-between gap-2 shadow-[0_4px_0_#232A32] relative overflow-hidden ${
             flipTopPlayer ? 'rotate-180' : ''
           }`}
         >
+          <span className="pointer-events-none absolute top-0 left-0 right-0 h-1.5 bg-[#F25041]" />
           {topControls}
         </div>
       ) : (
-        <div className="shrink-0 w-full bg-[#131C28] border-[2.5px] border-rose-500/60 rounded-xl px-3 py-1 flex items-center justify-center gap-2">
-          <span className="w-2.5 h-2.5 rounded-full bg-rose-500 inline-block" />
-          <span className="font-display font-bold text-rose-400 text-xs tracking-wide">{cpuLabel}</span>
+        <div className="shrink-0 w-full bg-white border-[3px] border-[#232A32] rounded-full px-3.5 py-1.5 [@media(max-height:700px)]:py-1 flex items-center justify-center gap-2 shadow-[0_3px_0_#232A32]">
+          <span className="w-3 h-3 rounded-full bg-[#F25041] border-2 border-[#232A32] inline-block" />
+          <span className="font-display font-bold text-[#232A32] text-xs tracking-wide uppercase">{cpuLabel}</span>
         </div>
       )}
 
@@ -47,7 +48,8 @@ export const SplitPhoneFrame: React.FC<SplitPhoneFrameProps> = ({
       </div>
 
       {/* P1 BLUE BOTTOM BAR */}
-      <div className="shrink-0 w-full bg-[#131C28] border-[3px] border-sky-400/85 rounded-2xl px-2 py-1.5 flex items-center justify-between gap-2 shadow-[0_4px_0_#111111]">
+      <div className="shrink-0 w-full bg-white border-[3.5px] border-[#232A32] rounded-2xl px-2.5 py-1.5 [@media(max-height:700px)]:py-1 flex items-center justify-between gap-2 shadow-[0_4px_0_#232A32] relative overflow-hidden">
+        <span className="pointer-events-none absolute bottom-0 left-0 right-0 h-1.5 bg-[#1DA1E8]" />
         {bottomControls}
       </div>
     </div>

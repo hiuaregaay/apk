@@ -56,7 +56,7 @@ export const MatchSetupModal: React.FC<MatchSetupModalProps> = ({
   const [roundDuration, setRoundDuration] = useState<45 | 60 | 90>(game.defaultDuration);
   const [difficulty, setDifficulty] = useState<DifficultyLevel>('normal');
   const [arenaIndex, setArenaIndex] = useState(0);
-  const [scoreLimit, setScoreLimit] = useState(game.id === 'treasure_trouble' ? 35 : 0);
+  const [scoreLimit] = useState(0);
   const [teamMode, setTeamMode] = useState(false);
   const [coopMode, setCoopMode] = useState(Boolean(game.coopOnly));
 
@@ -84,20 +84,16 @@ export const MatchSetupModal: React.FC<MatchSetupModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-40 bg-[#1D2B3E] text-white overflow-y-auto p-3 sm:p-8 landscape:px-safe short-landscape:py-2.5 pt-safe pb-safe">
-      {/* Subtle Stickman Party Dot Pattern */}
+    <div className="fixed inset-0 z-40 bg-gradient-to-b from-[#EAF2FA] via-[#F5F9FC] to-[#E6EFF8] text-[#232A32] overflow-y-auto p-3 sm:p-8 landscape:px-safe short-landscape:py-2.5 pt-safe pb-safe">
+      {/* Subtle Tabletop Dot Pattern */}
       <div
-        className="fixed inset-0 pointer-events-none opacity-15"
-        style={{
-          backgroundImage: 'radial-gradient(#ffffff 1.4px, transparent 1.4px)',
-          backgroundSize: '24px 24px',
-        }}
+        className="fixed inset-0 pointer-events-none tabletop-dots"
         aria-hidden="true"
       />
       <div className="relative z-10 max-w-5xl mx-auto space-y-5 sm:space-y-6 short-landscape:space-y-3">
         <button
           onClick={onBack}
-          className="inline-flex items-center gap-1.5 px-4 py-2.5 min-h-[44px] rounded-2xl bg-white hover:bg-amber-100 border-[3px] border-[#1a1a2e] text-sm font-display font-bold text-[#1a1a2e] shadow-[0_5px_0_#1a1a2e] active:translate-y-1 transition-transform cursor-pointer"
+          className="inline-flex items-center gap-1.5 px-4 py-2.5 min-h-[44px] rounded-2xl bg-white hover:bg-amber-100 border-[3px] border-[#232A32] text-sm font-display font-bold text-[#232A32] shadow-[0_4px_0_#232A32] active:translate-y-0.5 transition-transform cursor-pointer"
         >
           <ChevronLeft className="w-4 h-4 stroke-[3]" />
           <span>Back to Party Menu</span>
@@ -386,27 +382,6 @@ export const MatchSetupModal: React.FC<MatchSetupModalProps> = ({
                   ))}
                 </div>
               </div>
-
-              {game.id === 'treasure_trouble' && (
-                <div>
-                  <div className="text-zinc-600 font-display font-bold text-xs mb-1.5">Gold Score Limit</div>
-                  <div className="grid grid-cols-3 gap-1.5 p-1.5 bg-[#E2E8F0] border-[3px] border-[#1a1a2e] rounded-2xl">
-                    {[0, 25, 35].map((lim) => (
-                      <button
-                        key={lim}
-                        onClick={() => setScoreLimit(lim)}
-                        className={`py-2.5 font-display font-bold rounded-xl cursor-pointer transition-all ${
-                          scoreLimit === lim
-                            ? 'bg-[#FFCC00] text-[#1a1a2e] border-2 border-[#1a1a2e] shadow-[0_2px_0_#1a1a2e]'
-                            : 'text-zinc-700 border-2 border-transparent'
-                        }`}
-                      >
-                        {lim === 0 ? 'Timed Only' : `${lim} Gold`}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              )}
             </div>
           </div>
         </div>

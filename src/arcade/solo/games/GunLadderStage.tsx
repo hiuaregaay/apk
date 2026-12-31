@@ -90,8 +90,8 @@ interface TracerBolt {
   life: number;
 }
 
-const BEST_SCORE_KEY = 'duelbox_gun_ladder_best_score';
-const BEST_TIER_KEY = 'duelbox_gun_ladder_best_wave';
+const BEST_SCORE_KEY = 'clashpop_gun_ladder_best_score';
+const BEST_TIER_KEY = 'clashpop_gun_ladder_best_wave';
 
 export const GunLadderStage: React.FC<GunLadderStageProps> = ({
   muted,

@@ -87,25 +87,27 @@ export const PhoneJoystick: React.FC<PhoneJoystickProps> = ({
       onPointerCancel={(e) => {
         if (pidRef.current === e.pointerId) reset();
       }}
-      className={`relative ${dim} rounded-full bg-slate-900 border-[3px] select-none touch-none flex items-center justify-center shrink-0`}
+      className={`relative ${dim} rounded-full bg-[#EAF2FA]/65 border-[3px] select-none touch-none flex items-center justify-center shrink-0 backdrop-blur-[2px] transition-colors`}
       style={{
-        borderColor: active ? resolvedColor : '#334155',
+        borderColor: active ? '#232A32' : 'rgba(35, 42, 50, 0.35)',
         boxShadow: active
-          ? `0 0 16px ${resolvedColor}66, inset 0 4px 10px rgba(0,0,0,0.6)`
-          : 'inset 0 4px 10px rgba(0,0,0,0.6)',
+          ? `0 0 0 3px ${resolvedColor}55, inset 0 3px 6px rgba(35,42,50,0.12)`
+          : 'inset 0 3px 6px rgba(35,42,50,0.10)',
       }}
     >
-      <span className="absolute top-1 text-[8px] text-slate-500 font-bold pointer-events-none">▲</span>
-      <span className="absolute bottom-1 text-[8px] text-slate-500 font-bold pointer-events-none">▼</span>
-      <span className="absolute left-1.5 text-[8px] text-slate-500 font-bold pointer-events-none">◀</span>
-      <span className="absolute right-1.5 text-[8px] text-slate-500 font-bold pointer-events-none">▶</span>
+      <span className="absolute top-1 text-[8px] text-[#232A32]/45 font-bold pointer-events-none">▲</span>
+      <span className="absolute bottom-1 text-[8px] text-[#232A32]/45 font-bold pointer-events-none">▼</span>
+      <span className="absolute left-1.5 text-[8px] text-[#232A32]/45 font-bold pointer-events-none">◀</span>
+      <span className="absolute right-1.5 text-[8px] text-[#232A32]/45 font-bold pointer-events-none">▶</span>
       <div
         ref={knobRef}
-        className={`${kDim} rounded-full border-[3px] border-zinc-950 shadow-[0_3px_0_#0f172a] pointer-events-none`}
+        className={`${kDim} rounded-full border-[3px] border-[#232A32] shadow-[0_3px_0_#232A32] pointer-events-none relative`}
         style={{
-          background: `radial-gradient(circle at 35% 30%, #ffffff95, ${resolvedColor} 55%)`,
+          background: `radial-gradient(circle at 32% 28%, #ffffffaa 0%, ${resolvedColor} 58%)`,
         }}
-      />
+      >
+        <span className="block absolute top-1.5 left-1.5 w-[38%] h-[26%] rounded-full bg-white/65 rotate-[-22deg]" />
+      </div>
     </div>
   );
 };

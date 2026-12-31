@@ -16,10 +16,15 @@ export const SumoRing2P: React.FC<TwoPlayerGameProps> = ({
   flipTopPlayer,
   audio,
   roundKey,
+  paused = false,
   onScoreChange,
   onGameOver,
 }) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const pausedRef = useRef(Boolean(paused));
+  pausedRef.current = Boolean(paused);
+  const flipRef = useRef(flipTopPlayer);
+  flipRef.current = flipTopPlayer;
   const actionRef = useRef<(player: 1 | 2, cmd: 'left' | 'right' | 'shove') => void>(() => {});
 
   useEffect(() => {
@@ -79,7 +84,7 @@ export const SumoRing2P: React.FC<TwoPlayerGameProps> = ({
     };
 
     const doCmd = (player: 1 | 2, cmd: 'left' | 'right' | 'shove') => {
-      if (finished || resetTimer > 0) return;
+      if (pausedRef.current || finished || resetTimer > 0) return;
       const self = player === 1 ? w1 : w2;
       const enemy = player === 1 ? w2 : w1;
       const dx = enemy.x - self.x;
@@ -87,16 +92,17 @@ export const SumoRing2P: React.FC<TwoPlayerGameProps> = ({
       const d = Math.max(1, Math.hypot(dx, dy));
       const nx = dx / d;
       const ny = dy / d;
+      const dirSign = player === 2 && flipRef.current && mode === 'local_2p' ? -1 : 1;
 
       if (cmd === 'left') {
-        self.vx += -ny * 185 + nx * 40;
-        self.vy += nx * 185 + ny * 40;
+        self.vx += -ny * 185 * dirSign + nx * 40;
+        self.vy += nx * 185 * dirSign + ny * 40;
         self.power = Math.min(1, self.power + 0.14);
         spawnPuffs(self.x, self.y + 10, '#E2E8F0', 3, 75);
         audio.playUiClick();
       } else if (cmd === 'right') {
-        self.vx += ny * 185 + nx * 40;
-        self.vy += -nx * 185 + ny * 40;
+        self.vx += ny * 185 * dirSign + nx * 40;
+        self.vy += -nx * 185 * dirSign + ny * 40;
         self.power = Math.min(1, self.power + 0.14);
         spawnPuffs(self.x, self.y + 10, '#E2E8F0', 3, 75);
         audio.playUiClick();
@@ -143,7 +149,7 @@ export const SumoRing2P: React.FC<TwoPlayerGameProps> = ({
       const dt = Math.min(0.032, Math.max(0.004, (now - last) / 1000));
       last = now;
 
-      if (!finished) {
+      if (!finished && !pausedRef.current) {
         if (resetTimer > 0) {
           resetTimer -= dt;
           if (resetTimer <= 0) resetRing();

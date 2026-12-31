@@ -17,11 +17,14 @@ export const SwordDuel2P: React.FC<TwoPlayerGameProps> = ({
   flipTopPlayer,
   audio,
   roundKey,
+  paused = false,
   onScoreChange,
   onGameOver,
 }) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const cmdRef = useRef<(player: 1 | 2, action: 'strike' | 'parry') => void>(() => {});
+  const pausedRef = useRef(Boolean(paused));
+  pausedRef.current = Boolean(paused);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -80,7 +83,7 @@ export const SwordDuel2P: React.FC<TwoPlayerGameProps> = ({
     };
 
     const trigger = (player: 1 | 2, action: 'strike' | 'parry') => {
-      if (finished) return;
+      if (pausedRef.current || finished) return;
       const self = player === 1 ? f1 : f2;
       if (self.state !== 'idle' || self.cd > 0) return;
 
@@ -421,7 +424,7 @@ export const SwordDuel2P: React.FC<TwoPlayerGameProps> = ({
       shake = Math.max(0, shake - dt * 4);
       clashFlash = Math.max(0, clashFlash - dt * 4.5);
 
-      if (!finished) {
+      if (!finished && !pausedRef.current) {
         if (mode === 'vs_cpu') {
           cpuTimer -= dt;
           if (cpuTimer <= 0) {

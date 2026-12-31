@@ -1,4 +1,4 @@
-const CACHE_NAME = 'duelbox-arcade-v2';
+const CACHE_NAME = 'clashpop-arcade-v1';
 
 const POKEMON_IDS = [
   1, 4, 6, 7, 9, 12, 18, 25, 26, 35, 39, 52, 54, 58, 59, 65, 68, 79, 94, 104,

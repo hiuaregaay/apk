@@ -324,14 +324,14 @@ export class ColorRushGame implements ArcadeGameInstance {
   }
 
   public render(ctx: CanvasRenderingContext2D, viewportW: number, viewportH: number): void {
-    ctx.fillStyle = '#0f172a';
+    ctx.fillStyle = '#DCE8F3';
     ctx.fillRect(0, 0, viewportW, viewportH);
 
     ctx.save();
     this.ctx.camera.applyTransform(ctx, this.worldWidth, this.worldHeight, viewportW, viewportH);
 
     // Outer Stage Plinth
-    drawBlock25D(ctx, -10, -10, this.worldWidth + 20, this.worldHeight + 20, 14, '#1e293b', '#0b1120', '#38bdf8', 14);
+    drawBlock25D(ctx, -10, -10, this.worldWidth + 20, this.worldHeight + 20, 14, '#FFFFFF', '#CBD5E1', '#232A32', 14);
 
     // Raised 2.5D Tiles
     for (let y = 0; y < this.rows; y++) {

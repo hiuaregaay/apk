@@ -191,28 +191,33 @@ export const CelebrationPodium: React.FC<CelebrationPodiumProps> = ({
     ];
   }
 
+  const primaryWinnerHex = winnerColors[0] ?? '#232A32';
+
   return (
-    <div className="fixed inset-0 z-50 bg-[#0F172A]/88 flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+    <div
+      className="fixed inset-0 z-50 backdrop-blur-[2px] flex items-center justify-center p-3 sm:p-4 overflow-y-auto"
+      style={{ backgroundColor: `${primaryWinnerHex}CC` }}
+    >
       {/* Rotating Golden Sunburst Rays */}
       <div className="absolute inset-0 flex items-center justify-center pointer-events-none overflow-hidden">
-        <div className="w-[160vmax] h-[160vmax] sunburst-rays animate-sunburst opacity-85" />
+        <div className="w-[160vmax] h-[160vmax] sunburst-rays animate-sunburst opacity-80" />
       </div>
 
       {/* Live Confetti Rain */}
-      <ConfettiCanvas colors={winnerColors.length > 0 ? winnerColors : ['#FFCC00', '#007AFF', '#FF3B30']} />
+      <ConfettiCanvas colors={winnerColors.length > 0 ? winnerColors : ['#F5B422', '#1DA1E8', '#F25041']} />
 
-      <div className="relative z-10 w-full max-w-xl bg-[#FFFDF7] text-zinc-950 border-[4px] border-[#1a1a2e] rounded-3xl p-5 sm:p-7 shadow-[0_8px_0_#1a1a2e] animate-pop-in">
+      <div className="relative z-10 w-full max-w-xl bg-white text-[#232A32] border-[5px] border-[#232A32] rounded-[30px] p-5 sm:p-7 shadow-[0_10px_0_#232A32] animate-pop-in">
         {/* Top Ribbon */}
         <div className="flex flex-col items-center text-center gap-1.5">
-          <div className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-[#FFCC00] border-[3px] border-[#1a1a2e] shadow-[0_3px_0_#1a1a2e] text-xs font-display font-bold tracking-wide uppercase">
-            {isGrandFinale ? <Trophy className="w-4 h-4 text-[#1a1a2e]" /> : <Crown className="w-4 h-4 text-[#1a1a2e]" />}
+          <div className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-[#F5B422] border-[3px] border-[#232A32] shadow-[0_3px_0_#232A32] text-xs font-display font-bold tracking-wide uppercase text-[#232A32]">
+            {isGrandFinale ? <Trophy className="w-4 h-4 text-[#232A32]" /> : <Crown className="w-4 h-4 text-[#232A32]" />}
             <span>{badgeText}</span>
           </div>
 
-          <h2 className="font-display text-3xl sm:text-4xl font-bold text-[#1a1a2e] leading-tight mt-1">
+          <h2 className="font-display text-3xl sm:text-4xl font-bold text-[#232A32] leading-tight mt-1">
             {title}
           </h2>
-          <p className="text-xs sm:text-sm font-bold text-zinc-600">{subtitle}</p>
+          <p className="text-xs sm:text-sm font-bold text-slate-600">{subtitle}</p>
         </div>
 
         {/* Animated Rising Podium */}

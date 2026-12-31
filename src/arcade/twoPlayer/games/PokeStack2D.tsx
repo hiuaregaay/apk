@@ -7,7 +7,7 @@ import { OFFLINE_POKE_ROSTER_60, PokePartSpec, PokeSpecies } from '../three3d/po
 const PHYS_SCALE = 50;
 const PLATFORM_WORLD_W = 6.2;
 const PLATFORM_WORLD_H = 0.42;
-const BEST_STORAGE_KEY = 'duelbox_pokestack_best_v1';
+const BEST_STORAGE_KEY = 'clashpop_pokestack_best_v1';
 
 interface CachedSprite {
   canvas: HTMLCanvasElement;
@@ -218,11 +218,14 @@ export const PokeStack2D: React.FC<TwoPlayerGameProps> = ({
   flipTopPlayer,
   audio,
   roundKey,
+  paused = false,
   onScoreChange,
   onGameOver,
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const pausedRef = useRef(Boolean(paused));
+  pausedRef.current = Boolean(paused);
   const [bestCount, setBestCount] = useState<number>(() => {
     try {
       const v = Number(localStorage.getItem(BEST_STORAGE_KEY) ?? '0');
@@ -351,6 +354,7 @@ export const PokeStack2D: React.FC<TwoPlayerGameProps> = ({
       comXWorld: number;
       comYWorld: number;
       owner: 1 | 2;
+      squashAge: number;
     }
 
     interface Particle2D {
@@ -362,6 +366,8 @@ export const PokeStack2D: React.FC<TwoPlayerGameProps> = ({
       color: string;
       life: number;
       maxLife: number;
+      isStar?: boolean;
+      gravity?: number;
     }
 
     let pieces: StackedPiece[] = [];
@@ -380,6 +386,25 @@ export const PokeStack2D: React.FC<TwoPlayerGameProps> = ({
           color: i % 3 === 0 ? '#FFFFFF' : color,
           life: 0.45 + Math.random() * 0.2,
           maxLife: 0.65,
+          gravity: 5.5,
+        });
+      }
+    };
+
+    const spawnStarPuff = (wx: number, wy: number) => {
+      const angles = [Math.PI * 0.25, Math.PI * 0.75, Math.PI * 1.25, Math.PI * 1.75];
+      for (const a of angles) {
+        particles.push({
+          x: wx + Math.cos(a) * 0.35,
+          y: wy + Math.sin(a) * 0.35,
+          vx: Math.cos(a) * 2.4,
+          vy: Math.sin(a) * 2.4,
+          r: 0.24,
+          color: '#FFFFFF',
+          life: 0.46,
+          maxLife: 0.46,
+          isStar: true,
+          gravity: 0.6,
         });
       }
     };
@@ -476,7 +501,7 @@ export const PokeStack2D: React.FC<TwoPlayerGameProps> = ({
       const { body, comXWorld, comYWorld } = createMatterPokemonBody(currentSpec, aimX, spawnY, aimAngle);
       Matter.World.add(engine.world, body);
       lastDropper = turn;
-      pieces.push({ body, spec: currentSpec, comXWorld, comYWorld, owner: turn });
+      pieces.push({ body, spec: currentSpec, comXWorld, comYWorld, owner: turn, squashAge: 99 });
 
       phase = 'settling';
       settleElapsed = 0;
@@ -499,12 +524,13 @@ export const PokeStack2D: React.FC<TwoPlayerGameProps> = ({
     const frame = (now: number) => {
       const dt = Math.min(0.033, Math.max(0.001, (now - last) / 1000));
       last = now;
-      elapsed += dt;
+      if (!pausedRef.current) {
+        elapsed += dt;
 
-      // Sub-stepped Matter physics: sticky on surfaces, fully dynamic so other Pokémon can push/knock it
-      const totalMs = dt * 1000;
-      Matter.Engine.update(engine, totalMs * 0.5);
-      Matter.Engine.update(engine, totalMs * 0.5);
+        // Sub-stepped Matter physics: sticky on surfaces, fully dynamic so other Pokémon can push/knock it
+        const totalMs = dt * 1000;
+        Matter.Engine.update(engine, totalMs * 0.5);
+        Matter.Engine.update(engine, totalMs * 0.5);
 
       let topY = 0.5;
       let fellOff = false;
@@ -528,6 +554,9 @@ export const PokeStack2D: React.FC<TwoPlayerGameProps> = ({
       peakY = peakY + (Math.max(0.8, topY) - peakY) * Math.min(1, dt * 6);
 
       // Update bursts
+      for (const p of pieces) {
+        if (p.squashAge < 1) p.squashAge += dt;
+      }
       for (let i = particles.length - 1; i >= 0; i--) {
         const pt = particles[i];
         pt.life -= dt;
@@ -535,7 +564,7 @@ export const PokeStack2D: React.FC<TwoPlayerGameProps> = ({
           particles.splice(i, 1);
           continue;
         }
-        pt.vy -= 5.5 * dt;
+        pt.vy -= (pt.gravity ?? 5.5) * dt;
         pt.x += pt.vx * dt;
         pt.y += pt.vy * dt;
       }
@@ -637,11 +666,16 @@ export const PokeStack2D: React.FC<TwoPlayerGameProps> = ({
             }
             callbacksRef.current.audio.playCoin();
             if (lastPiece) {
-              spawnBurst(lastPiece.body.position.x / PHYS_SCALE, -lastPiece.body.position.y / PHYS_SCALE, '#FACC15', 10, 3.2);
+              lastPiece.squashAge = 0;
+              const lx = lastPiece.body.position.x / PHYS_SCALE;
+              const ly = -lastPiece.body.position.y / PHYS_SCALE;
+              spawnStarPuff(lx, ly);
+              spawnBurst(lx, ly, '#FACC15', 8, 2.8);
             }
             prepareNextTurn(turn === 1 ? 2 : 1);
           }
         }
+      }
       }
 
       // Smooth 2D camera framing: keep full green beam + tower top inside viewport
@@ -731,6 +765,10 @@ export const PokeStack2D: React.FC<TwoPlayerGameProps> = ({
         ctx.translate(sx, sy);
         // Canvas clockwise rotation matches Matter.js body.angle!
         ctx.rotate(p.body.angle);
+        if (p.squashAge < 0.45) {
+          const sq = Math.sin(p.squashAge * 24) * Math.exp(-p.squashAge * 8) * 0.14;
+          ctx.scale(1 + sq, 1 - sq);
+        }
         const drawW = p.spec.w * pxPerUnit;
         const drawH = p.spec.h * pxPerUnit;
         ctx.drawImage(
@@ -747,22 +785,47 @@ export const PokeStack2D: React.FC<TwoPlayerGameProps> = ({
       if (phase === 'aim' && !done) {
         const sprite = getOutlinedPokeSprite(currentSpec);
         const hoverY = getSpawnY() + Math.sin(elapsed * 4) * 0.06;
+        const breath = Math.sin(elapsed * 4.6) * 0.035;
         ctx.save();
         ctx.translate(toScreenX(aimX), toScreenY(hoverY));
         ctx.rotate(-visAngle);
+        ctx.scale(1 + breath, 1 - breath);
         const drawW = currentSpec.w * pxPerUnit;
         const drawH = currentSpec.h * pxPerUnit;
         ctx.drawImage(sprite.canvas, -drawW * 0.5, -drawH * 0.5, drawW, drawH);
         ctx.restore();
       }
 
-      // Particles
+      // Particles & 4-point white comic landing stars
       for (const pt of particles) {
-        ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
-        ctx.fillStyle = pt.color;
-        ctx.beginPath();
-        ctx.arc(toScreenX(pt.x), toScreenY(pt.y), pt.r * pxPerUnit, 0, Math.PI * 2);
-        ctx.fill();
+        const alpha = Math.max(0, pt.life / pt.maxLife);
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        const px = toScreenX(pt.x);
+        const py = toScreenY(pt.y);
+        if (pt.isStar) {
+          const r = pt.r * pxPerUnit * (0.65 + (1 - alpha) * 0.45);
+          ctx.translate(px, py);
+          ctx.beginPath();
+          for (let i = 0; i < 8; i++) {
+            const rad = i % 2 === 0 ? r : r * 0.36;
+            const a = (i * Math.PI) / 4;
+            if (i === 0) ctx.moveTo(Math.cos(a) * rad, Math.sin(a) * rad);
+            else ctx.lineTo(Math.cos(a) * rad, Math.sin(a) * rad);
+          }
+          ctx.closePath();
+          ctx.fillStyle = pt.color;
+          ctx.strokeStyle = '#111111';
+          ctx.lineWidth = 2;
+          ctx.fill();
+          ctx.stroke();
+        } else {
+          ctx.fillStyle = pt.color;
+          ctx.beginPath();
+          ctx.arc(px, py, pt.r * pxPerUnit, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
       }
       ctx.globalAlpha = 1;
 
@@ -793,8 +856,13 @@ export const PokeStack2D: React.FC<TwoPlayerGameProps> = ({
   const activeReady = hud.phase === 'aim' && !(mode === 'vs_cpu' && hud.turn === 2);
   const isRedTurn = hud.turn === 2;
 
+  const turnBorderHex = isRedTurn ? '#F25041' : '#1DA1E8';
+
   return (
-    <div className="relative w-full h-full bg-[#6484FF] overflow-hidden select-none touch-none">
+    <div
+      className="relative w-full h-full bg-[#6484FF] overflow-hidden select-none touch-none"
+      style={{ boxShadow: `inset 0 0 0 9px ${turnBorderHex}` }}
+    >
       {/* Entire 2D PokéStack board smoothly rotates 180° between players on turn change! */}
       <div
         ref={containerRef}
@@ -827,23 +895,36 @@ export const PokeStack2D: React.FC<TwoPlayerGameProps> = ({
           <span>STACKED: {hud.stacked}</span>
         </div>
 
+        {/* Animated Semi-Circular Turn Dome on Turn Switch */}
+        {activeReady && (
+          <div className="pointer-events-none absolute top-9 left-1/2 -translate-x-1/2 z-20">
+            <div
+              key={`${hud.turn}-${hud.stacked}`}
+              className="animate-turn-dome px-4 py-1 rounded-full bg-white border-[3px] border-[#232A32] shadow-[0_3px_0_#232A32] font-display font-bold text-[11px] uppercase tracking-wide whitespace-nowrap"
+              style={{ color: turnBorderHex }}
+            >
+              {hud.turn === 1 ? 'Blue Turn · Drag or Tap Drop' : 'Red Turn · Drag or Tap Drop'}
+            </div>
+          </div>
+        )}
+
         {/* Floating Active Player Status & Controls at Bottom of Upright View */}
         <div
           onPointerDown={(e) => e.stopPropagation()}
           className="pointer-events-none absolute bottom-2.5 inset-x-2 z-20 flex flex-col gap-1.5"
         >
           <div className="flex items-center justify-between gap-2 max-w-md mx-auto w-full px-0.5">
-            <div className="flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/95 border-[2.5px] border-zinc-950 shadow-[0_3px_0_#111111]">
+            <div className="flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white border-[2.5px] border-[#232A32] shadow-[0_3px_0_#232A32]">
               <img src={hud.currentSpec.artUrl} alt={hud.currentSpec.name} className="w-5 h-5 object-contain" />
-              <span className="text-[10px] font-display font-bold text-zinc-950">{hud.currentSpec.name}</span>
+              <span className="text-[10px] font-display font-bold text-[#232A32]">{hud.currentSpec.name}</span>
               <span
                 style={{ backgroundColor: hud.currentSpec.colorHex }}
-                className="px-1.5 py-0.5 rounded-full text-[8px] font-display font-bold text-zinc-950 uppercase border border-zinc-950"
+                className="px-1.5 py-0.5 rounded-full text-[8px] font-display font-bold text-[#232A32] uppercase border border-[#232A32]"
               >
                 {hud.currentSpec.type}
               </span>
             </div>
-            <div className="px-2.5 py-0.5 rounded-full bg-zinc-950/90 border-2 border-white text-[10px] font-display font-bold text-amber-300 shadow-[0_3px_0_#111111] truncate max-w-[55%]">
+            <div className="px-2.5 py-0.5 rounded-full bg-[#F5B422] border-[2.5px] border-[#232A32] text-[10px] font-display font-bold text-[#232A32] shadow-[0_3px_0_#232A32] truncate max-w-[55%]">
               {hud.banner}
             </div>
           </div>

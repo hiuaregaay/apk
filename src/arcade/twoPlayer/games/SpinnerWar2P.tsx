@@ -16,10 +16,13 @@ export const SpinnerWar2P: React.FC<TwoPlayerGameProps> = ({
   mode,
   audio,
   roundKey,
+  paused = false,
   onScoreChange,
   onGameOver,
 }) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const pausedRef = useRef(Boolean(paused));
+  pausedRef.current = Boolean(paused);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -114,7 +117,7 @@ export const SpinnerWar2P: React.FC<TwoPlayerGameProps> = ({
     };
 
     const onPointerDown = (e: PointerEvent) => {
-      if (finished || resetTimer > 0) return;
+      if (pausedRef.current || finished || resetTimer > 0) return;
       canvas.setPointerCapture(e.pointerId);
       const pt = toBoard(e.clientX, e.clientY);
       const idx = pt.y >= CY ? 0 : 1;
@@ -273,7 +276,7 @@ export const SpinnerWar2P: React.FC<TwoPlayerGameProps> = ({
         if (clashStar.life <= 0) clashStar = null;
       }
 
-      if (!finished) {
+      if (!finished && !pausedRef.current) {
         if (resetTimer > 0) {
           resetTimer -= dt;
           if (resetTimer <= 0) resetPositions();

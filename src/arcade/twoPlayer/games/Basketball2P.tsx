@@ -71,10 +71,13 @@ export const Basketball2P: React.FC<TwoPlayerGameProps> = ({
   flipTopPlayer,
   audio,
   roundKey,
+  paused = false,
   onScoreChange,
   onGameOver,
 }) => {
   const mountRef = useRef<HTMLDivElement>(null);
+  const pausedRef = useRef(Boolean(paused));
+  pausedRef.current = Boolean(paused);
   const modeRef = useRef(mode);
   const audioRef = useRef(audio);
   const onScoreRef = useRef(onScoreChange);
@@ -107,16 +110,19 @@ export const Basketball2P: React.FC<TwoPlayerGameProps> = ({
   const keysRef = useRef<Set<string>>(new Set());
 
   const setP1Act = (down: boolean) => {
+    if (down && pausedRef.current) return;
     p1ActRef.current = down;
     setP1ActHeld(down);
   };
   const setP2Act = (down: boolean) => {
+    if (down && pausedRef.current) return;
     p2ActRef.current = down;
     setP2ActHeld(down);
   };
 
   useEffect(() => {
     const onDown = (e: KeyboardEvent) => {
+      if (pausedRef.current) return;
       const k = e.key.toLowerCase();
       if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(k)) e.preventDefault();
       if (!keysRef.current.has(k)) {
@@ -680,8 +686,16 @@ export const Basketball2P: React.FC<TwoPlayerGameProps> = ({
     };
 
     const stopLoop = handle.startLoop((dt, elapsed) => {
-      dribbleTime += dt;
-      if (crowdExcited > 0) crowdExcited = Math.max(0, crowdExcited - dt);
+      if (pausedRef.current) {
+        p1Jump.current.queued = false;
+        p2Jump.current.queued = false;
+        p1ActRef.current = false;
+        p2ActRef.current = false;
+      }
+      if (!pausedRef.current) {
+        dribbleTime += dt;
+        if (crowdExcited > 0) crowdExcited = Math.max(0, crowdExcited - dt);
+      }
 
       const keys = keysRef.current;
       const kb1x = (keys.has('d') ? 1 : 0) - (keys.has('a') ? 1 : 0);
@@ -705,7 +719,7 @@ export const Basketball2P: React.FC<TwoPlayerGameProps> = ({
         j2 = p2Jump.current.queued || p2Jump.current.held;
         p2Jump.current.queued = false;
         a2 = p2ActRef.current;
-      } else if (!ended && resetTimer <= 0) {
+      } else if (!ended && !pausedRef.current && resetTimer <= 0) {
         if (ball.holder === 2) {
           const distToHoop = Math.hypot(p2.x, p2.z - BOT_HOOP_Z);
           if (p2.charging) {
@@ -738,7 +752,7 @@ export const Basketball2P: React.FC<TwoPlayerGameProps> = ({
         }
       }
 
-      if (!ended) {
+      if (!ended && !pausedRef.current) {
         if (resetTimer > 0) {
           resetTimer -= dt;
           if (resetTimer <= 0) resetPositions(nextInbound);
@@ -1075,7 +1089,7 @@ export const Basketball2P: React.FC<TwoPlayerGameProps> = ({
         </>
       }
       centerContent={
-        <div className="relative w-full h-full rounded-2xl overflow-hidden border-[3px] border-zinc-950 shadow-[0_6px_0_#111111] bg-[#0b1220]">
+        <div className="relative w-full h-full rounded-2xl overflow-hidden border-[3px] border-[#232A32] shadow-[0_6px_0_#232A32] bg-[#DCE8F3]">
           <div ref={mountRef} className="w-full h-full" />
           {/* Compact Top-Right View Toggle on Mobile */}
           <button
@@ -1084,7 +1098,7 @@ export const Basketball2P: React.FC<TwoPlayerGameProps> = ({
               audioRef.current.playUiClick();
               setCamMode((m) => (m === 'gta' ? 'tilt' : 'gta'));
             }}
-            className="sm:hidden absolute top-2 right-2 px-2 py-1 rounded-lg bg-[#0f172a]/90 border border-slate-600 font-mono font-bold text-[10px] text-amber-300 cursor-pointer"
+            className="sm:hidden absolute top-2 right-2 px-2 py-1 rounded-lg bg-[#FFFFFF]/95 border-2 border-[#232A32] shadow-[0_2px_0_#232A32] font-mono font-bold text-[10px] text-[#232A32] cursor-pointer"
           >
             {camMode === 'gta' ? 'TOP' : 'TILT'}
           </button>

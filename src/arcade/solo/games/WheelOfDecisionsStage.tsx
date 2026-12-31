@@ -95,7 +95,7 @@ const SEGMENT_COUNT = 52;
 const SEG_ANGLE = (Math.PI * 2) / SEGMENT_COUNT;
 const FLAPPER_WORLD_ANGLE = -Math.PI / 2;
 const SUBSTEPS = 8;
-const STATS_KEY = 'duelbox_wheel_decisions_multi_stats';
+const STATS_KEY = 'clashpop_wheel_decisions_multi_stats';
 
 /**
  * 52-segment balanced casino layout using only 1, 2, 5, 10, 20, and 40 with zero
@@ -1310,7 +1310,7 @@ export const WheelOfDecisionsStage: React.FC<WheelOfDecisionsStageProps> = ({
     };
   }, []);
 
-  // Canonical Stickman Party / DUELBOX Corner Layout
+  // Canonical CLASHPOP Corner Layout
   const cornerConfigs =
     playerCount === 2
       ? [

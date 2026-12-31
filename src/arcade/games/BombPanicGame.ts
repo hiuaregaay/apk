@@ -459,7 +459,7 @@ export class BombPanicGame implements ArcadeGameInstance {
   }
 
   public render(ctx: CanvasRenderingContext2D, viewportW: number, viewportH: number): void {
-    ctx.fillStyle = '#0f172a';
+    ctx.fillStyle = '#DCE8F3';
     ctx.fillRect(0, 0, viewportW, viewportH);
 
     ctx.save();
@@ -490,8 +490,8 @@ export class BombPanicGame implements ArcadeGameInstance {
           : pu.kind === 'shield'
           ? '#22d3ee'
           : '#fbbf24';
-      drawBlock25D(ctx, px - 13, py - 13, 26, 26, 5, col, '#1e293b', '#020617', 7);
-      ctx.fillStyle = '#020617';
+      drawBlock25D(ctx, px - 13, py - 13, 26, 26, 5, col, '#475569', '#232A32', 7);
+      ctx.fillStyle = '#232A32';
       ctx.font = '800 12px "Fredoka", sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
@@ -505,17 +505,17 @@ export class BombPanicGame implements ArcadeGameInstance {
         const wx = x * this.tileSize;
         const wy = y * this.tileSize;
         if (cell === 1) {
-          drawBlock25D(ctx, wx + 2, wy - 6, this.tileSize - 4, this.tileSize - 4, 12, '#64748b', '#334155', '#0f172a', 7);
+          drawBlock25D(ctx, wx + 2, wy - 6, this.tileSize - 4, this.tileSize - 4, 12, '#94A3B8', '#64748B', '#232A32', 7);
         } else if (cell === 2) {
-          drawBlock25D(ctx, wx + 3, wy - 3, this.tileSize - 6, this.tileSize - 6, 9, '#d97706', '#92400e', '#451a03', 6);
-          ctx.strokeStyle = 'rgba(254, 243, 199, 0.35)';
+          drawBlock25D(ctx, wx + 3, wy - 3, this.tileSize - 6, this.tileSize - 6, 9, '#F5B422', '#B45309', '#232A32', 6);
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.45)';
           ctx.lineWidth = 2;
           ctx.beginPath();
           ctx.moveTo(wx + 8, wy + 2);
           ctx.lineTo(wx + this.tileSize - 8, wy + this.tileSize - 14);
           ctx.stroke();
         } else if (cell === 3) {
-          drawBlock25D(ctx, wx + 2, wy - 6, this.tileSize - 4, this.tileSize - 4, 12, '#e11d48', '#881337', '#020617', 6);
+          drawBlock25D(ctx, wx + 2, wy - 6, this.tileSize - 4, this.tileSize - 4, 12, '#F25041', '#B91C1C', '#232A32', 6);
         }
       }
 
@@ -523,8 +523,8 @@ export class BombPanicGame implements ArcadeGameInstance {
       for (const b of this.bombs) {
         if (Math.floor(b.y / this.tileSize) !== y) continue;
         const pulse = 1 + Math.sin((2.2 - b.fuse) * 16) * 0.14;
-        const col = b.effect === 'frost' ? '#38bdf8' : b.effect === 'pierce' ? '#a855f7' : '#1e293b';
-        drawCylinder25D(ctx, b.x, b.y, 16 * pulse, 8, col, '#020617');
+        const col = b.effect === 'frost' ? '#38bdf8' : b.effect === 'pierce' ? '#a855f7' : '#334155';
+        drawCylinder25D(ctx, b.x, b.y, 16 * pulse, 8, col, '#232A32');
         ctx.fillStyle = b.fuse < 0.6 ? '#ef4444' : '#fde047';
         ctx.beginPath();
         ctx.arc(b.x + 5, b.y - 11, 4.5, 0, Math.PI * 2);

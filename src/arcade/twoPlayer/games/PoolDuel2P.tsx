@@ -36,6 +36,7 @@ interface PopText {
 
 export const PoolDuel2P: React.FC<TwoPlayerGameProps> = ({
   mode,
+  flipTopPlayer = false,
   audio,
   roundKey,
   onScoreChange,
@@ -894,10 +895,15 @@ export const PoolDuel2P: React.FC<TwoPlayerGameProps> = ({
 
       ctx.restore(); // end shake
 
-      // Polished brass-rimmed Turn Banner on top rail
+      // Polished brass-rimmed Turn Banner on active player's rail
       ctx.save();
       const bx = W / 2 - 96;
-      const by = 5;
+      const by = turn === 1 ? H - 28 : 5;
+      if (turn === 2 && mode === 'local_2p' && flipTopPlayer) {
+        ctx.translate(W / 2, by + 11.5);
+        ctx.rotate(Math.PI);
+        ctx.translate(-W / 2, -(by + 11.5));
+      }
       ctx.fillStyle = '#111111';
       ctx.beginPath();
       ctx.roundRect(bx, by + 2, 192, 23, 10);
@@ -942,7 +948,7 @@ export const PoolDuel2P: React.FC<TwoPlayerGameProps> = ({
       canvas.removeEventListener('pointerup', onPointerUp);
       canvas.removeEventListener('pointercancel', onPointerUp);
     };
-  }, [mode, roundKey, audio, onScoreChange, onGameOver]);
+  }, [mode, flipTopPlayer, roundKey, audio, onScoreChange, onGameOver]);
 
   return (
     <div className="w-full h-full flex items-center justify-center p-2">

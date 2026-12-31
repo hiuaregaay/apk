@@ -216,13 +216,13 @@ export class CoinRushGame implements ArcadeGameInstance {
   }
 
   public render(ctx: CanvasRenderingContext2D, viewportW: number, viewportH: number): void {
-    ctx.fillStyle = '#1E293B';
+    ctx.fillStyle = '#FFE4A3';
     ctx.fillRect(0, 0, viewportW, viewportH);
 
     ctx.save();
     this.ctx.camera.applyTransform(ctx, this.worldWidth, this.worldHeight, viewportW, viewportH);
 
-    drawBlock25D(ctx, 32, 32, this.worldWidth - 64, this.worldHeight - 64, 18, '#FACC15', '#B45309', '#111111', 22);
+    drawBlock25D(ctx, 32, 32, this.worldWidth - 64, this.worldHeight - 64, 18, '#F5B422', '#B45309', '#232A32', 22);
     ctx.save();
     ctx.beginPath();
     ctx.roundRect(36, 36, this.worldWidth - 72, this.worldHeight - 72, 18);
@@ -231,9 +231,9 @@ export class CoinRushGame implements ArcadeGameInstance {
     ctx.restore();
 
     if (this.ctx.match.arenaIndex === 1) {
-      ctx.fillStyle = '#334155';
-      ctx.strokeStyle = '#111111';
-      ctx.lineWidth = 3;
+      ctx.fillStyle = '#64748B';
+      ctx.strokeStyle = '#232A32';
+      ctx.lineWidth = 3.5;
       ctx.fillRect(80, this.worldHeight / 2 - 48, this.worldWidth - 160, 96);
       ctx.strokeRect(80, this.worldHeight / 2 - 48, this.worldWidth - 160, 96);
     }

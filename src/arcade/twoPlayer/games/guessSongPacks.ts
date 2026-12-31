@@ -862,7 +862,7 @@ export async function searchCustomPack(query: string): Promise<{ tracks: DeezerT
 }
 
 // ──────────────────── Persistent Anti-Repeat History ────────────────────
-const STORAGE_KEY = 'duelbox_gts_used_v1';
+const STORAGE_KEY = 'clashpop_gts_used_v1';
 const MAX_IDS_PER_PACK = 400;
 
 type UsedStore = Record<string, string[]>;

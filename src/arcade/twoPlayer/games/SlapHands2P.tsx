@@ -66,6 +66,7 @@ export const SlapHands2P: React.FC<TwoPlayerGameProps> = ({
   flipTopPlayer,
   audio,
   roundKey,
+  paused = false,
   onScoreChange,
   onGameOver,
 }) => {
@@ -79,6 +80,8 @@ export const SlapHands2P: React.FC<TwoPlayerGameProps> = ({
   const [impactPop, setImpactPop] = useState<{ text: string; col: string } | null>(null);
   const [banner, setBanner] = useState('BLUE ATTACKS · RED PULL BACK!');
   const [lockDefender, setLockDefender] = useState<1 | 2 | null>(null);
+  const pausedRef = useRef(Boolean(paused));
+  pausedRef.current = Boolean(paused);
   const finishedRef = useRef(false);
   const resolvingRef = useRef(false);
   const scoresRef = useRef({ p1: 0, p2: 0 });
@@ -121,7 +124,7 @@ export const SlapHands2P: React.FC<TwoPlayerGameProps> = ({
   };
 
   const handleSlap = (who: 1 | 2) => {
-    if (finishedRef.current || resolvingRef.current || attacker !== who) return;
+    if (pausedRef.current || finishedRef.current || resolvingRef.current || attacker !== who) return;
     resolvingRef.current = true;
     setSlapLunge(who);
     audio.playDash();
@@ -154,7 +157,7 @@ export const SlapHands2P: React.FC<TwoPlayerGameProps> = ({
   };
 
   const handleFeint = (who: 1 | 2) => {
-    if (finishedRef.current || resolvingRef.current || attacker !== who) return;
+    if (pausedRef.current || finishedRef.current || resolvingRef.current || attacker !== who) return;
     setFeintFlash(who);
     audio.playUiClick();
     setBanner('FEINT!');
@@ -167,7 +170,7 @@ export const SlapHands2P: React.FC<TwoPlayerGameProps> = ({
   p2PullingRef.current = p2Pulling;
 
   const handlePullBack = (who: 1 | 2) => {
-    if (finishedRef.current || attacker === who || lockDefender === who) return;
+    if (pausedRef.current || finishedRef.current || attacker === who || lockDefender === who) return;
     if (who === 1 && p1Pulling) return;
     if (who === 2 && p2Pulling) return;
 
@@ -189,7 +192,7 @@ export const SlapHands2P: React.FC<TwoPlayerGameProps> = ({
   useEffect(() => {
     if (mode !== 'vs_cpu') return;
     const id = window.setInterval(() => {
-      if (finishedRef.current || resolvingRef.current) return;
+      if (pausedRef.current || finishedRef.current || resolvingRef.current) return;
       if (attacker === 2) {
         if (Math.random() < 0.25) handleFeint(2);
         else handleSlap(2);
@@ -269,7 +272,7 @@ export const SlapHands2P: React.FC<TwoPlayerGameProps> = ({
         <div className="pointer-events-none absolute w-56 h-56 rounded-full border-[4px] border-dashed border-amber-900/25 bg-amber-50/40" />
 
         {/* Center duel divider */}
-        <div className="pointer-events-none absolute inset-x-0 top-1/2 -translate-y-1/2 h-1.5 bg-zinc-950/20" />
+        <div className="pointer-events-none absolute inset-x-0 top-1/2 -translate-y-1/2 h-1.5 bg-[#232A32]/25" />
 
         {/* Speed lines on lunge */}
         {slapLunge && (

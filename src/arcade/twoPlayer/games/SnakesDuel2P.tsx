@@ -25,11 +25,14 @@ export const SnakesDuel2P: React.FC<TwoPlayerGameProps> = ({
   flipTopPlayer,
   audio,
   roundKey,
+  paused = false,
   onScoreChange,
   onGameOver,
 }) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const turnRef = useRef<(player: 1 | 2, delta: -1 | 1) => void>(() => {});
+  const pausedRef = useRef(Boolean(paused));
+  pausedRef.current = Boolean(paused);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -138,6 +141,7 @@ export const SnakesDuel2P: React.FC<TwoPlayerGameProps> = ({
     };
 
     const doTurn = (player: 1 | 2, delta: -1 | 1) => {
+      if (pausedRef.current) return;
       const s = player === 1 ? snake1 : snake2;
       s.nextDir = (((s.dir + delta) % 4 + 4) % 4) as Dir;
       audio.playUiClick();
@@ -312,7 +316,7 @@ export const SnakesDuel2P: React.FC<TwoPlayerGameProps> = ({
       last = now;
       shake = Math.max(0, shake - dt * 4);
 
-      if (!finished) {
+      if (!finished && !pausedRef.current) {
         if (resetTimer > 0) {
           resetTimer -= dt;
         } else {

@@ -1,9 +1,11 @@
 import { ArcadeAudio } from '../audio/ArcadeAudio';
-import { TwoPlayerOpponentMode } from '../types';
+import { BotDifficulty, TwoPlayerOpponentMode } from '../types';
 
 export interface TwoPlayerGameProps {
   mode: TwoPlayerOpponentMode;
+  difficulty?: BotDifficulty;
   flipTopPlayer: boolean;
+  paused?: boolean;
   audio: ArcadeAudio;
   roundKey: number;
   /** Number of active players on screen (2, 3, or 4). Defaults to 2. */

@@ -250,8 +250,8 @@ export const ConnectFour2P: React.FC<TwoPlayerGameProps> = ({
     return (
       <div className="w-full flex items-center justify-between gap-2">
         <div
-          className={`flex-1 text-center px-3 py-1.5 rounded-xl border-2 border-zinc-950 font-display font-bold text-xs ${
-            active ? (who === 1 ? 'bg-sky-400 text-zinc-950' : 'bg-rose-500 text-white') : 'bg-slate-800 text-slate-400'
+          className={`flex-1 text-center px-3 py-1.5 rounded-xl border-[2.5px] border-[#232A32] shadow-[0_2px_0_#232A32] font-display font-bold text-xs ${
+            active ? (who === 1 ? 'bg-[#1DA1E8] text-white' : 'bg-[#F25041] text-white') : 'bg-[#EAF2FA] text-[#232A32]/65'
           }`}
         >
           {winCells ? '4 in a Row!' : active ? `${who === 1 ? 'BLUE' : 'RED'} TURN · M${moveCount + 1}` : `${who === 1 ? 'BLUE' : 'RED'} · WAIT`}
@@ -262,8 +262,8 @@ export const ConnectFour2P: React.FC<TwoPlayerGameProps> = ({
               setBombArmed((a) => !a);
               audio.playUiClick();
             }}
-            className={`px-3 py-1.5 rounded-xl border-2 border-zinc-950 text-[11px] font-black cursor-pointer shrink-0 ${
-              bombArmed ? 'bg-amber-400 text-zinc-950' : 'bg-zinc-900 text-amber-300'
+            className={`px-3 py-1.5 rounded-xl border-[2.5px] border-[#232A32] shadow-[0_2px_0_#232A32] text-[11px] font-black cursor-pointer shrink-0 ${
+              bombArmed ? 'bg-[#F25041] text-white' : 'bg-[#F5B422] text-[#232A32]'
             }`}
           >
             {bombArmed ? 'TAP COL!' : `BOMB ×${bombCharges[who - 1]}`}
@@ -282,13 +282,13 @@ export const ConnectFour2P: React.FC<TwoPlayerGameProps> = ({
       bottomControls={renderTurnBar(1)}
       centerContent={
         <div className="w-full h-full flex flex-col items-center justify-center gap-1.5">
-          <div className="inline-flex p-0.5 rounded-xl bg-white border-2 border-zinc-900 shadow-[0_2px_0_#18181b]">
+          <div className="inline-flex p-0.5 rounded-xl bg-white border-[2.5px] border-[#232A32] shadow-[0_3px_0_#232A32]">
             {(['popout', 'classic'] as const).map((v) => (
               <button
                 key={v}
                 onClick={() => setVariant(v)}
                 className={`px-2.5 py-0.5 rounded-lg text-[10px] font-black cursor-pointer transition-colors ${
-                  variant === v ? 'bg-zinc-900 text-white' : 'text-zinc-600 hover:text-zinc-900'
+                  variant === v ? 'bg-[#1DA1E8] text-white' : 'text-[#232A32]/75 hover:text-[#232A32]'
                 }`}
               >
                 {v === 'popout' ? 'Pop-Out + Bomb' : 'Classic'}
@@ -297,7 +297,7 @@ export const ConnectFour2P: React.FC<TwoPlayerGameProps> = ({
           </div>
 
           {/* Cobalt Vertical Rack */}
-          <div className="w-full max-w-[430px] p-2 sm:p-2.5 rounded-3xl bg-[#2563EB] border-[4px] border-zinc-950 shadow-[0_6px_0_#111111]">
+          <div className="w-full max-w-[430px] p-2 sm:p-2.5 rounded-3xl bg-[#1DA1E8] border-[4px] border-[#232A32] shadow-[0_6px_0_#232A32]">
             <div className="grid grid-cols-7 gap-1 sm:gap-1.5">
           {Array.from({ length: COLS }, (_, c) => {
             const full = grid[0][c] !== 0;

@@ -405,13 +405,13 @@ export class TinyTankTacticsGame implements ArcadeGameInstance {
   }
 
   public render(ctx: CanvasRenderingContext2D, viewportW: number, viewportH: number): void {
-    ctx.fillStyle = '#0c1816';
+    ctx.fillStyle = this.ctx.match.arenaIndex === 0 ? '#F2D8A7' : '#DCE8F3';
     ctx.fillRect(0, 0, viewportW, viewportH);
 
     ctx.save();
     this.ctx.camera.applyTransform(ctx, this.worldWidth, this.worldHeight, viewportW, viewportH);
 
-    drawBlock25D(ctx, 26, 20, this.worldWidth - 52, this.worldHeight - 40, 14, '#334155', '#0f172a', '#020617', 18);
+    drawBlock25D(ctx, 26, 20, this.worldWidth - 52, this.worldHeight - 40, 14, '#CBD5E1', '#64748B', '#232A32', 18);
     ctx.save();
     ctx.beginPath();
     ctx.roundRect(this.bounds.x, this.bounds.y, this.bounds.w, this.bounds.h, 10);
@@ -428,18 +428,18 @@ export class TinyTankTacticsGame implements ArcadeGameInstance {
         w.w,
         w.h,
         14,
-        w.steel ? '#64748b' : '#b45309',
-        w.steel ? '#334155' : '#78350f',
-        '#0f172a',
+        w.steel ? '#94A3B8' : '#E08B3E',
+        w.steel ? '#64748B' : '#B45309',
+        '#232A32',
         6,
       );
     }
 
     // Crates
     for (const c of this.crates) {
-      const col = c.kind === 'spread' ? '#f59e0b' : c.kind === 'laser' ? '#38bdf8' : '#4ade80';
-      drawBlock25D(ctx, c.x - 13, c.y - 13, 26, 26, 8, col, '#0f172a', '#020617', 6);
-      ctx.fillStyle = '#0f172a';
+      const col = c.kind === 'spread' ? '#F5B422' : c.kind === 'laser' ? '#1DA1E8' : '#58B847';
+      drawBlock25D(ctx, c.x - 13, c.y - 13, 26, 26, 8, col, '#475569', '#232A32', 6);
+      ctx.fillStyle = '#232A32';
       ctx.font = '800 12px sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';

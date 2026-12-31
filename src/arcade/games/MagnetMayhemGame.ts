@@ -312,13 +312,13 @@ export class MagnetMayhemGame implements ArcadeGameInstance {
   }
 
   public render(ctx: CanvasRenderingContext2D, viewportW: number, viewportH: number): void {
-    ctx.fillStyle = '#091124';
+    ctx.fillStyle = '#DCE8F3';
     ctx.fillRect(0, 0, viewportW, viewportH);
 
     ctx.save();
     this.ctx.camera.applyTransform(ctx, this.worldWidth, this.worldHeight, viewportW, viewportH);
 
-    drawBlock25D(ctx, 26, 20, this.worldWidth - 52, this.worldHeight - 40, 14, '#1e293b', '#0f172a', '#020617', 20);
+    drawBlock25D(ctx, 26, 20, this.worldWidth - 52, this.worldHeight - 40, 14, '#1DA1E8', '#0369A1', '#232A32', 20);
     ctx.save();
     ctx.beginPath();
     ctx.roundRect(36, 28, this.worldWidth - 72, this.worldHeight - 56, 12);
@@ -330,7 +330,7 @@ export class MagnetMayhemGame implements ArcadeGameInstance {
     for (const p of this.players) {
       const col = this.ctx.profiles[p.index].color;
       ctx.save();
-      ctx.fillStyle = 'rgba(15, 23, 42, 0.72)';
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.78)';
       ctx.strokeStyle = col.hex;
       ctx.lineWidth = 3.5;
       ctx.beginPath();

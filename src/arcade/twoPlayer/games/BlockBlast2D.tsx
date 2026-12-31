@@ -694,7 +694,7 @@ export const BlockBlast2D: React.FC<TwoPlayerGameProps> = ({
                     ? 'bg-[#29B6F6]/30 border-[3px] border-[#FACC15]'
                     : cpuHint?.slot === slot
                       ? 'bg-[#FF3B30]/35 border-[3px] border-[#FF3B30]'
-                      : 'bg-[#202E5C] border-2 border-zinc-950/70'
+                      : 'bg-[#DCE8F3] border-[2.5px] border-[#232A32] shadow-[0_2px_0_#232A32]'
                 }`}
                 aria-label={piece ? `Block piece ${slot + 1}` : 'Empty slot'}
               >
@@ -702,7 +702,7 @@ export const BlockBlast2D: React.FC<TwoPlayerGameProps> = ({
                   <PieceMiniSvg piece={piece} cellPx={miniPx} dimmed={!fits} />
                 )}
                 {piece && !fits && (
-                  <span className="absolute bottom-1 px-1.5 py-0.5 rounded bg-zinc-950/90 text-[9px] font-display font-bold text-rose-400">
+                  <span className="absolute bottom-1 px-1.5 py-0.5 rounded bg-[#F25041] border-2 border-[#232A32] text-[9px] font-display font-bold text-white">
                     NO FIT
                   </span>
                 )}

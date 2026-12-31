@@ -17,11 +17,14 @@ export const FingerJoust2P: React.FC<TwoPlayerGameProps> = ({
   flipTopPlayer,
   audio,
   roundKey,
+  paused = false,
   onScoreChange,
   onGameOver,
 }) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const strikeRef = useRef<(player: 1 | 2) => void>(() => {});
+  const pausedRef = useRef(Boolean(paused));
+  pausedRef.current = Boolean(paused);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -72,7 +75,7 @@ export const FingerJoust2P: React.FC<TwoPlayerGameProps> = ({
     };
 
     const doJoust = (player: 1 | 2) => {
-      if (finished || boutPause > 0) return;
+      if (pausedRef.current || finished || boutPause > 0) return;
       const midY = H / 2 - offset;
       if (player === 1) {
         vel += 145;
@@ -283,55 +286,57 @@ export const FingerJoust2P: React.FC<TwoPlayerGameProps> = ({
       const now = performance.now();
       const dt = Math.min(0.035, (now - last) / 1000);
       last = now;
-      flagT += dt * 4.5;
+      if (!pausedRef.current) {
+        flagT += dt * 4.5;
 
-      if (boutPause > 0) {
-        boutPause -= dt;
-        if (boutPause <= 0 && !finished) {
-          offset = 0;
-          vel = 0;
-        }
-      } else if (!finished) {
-        if (mode === 'vs_cpu') {
-          cpuTimer -= dt;
-          if (cpuTimer <= 0) {
-            doJoust(2);
-            cpuTimer = 0.14 + Math.random() * 0.11;
+        if (boutPause > 0) {
+          boutPause -= dt;
+          if (boutPause <= 0 && !finished) {
+            offset = 0;
+            vel = 0;
           }
-        }
-
-        offset += vel * dt;
-        vel *= 1 - 6.2 * dt;
-        offset = Math.max(-LIMIT_OFFSET - 12, Math.min(LIMIT_OFFSET + 12, offset));
-
-        if (offset >= LIMIT_OFFSET) {
-          p1Wins += 1;
-          audio.playGoal();
-          spawnBurst(W / 2, H / 2 - LIMIT_OFFSET, '#38BDF8', 24);
-          onScoreChange(p1Wins, p2Wins, 'Blue Knight Scores!');
-          if (p1Wins >= WIN_BOUTS) {
-            finished = true;
-            audio.playVictory();
-            onGameOver(1, 'Blue (P1) Wins the Joust!', p1Wins, p2Wins);
-          } else {
-            boutPause = 1.0;
+        } else if (!finished) {
+          if (mode === 'vs_cpu') {
+            cpuTimer -= dt;
+            if (cpuTimer <= 0) {
+              doJoust(2);
+              cpuTimer = 0.14 + Math.random() * 0.11;
+            }
           }
-        } else if (offset <= -LIMIT_OFFSET) {
-          p2Wins += 1;
-          audio.playGoal();
-          spawnBurst(W / 2, H / 2 + LIMIT_OFFSET, '#FB7185', 24);
-          onScoreChange(p1Wins, p2Wins, mode === 'vs_cpu' ? 'CPU Scores!' : 'Red Knight Scores!');
-          if (p2Wins >= WIN_BOUTS) {
-            finished = true;
-            audio.playVictory();
-            onGameOver(
-              2,
-              mode === 'vs_cpu' ? 'CPU Wins the Joust!' : 'Red (P2) Wins the Joust!',
-              p1Wins,
-              p2Wins,
-            );
-          } else {
-            boutPause = 1.0;
+
+          offset += vel * dt;
+          vel *= 1 - 6.2 * dt;
+          offset = Math.max(-LIMIT_OFFSET - 12, Math.min(LIMIT_OFFSET + 12, offset));
+
+          if (offset >= LIMIT_OFFSET) {
+            p1Wins += 1;
+            audio.playGoal();
+            spawnBurst(W / 2, H / 2 - LIMIT_OFFSET, '#38BDF8', 24);
+            onScoreChange(p1Wins, p2Wins, 'Blue Knight Scores!');
+            if (p1Wins >= WIN_BOUTS) {
+              finished = true;
+              audio.playVictory();
+              onGameOver(1, 'Blue (P1) Wins the Joust!', p1Wins, p2Wins);
+            } else {
+              boutPause = 1.0;
+            }
+          } else if (offset <= -LIMIT_OFFSET) {
+            p2Wins += 1;
+            audio.playGoal();
+            spawnBurst(W / 2, H / 2 + LIMIT_OFFSET, '#FB7185', 24);
+            onScoreChange(p1Wins, p2Wins, mode === 'vs_cpu' ? 'CPU Scores!' : 'Red Knight Scores!');
+            if (p2Wins >= WIN_BOUTS) {
+              finished = true;
+              audio.playVictory();
+              onGameOver(
+                2,
+                mode === 'vs_cpu' ? 'CPU Wins the Joust!' : 'Red (P2) Wins the Joust!',
+                p1Wins,
+                p2Wins,
+              );
+            } else {
+              boutPause = 1.0;
+            }
           }
         }
       }
@@ -499,15 +504,15 @@ export const FingerJoust2P: React.FC<TwoPlayerGameProps> = ({
 
       // Glossy Score Gems on sidelines
       for (let i = 0; i < WIN_BOUTS; i++) {
-        ctx.fillStyle = i < p1Wins ? '#FACC15' : '#1E293B';
-        ctx.strokeStyle = '#111111';
-        ctx.lineWidth = 2.8;
+        ctx.fillStyle = i < p1Wins ? '#F5B422' : '#EAF2FA';
+        ctx.strokeStyle = '#232A32';
+        ctx.lineWidth = 3;
         ctx.beginPath();
         ctx.arc(36, H - 150 - i * 32, 10.5, 0, Math.PI * 2);
         ctx.fill();
         ctx.stroke();
 
-        ctx.fillStyle = i < p2Wins ? '#FACC15' : '#1E293B';
+        ctx.fillStyle = i < p2Wins ? '#F5B422' : '#EAF2FA';
         ctx.beginPath();
         ctx.arc(W - 36, 150 + i * 32, 10.5, 0, Math.PI * 2);
         ctx.fill();

@@ -1,42 +1,33 @@
 import React, { useMemo, useState } from 'react';
 import {
-  Bot,
   Compass,
-  Crosshair,
-  Dices,
-  HelpCircle,
+  Crown,
+  Flame,
   Home,
   Play,
-  RotateCcw,
   Settings,
-  Shuffle,
-  Trophy,
-  Users,
   Volume2,
   VolumeX,
   X,
 } from 'lucide-react';
-import { GAMES_CATALOG, PLAYER_COLORS } from '../data/gamesCatalog';
-import { isPartyGame3D } from '../games/three3d/Party3DBase';
+import { GAMES_CATALOG } from '../data/gamesCatalog';
 import { SOLO_GAMES, SoloGameId } from '../solo/soloCatalog';
-import wheelDecisionsCover from '../../assets/images/wheel_decisions_cover_1798016547329.jpg';
-import { isTwoPlayerGame3D } from '../twoPlayer/three3d/TwoPlayer3DRegistry';
 import { TWO_PLAYER_GAMES } from '../twoPlayer/twoPlayerCatalog';
 import { TwoPlayerCoverArt } from '../twoPlayer/TwoPlayerCoverArt';
-import { NATIVE_MULTI_GAMES } from '../twoPlayer/TwoPlayerStage';
 import {
   ArcadeSettings,
+  BotDifficulty,
   GameCatalogEntry,
-  GameCategory,
   GameId,
   TwoPlayerCatalogEntry,
   TwoPlayerCategory,
   TwoPlayerGameId,
   TwoPlayerOpponentMode,
 } from '../types';
+import { BrandLogo } from './BrandLogo';
 import { GameCoverArt } from './GameCoverArt';
 import { FullscreenButton } from './FullscreenInstallControls';
-import { StickmanIcon } from './StickmanBadge';
+import { TwoPlayerPreGameModal } from './TwoPlayerPreGameModal';
 
 interface ArcadeLauncherProps {
   soloMode: boolean;
@@ -46,29 +37,113 @@ interface ArcadeLauncherProps {
   onChangePlayerCount: (cnt: 2 | 3 | 4) => void;
   twoPlayerOpponent: TwoPlayerOpponentMode;
   onChangeTwoPlayerOpponent: (mode: TwoPlayerOpponentMode) => void;
+  botDifficulty: BotDifficulty;
+  onChangeBotDifficulty: (diff: BotDifficulty) => void;
+  sessionScores: { p1: number; p2: number };
   arcadeSettings: ArcadeSettings;
   hasSavedAdventure?: boolean;
   savedAdventureLabel?: string;
   onOpenAdventure: () => void;
   onResumeAdventure: () => void;
   onToggleMute: () => void;
-  onSelectTwoPlayerGame: (gameId: TwoPlayerGameId) => void;
+  onSelectTwoPlayerGame: (
+    gameId: TwoPlayerGameId,
+    opponentOverride?: TwoPlayerOpponentMode,
+    difficultyOverride?: BotDifficulty,
+  ) => void;
   onSelectPartyGame: (gameId: GameId) => void;
   onStartPartyCup: (playerCount: 2 | 3 | 4, opponent?: TwoPlayerOpponentMode) => void;
   onBackToMenu: () => void;
   onOpenSettings: () => void;
+  onOpenLocker?: () => void;
   onOpenCredits: () => void;
+  playerStreaks?: number[];
+  dailyChallenge?: {
+    game: GameCatalogEntry;
+    playerCount: 3 | 4;
+    streak: number;
+    bestStreak: number;
+    completedToday: boolean;
+    totalDailyCrowns: number;
+  };
+  onStartDailyChallenge?: () => void;
 }
 
-const PARTY_CATEGORIES: GameCategory[] = ['All', 'Action', 'Party', 'Sports', 'Co-op', 'Racing'];
 const DUEL_CATEGORIES: TwoPlayerCategory[] = [
   'All',
   'Sports & Physics',
-  'Board & Strategy',
   'Reflex & Duel',
+  'Board & Strategy',
 ];
 
-const BADGE_NUM_COLORS = ['#FF3B30', '#007AFF', '#34C759', '#FFCC00'];
+/** Flat bold-ink player pawn avatar for bottom scoreboard dock */
+const ScorePawn: React.FC<{ color: string; score: number; label: string; streak?: number }> = ({
+  color,
+  score,
+  label,
+  streak = 0,
+}) => (
+  <div className="relative flex flex-col items-center shrink-0 select-none" aria-label={`${label} score ${score}`}>
+    {streak >= 2 && (
+      <span className="absolute -top-2.5 -right-2 z-10 px-1.5 py-0.5 rounded-full bg-[#FFB800] border-2 border-[#1E202B] text-[#1E202B] font-display font-bold text-[10px] leading-none flex items-center gap-0.5 shadow-[0_2px_0_#1E202B]">
+        <Flame className="w-2.5 h-2.5 text-[#FF5A36] fill-[#FF5A36]" />
+        {streak}
+      </span>
+    )}
+    <svg viewBox="0 0 68 78" className="w-12 h-14 sm:w-14 sm:h-16 drop-shadow-[0_3px_0_rgba(0,0,0,0.28)]">
+      <path
+        d="M8 74 C8 48 16 38 34 38 C52 38 60 48 60 74 Z"
+        fill={color}
+        stroke="#1E202B"
+        strokeWidth="4.5"
+        strokeLinejoin="round"
+      />
+      <circle
+        cx="34"
+        cy="22"
+        r="16.5"
+        fill={color}
+        stroke="#1E202B"
+        strokeWidth="4.5"
+      />
+      <ellipse cx="28" cy="15" rx="5.5" ry="3.2" fill="#FFFFFF" opacity="0.32" transform="rotate(-24 28 15)" />
+      <text
+        x="34"
+        y="64"
+        textAnchor="middle"
+        fill="#FFFFFF"
+        fontFamily="Bricolage Grotesque, sans-serif"
+        fontWeight="800"
+        fontSize="24"
+      >
+        {score}
+      </text>
+    </svg>
+  </div>
+);
+
+/** Classic bold-ink gold trophy icon */
+const TrophyIcon: React.FC = () => (
+  <svg viewBox="0 0 36 36" className="w-6 h-6 sm:w-7 sm:h-7 shrink-0" aria-hidden="true">
+    <path
+      d="M7 9 H29 V14 C29 18 26 20 23 20 M7 9 V14 C7 18 10 20 13 20"
+      fill="none"
+      stroke="#1E202B"
+      strokeWidth="4.5"
+      strokeLinecap="round"
+    />
+    <path
+      d="M11 6 H25 V15 C25 20 22 23 18 23 C14 23 11 20 11 15 Z"
+      fill="#FFF9F0"
+      stroke="#1E202B"
+      strokeWidth="3"
+      strokeLinejoin="round"
+    />
+    <rect x="16" y="23" width="4" height="5" fill="#D49200" stroke="#1E202B" strokeWidth="2.4" />
+    <rect x="11" y="28" width="14" height="4.5" rx="1.8" fill="#5B4BFF" stroke="#1E202B" strokeWidth="2.6" />
+    <ellipse cx="16" cy="12" rx="2.2" ry="4" fill="#FFB800" opacity="0.85" />
+  </svg>
+);
 
 export const ArcadeLauncher: React.FC<ArcadeLauncherProps> = ({
   soloMode,
@@ -77,7 +152,9 @@ export const ArcadeLauncher: React.FC<ArcadeLauncherProps> = ({
   playerCount,
   onChangePlayerCount,
   twoPlayerOpponent,
-  onChangeTwoPlayerOpponent,
+  botDifficulty,
+  onChangeBotDifficulty,
+  sessionScores,
   arcadeSettings,
   hasSavedAdventure = false,
   savedAdventureLabel,
@@ -89,1024 +166,487 @@ export const ArcadeLauncher: React.FC<ArcadeLauncherProps> = ({
   onStartPartyCup,
   onBackToMenu,
   onOpenSettings,
-  onOpenCredits,
+  onOpenLocker,
+  playerStreaks,
+  dailyChallenge,
+  onStartDailyChallenge,
 }) => {
-  const [partyCategory, setPartyCategory] = useState<GameCategory | 'Duels'>('All');
-  const [duelCategory, setDuelCategory] = useState<TwoPlayerCategory | 'Party Arenas'>('All');
+  const [duelCategory, setDuelCategory] = useState<TwoPlayerCategory>('All');
+  const [collectionFilter, setCollectionFilter] = useState<'all' | 'classic'>('all');
+  const [selectedDuelGame, setSelectedDuelGame] = useState<TwoPlayerCatalogEntry | null>(null);
   const [guidePartyGame, setGuidePartyGame] = useState<GameCatalogEntry | null>(null);
-  const [guideDuelGame, setGuideDuelGame] = useState<TwoPlayerCatalogEntry | null>(null);
 
   const isTwoPlayerMode = !soloMode && playerCount === 2;
-  const totalGames = TWO_PLAYER_GAMES.length + GAMES_CATALOG.length;
-
-  const filteredPartyGames = useMemo(() => {
-    if (partyCategory === 'Duels') return [];
-    if (partyCategory === 'All') return GAMES_CATALOG;
-    return GAMES_CATALOG.filter((g) => g.category === partyCategory);
-  }, [partyCategory]);
 
   const filteredDuelGames = useMemo(() => {
-    if (duelCategory === 'Party Arenas') return [];
-    if (duelCategory === 'All') return TWO_PLAYER_GAMES;
-    return TWO_PLAYER_GAMES.filter((g) => g.category === duelCategory);
-  }, [duelCategory]);
+    return TWO_PLAYER_GAMES.filter((g) => {
+      if (collectionFilter === 'classic' && !g.isClassic) return false;
+      if (duelCategory !== 'All' && g.category !== duelCategory) return false;
+      return true;
+    });
+  }, [duelCategory, collectionFilter]);
+
+  const filteredPartyGames = useMemo(() => {
+    if (collectionFilter === 'classic') return GAMES_CATALOG.filter((g) => g.isClassic);
+    return GAMES_CATALOG;
+  }, [collectionFilter]);
 
   return (
-    <div
-      className={`fixed inset-0 overflow-y-auto pb-safe text-white transition-colors duration-300 ${
-        soloMode ? 'bg-[#121614]' : isTwoPlayerMode ? 'bg-[#1F2D40]' : 'bg-[#1A283A]'
-      }`}
-    >
-      {/* Bold Stickman Party 3-Zone Top Bar */}
-      <header className="sticky top-0 z-20 bg-[#1B2430] text-white border-b-[4px] border-[#1a1a2e] shadow-[0_4px_0_rgba(26,26,46,0.6)] pt-safe px-3 sm:px-8 landscape:px-safe py-2.5 short-landscape:py-1.5 flex items-center justify-between gap-2 sm:gap-4">
-        {/* Zone 1: Home Button + "1 2 3 4" Stickman Emblem */}
-        <div className="flex items-center gap-2 shrink-0">
+    <div className="fixed inset-0 flex flex-col bg-[#FFF9F0] text-[#1E202B] overflow-hidden">
+      {/* Warm Peach CLASHPOP Header Bar */}
+      <header className="shrink-0 z-20 bg-[#FFEAD1] border-b-[3px] border-[#1E202B]/15 pt-safe px-2.5 sm:px-6 py-2 flex items-center justify-between gap-2">
+        {/* Left: Home & Settings */}
+        <div className="flex items-center gap-1.5 shrink-0">
           <button
+            type="button"
             onClick={onBackToMenu}
-            className="p-2.5 min-w-[42px] min-h-[42px] flex items-center justify-center rounded-2xl bg-white hover:bg-amber-200 text-[#1a1a2e] border-[3px] border-[#1a1a2e] shadow-[0_4px_0_#1a1a2e] active:translate-y-1 transition-transform cursor-pointer"
-            aria-label="Back to Start Menu"
-            title="Start Menu"
+            className="w-10 h-10 sm:w-11 sm:h-11 rounded-[14px] bg-white hover:bg-[#FFF3DF] text-[#1E202B] border-[2.5px] border-[#1E202B] shadow-[0_3px_0_#1E202B] active:translate-y-0.5 flex items-center justify-center shrink-0 cursor-pointer"
+            aria-label="Main Menu"
           >
-            <Home className="w-4 h-4" />
+            <Home className="w-5 h-5 stroke-[2.5]" />
           </button>
-          <div className="hidden sm:flex items-center gap-1">
-            {[1, 2, 3, 4].map((n, idx) => (
-              <span
-                key={n}
-                className={`w-7 h-7 rounded-lg border-[2.5px] border-[#1a1a2e] font-display font-bold text-sm flex items-center justify-center shadow-[0_3px_0_#1a1a2e] transition-opacity ${
-                  n <= (soloMode ? 1 : playerCount) ? 'opacity-100' : 'opacity-35'
-                }`}
-                style={{
-                  backgroundColor: BADGE_NUM_COLORS[idx],
-                  color: idx === 3 ? '#1a1a2e' : '#FFFFFF',
-                }}
-              >
-                {n}
-              </span>
-            ))}
-          </div>
-          <span className="hidden md:inline font-display text-xl font-bold tracking-wide text-white whitespace-nowrap comic-text-shadow">
-            DUELBOX
-          </span>
+          <button
+            type="button"
+            onClick={onOpenSettings}
+            className="w-10 h-10 sm:w-11 sm:h-11 rounded-[14px] bg-[#261F47] hover:brightness-110 text-white border-[2.5px] border-[#1E202B] shadow-[0_3px_0_#1E202B] active:translate-y-0.5 flex items-center justify-center shrink-0 cursor-pointer"
+            aria-label="Settings"
+          >
+            <Settings className="w-5 h-5 stroke-[2.5]" />
+          </button>
         </div>
 
-        {/* Zone 2: Player Count Switcher (1P | 2P | 3P | 4P) */}
+        {/* Center: CLASHPOP Wordmark */}
+        <div className="py-0.5">
+          <BrandLogo size="sm" />
+        </div>
+
+        {/* Right: Locker, Sound & Fullscreen */}
+        <div className="flex items-center gap-1.5 shrink-0">
+          {onOpenLocker && (
+            <button
+              type="button"
+              onClick={onOpenLocker}
+              className="w-10 h-10 sm:w-11 sm:h-11 rounded-[14px] bg-[#FFB800] hover:brightness-105 text-[#1E202B] border-[2.5px] border-[#1E202B] shadow-[0_3px_0_#1E202B] active:translate-y-0.5 flex items-center justify-center cursor-pointer"
+              aria-label="Gear Locker and Stats"
+            >
+              <Crown className="w-5 h-5 stroke-[2.5]" />
+            </button>
+          )}
+          <button
+            onClick={onToggleMute}
+            className="w-10 h-10 sm:w-11 sm:h-11 rounded-[14px] bg-[#261F47] hover:brightness-110 text-white border-[2.5px] border-[#1E202B] shadow-[0_3px_0_#1E202B] active:translate-y-0.5 flex items-center justify-center cursor-pointer"
+            aria-label={arcadeSettings.muted ? 'Unmute Sound' : 'Mute Sound'}
+          >
+            {arcadeSettings.muted ? (
+              <VolumeX className="w-5 h-5 text-[#FF5A36]" />
+            ) : (
+              <Volume2 className="w-5 h-5 text-white" />
+            )}
+          </button>
+          <div className="hidden sm:block">
+            <FullscreenButton compact />
+          </div>
+        </div>
+      </header>
+
+      {/* Warm Cream Mode Switcher Strip */}
+      <div className="shrink-0 bg-[#FFF3DF] border-b-2 border-[#EED9BF] px-2.5 sm:px-6 py-2 flex items-center justify-center gap-1.5 sm:gap-2">
         <div
-          className="flex items-center gap-1 p-1 bg-[#111822] border-[3px] border-[#1a1a2e] rounded-2xl shadow-[0_4px_0_#0B0F17] shrink-0"
+          className="grid grid-cols-4 sm:flex sm:items-center gap-1.5 w-full sm:w-auto max-w-xl"
           role="tablist"
-          aria-label="Select number of players"
+          aria-label="Player mode"
         >
+          <button
+            role="tab"
+            aria-selected={isTwoPlayerMode}
+            onClick={() => onChangePlayerCount(2)}
+            className={`px-2 sm:px-3.5 py-1.5 rounded-xl font-display font-bold text-[11px] sm:text-sm whitespace-nowrap cursor-pointer border-[2.5px] transition-all text-center ${
+              isTwoPlayerMode
+                ? 'bg-[#5B4BFF] text-white border-[#1E202B] shadow-[0_2px_0_#1E202B]'
+                : 'bg-white text-[#5E5975] border-transparent hover:text-[#1E202B]'
+            }`}
+          >
+            2P Duels
+          </button>
+          <button
+            role="tab"
+            aria-selected={!soloMode && playerCount === 3}
+            onClick={() => onChangePlayerCount(3)}
+            className={`px-2 sm:px-3.5 py-1.5 rounded-xl font-display font-bold text-[11px] sm:text-sm whitespace-nowrap cursor-pointer border-[2.5px] transition-all text-center ${
+              !soloMode && playerCount === 3
+                ? 'bg-[#10B981] text-white border-[#1E202B] shadow-[0_2px_0_#1E202B]'
+                : 'bg-white text-[#5E5975] border-transparent hover:text-[#1E202B]'
+            }`}
+          >
+            3P Party
+          </button>
+          <button
+            role="tab"
+            aria-selected={!soloMode && playerCount === 4}
+            onClick={() => onChangePlayerCount(4)}
+            className={`px-2 sm:px-3.5 py-1.5 rounded-xl font-display font-bold text-[11px] sm:text-sm whitespace-nowrap cursor-pointer border-[2.5px] transition-all text-center ${
+              !soloMode && playerCount === 4
+                ? 'bg-[#FFB800] text-[#1E202B] border-[#1E202B] shadow-[0_2px_0_#1E202B]'
+                : 'bg-white text-[#5E5975] border-transparent hover:text-[#1E202B]'
+            }`}
+          >
+            4P Party
+          </button>
           <button
             role="tab"
             aria-selected={soloMode}
             onClick={onEnterSoloMode}
-            className={`px-3 sm:px-4 py-1.5 rounded-xl font-display font-bold text-xs sm:text-sm whitespace-nowrap shrink-0 cursor-pointer transition-all ${
+            className={`px-2 sm:px-3.5 py-1.5 rounded-xl font-display font-bold text-[11px] sm:text-sm whitespace-nowrap cursor-pointer border-[2.5px] transition-all text-center ${
               soloMode
-                ? 'bg-[#34C759] text-[#1a1a2e] border-2 border-[#1a1a2e] shadow-[0_2px_0_#1a1a2e]'
-                : 'text-slate-300 hover:text-white border-2 border-transparent'
+                ? 'bg-[#261F47] text-white border-[#1E202B] shadow-[0_2px_0_#1E202B]'
+                : 'bg-white text-[#5E5975] border-transparent hover:text-[#1E202B]'
             }`}
           >
-            1P
-          </button>
-          {([2, 3, 4] as const).map((cnt) => {
-            const active = !soloMode && playerCount === cnt;
-            return (
-              <button
-                key={cnt}
-                role="tab"
-                aria-selected={active}
-                onClick={() => onChangePlayerCount(cnt)}
-                className={`px-3 sm:px-4 py-1.5 rounded-xl font-display font-bold text-xs sm:text-sm whitespace-nowrap shrink-0 cursor-pointer transition-all ${
-                  active
-                    ? cnt === 2
-                      ? 'bg-[#007AFF] text-white border-2 border-[#1a1a2e] shadow-[0_2px_0_#1a1a2e]'
-                      : 'bg-[#FFCC00] text-[#1a1a2e] border-2 border-[#1a1a2e] shadow-[0_2px_0_#1a1a2e]'
-                    : 'text-slate-300 hover:text-white border-2 border-transparent'
-                }`}
-              >
-                {cnt}P
-              </button>
-            );
-          })}
-        </div>
-
-        {/* Zone 3: Adventure Shortcut, Party Cup & Sound */}
-        <div className="flex items-center gap-1.5 shrink-0">
-          {!soloMode && (
-            <>
-              <button
-                onClick={hasSavedAdventure ? onResumeAdventure : onOpenAdventure}
-                className="px-2.5 sm:px-3.5 py-2 min-h-[40px] rounded-2xl bg-[#FF3B30] hover:bg-rose-500 text-white border-[3px] border-[#1a1a2e] text-xs font-display font-bold flex items-center gap-1.5 shadow-[0_4px_0_#1a1a2e] active:translate-y-1 transition-transform whitespace-nowrap shrink-0 cursor-pointer"
-                title={hasSavedAdventure ? 'Resume Saved Adventure Board' : 'Start Board Adventure'}
-              >
-                <Compass className="w-4 h-4" />
-                <span className="hidden md:inline">
-                  {hasSavedAdventure ? 'Resume Board' : 'Adventure'}
-                </span>
-              </button>
-              <button
-                onClick={() =>
-                  onStartPartyCup(playerCount, isTwoPlayerMode ? twoPlayerOpponent : undefined)
-                }
-                className="px-2.5 sm:px-3.5 py-2 min-h-[40px] rounded-2xl bg-[#FFCC00] hover:bg-amber-300 text-[#1a1a2e] border-[3px] border-[#1a1a2e] text-xs font-display font-bold flex items-center gap-1.5 shadow-[0_4px_0_#1a1a2e] active:translate-y-1 transition-transform whitespace-nowrap shrink-0 cursor-pointer"
-                title="Start 7-Game Random Party Cup Tournament"
-              >
-                <Trophy className="w-4 h-4 text-[#1a1a2e]" />
-                <span className="hidden sm:inline">Party Cup</span>
-              </button>
-            </>
-          )}
-          <button
-            onClick={onToggleMute}
-            className="p-2 min-w-[40px] min-h-[40px] flex items-center justify-center rounded-2xl bg-white hover:bg-amber-100 text-[#1a1a2e] border-[3px] border-[#1a1a2e] shadow-[0_4px_0_#1a1a2e] active:translate-y-1 transition-transform cursor-pointer"
-            aria-label="Toggle Sound"
-          >
-            {arcadeSettings.muted ? (
-              <VolumeX className="w-4 h-4 text-[#FF3B30]" />
-            ) : (
-              <Volume2 className="w-4 h-4 text-[#1a1a2e]" />
-            )}
-          </button>
-          <FullscreenButton compact />
-          <button
-            onClick={onOpenSettings}
-            className="px-2.5 sm:px-3.5 py-2 min-h-[40px] rounded-2xl bg-[#FFCC00] hover:bg-amber-300 text-[#1a1a2e] border-[3px] border-[#1a1a2e] text-xs font-display font-bold flex items-center gap-1.5 shadow-[0_4px_0_#1a1a2e] active:translate-y-1 transition-transform whitespace-nowrap shrink-0 cursor-pointer"
-            aria-label="Settings"
-          >
-            <Settings className="w-4 h-4" />
-            <span className="hidden lg:inline">Controls</span>
+            1P Solo
           </button>
         </div>
-      </header>
+      </div>
 
-      <main className="relative max-w-6xl mx-auto px-3 sm:px-8 landscape:px-safe py-5 sm:py-7 short-landscape:py-3 space-y-6 short-landscape:space-y-4">
-        {soloMode ? (
-          /* ===================== 1-PLAYER MODE (6 ROBLOX-INSPIRED 16:9 GAMES) ===================== */
-          <section className="space-y-5">
-            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 border-b border-[#C89C42]/30 pb-4">
-              <div>
-                <div className="inline-flex items-center gap-2 text-xs font-mono font-bold tracking-[0.22em] text-[#4ADE80] uppercase mb-1">
-                  <Crosshair className="w-4 h-4" />
-                  1-Player Solo Mode
+      {/* Scrollable Bold-Ink Square Game Grid */}
+      <main className="flex-1 min-h-0 overflow-y-auto px-3 sm:px-6 pt-3 pb-24 sm:pb-28 tabletop-dots">
+        <div className="max-w-5xl mx-auto">
+          {/* Featured Adventure Mode & Daily Party Challenge Cards */}
+          <div
+            className={`grid gap-3 mb-3.5 ${
+              dailyChallenge && onStartDailyChallenge ? 'grid-cols-1 md:grid-cols-2' : 'grid-cols-1'
+            }`}
+          >
+            {/* Adventure Mode Card */}
+            <div className="rounded-2xl border-[3px] border-[#1E202B] bg-gradient-to-r from-[#FF5A36] via-[#FF8A00] to-[#FFB800] p-3 sm:p-3.5 shadow-[0_4px_0_#1E202B] flex items-center justify-between gap-2.5">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div className="w-11 h-11 rounded-xl bg-[#FFF9F0] border-[2.5px] border-[#1E202B] shadow-[0_2px_0_#1E202B] flex items-center justify-center shrink-0">
+                  <Compass className="w-6 h-6 text-[#FF5A36]" />
                 </div>
-                <h1 className="font-display text-3xl sm:text-4xl font-bold text-white tracking-tight leading-none">
-                  Solo Arena
-                </h1>
-              </div>
-              <div className="text-xs font-mono text-[#CBD5E1]">
-                {SOLO_GAMES.length} Solo Games · Studio & 3D Arena
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 landscape:grid-cols-2 md:grid-cols-2 xl:grid-cols-3 gap-5 short-landscape:gap-3.5">
-              {SOLO_GAMES.map((game) => {
-                let bestScore = 0;
-                let bestWave = 0;
-                try {
-                  bestScore = parseInt(localStorage.getItem(game.bestScoreKey) || '0', 10) || 0;
-                  bestWave = parseInt(localStorage.getItem(game.bestWaveKey) || '0', 10) || 0;
-                } catch {
-                  // ignore
-                }
-                return (
-                  <div
-                    key={game.id}
-                    className="rounded-3xl bg-[#0D100F] border-[3px] border-[#2C3430] hover:border-[#C89C42]/75 overflow-hidden shadow-[0_12px_32px_rgba(0,0,0,0.6)] flex flex-col transition-colors"
-                  >
-                    {/* 16:9 Cover Art */}
-                    <button
-                      type="button"
-                      onClick={() => onSelectSoloGame(game.id)}
-                      className="group relative block w-full aspect-[16/9] overflow-hidden cursor-pointer text-left"
-                    >
-                      <img
-                        src={game.coverImage}
-                        alt={`${game.title} — ${game.subtitle}`}
-                        className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.04]"
-                      />
-                      <div className="absolute inset-0 bg-gradient-to-t from-[#090B0C] via-[#090B0C]/30 to-transparent" />
-
-                      <div className="absolute bottom-3 left-4 right-4 flex items-end justify-between gap-2">
-                        <div>
-                          <div className="text-[11px] font-mono font-bold tracking-[0.16em] uppercase" style={{ color: game.accentHex }}>
-                            {game.inspiredBy}
-                          </div>
-                          <h2 className="font-display text-2xl sm:text-3xl font-bold text-white leading-none mt-0.5">
-                            {game.title}
-                          </h2>
-                        </div>
-                        <span className="shrink-0 px-3.5 py-2 bg-[#15803D] group-hover:bg-[#22C55E] text-white group-hover:text-zinc-950 border-2 border-[#86EFAC] font-display text-xs font-bold tracking-wider uppercase flex items-center gap-1.5 transition-colors">
-                          <Play className="w-3.5 h-3.5 fill-current" />
-                          Play
-                        </span>
-                      </div>
-                    </button>
-
-                    {/* Clean Details & Records */}
-                    <div className="p-4 sm:p-5 bg-[#111514] border-t border-[#2C3430] flex-1 flex flex-col justify-between gap-3.5">
-                      <div className="space-y-2">
-                        <div className="text-[11px] font-mono font-bold text-[#94A3B8]">
-                          {game.genre} · {game.aspect}
-                        </div>
-                        <p className="text-xs sm:text-sm text-[#D6D2C4] leading-relaxed">
-                          {game.description}
-                        </p>
-                      </div>
-
-                      <div className="space-y-3">
-                        <div className="flex items-center justify-between gap-3 font-mono text-[11px] border border-[#2C3430] bg-[#090B0C] px-3 py-2">
-                          <div>
-                            <div className="text-[9px] text-[#9BA3A0]">{game.bestScoreLabel}</div>
-                            <div className="text-sm font-bold text-[#F5C542]">{bestScore}</div>
-                          </div>
-                          <div className="h-6 w-px bg-[#2C3430]" />
-                          <div className="text-right">
-                            <div className="text-[9px] text-[#9BA3A0]">{game.bestWaveLabel}</div>
-                            <div className="text-sm font-bold text-[#86EFAC]">{bestWave}</div>
-                          </div>
-                        </div>
-
-                        <div className="text-[11px] font-mono text-[#CBD5E1] leading-snug">
-                          {game.controls.map((c, idx) => (
-                            <span key={c.key}>
-                              <span className="text-[#4ADE80] font-bold">{c.key}</span> {c.label}
-                              {idx < game.controls.length - 1 ? ' · ' : ''}
-                            </span>
-                          ))}
-                        </div>
-                      </div>
-                    </div>
+                <div className="min-w-0">
+                  <div className="font-display font-bold text-base leading-tight text-white uppercase tracking-wide truncate drop-shadow-[0_1.5px_0_rgba(30,32,43,0.45)]">
+                    Adventure Mode
                   </div>
-                );
-              })}
-            </div>
-          </section>
-        ) : isTwoPlayerMode ? (
-          /* ===================== 2-PLAYER GAMES: THE CHALLENGE HUB ===================== */
-          <>
-            {/* Prominent Stickman Party ADVENTURE Mode Banner */}
-            <section className="relative overflow-hidden rounded-3xl short-landscape:rounded-2xl border-[4px] short-landscape:border-[3px] border-[#1a1a2e] bg-gradient-to-r from-[#FF3B30] via-[#FF9500] to-[#FFCC00] shadow-[0_6px_0_#1a1a2e] p-4 sm:p-5 short-landscape:p-3 flex flex-col landscape:flex-row md:flex-row md:items-center md:justify-between gap-4 short-landscape:gap-3">
-              <div className="flex items-center gap-3.5">
-                <div className="w-14 h-14 rounded-2xl bg-white border-[3.5px] border-[#1a1a2e] shadow-[0_4px_0_#1a1a2e] flex items-center justify-center shrink-0">
-                  <Dices className="w-7 h-7 text-[#FF3B30]" />
-                </div>
-                <div>
-                  <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#1a1a2e] text-[#FFCC00] text-[10px] font-display font-bold uppercase tracking-wider">
-                    <span>Stickman Board Game · 2–4P + AI Bots</span>
+                  <div className="text-[11px] font-bold text-[#1E202B]/85 truncate">
+                    {hasSavedAdventure && savedAdventureLabel
+                      ? `Saved: ${savedAdventureLabel}`
+                      : 'Board · 2–4P + AI Bots · 4 Maps'}
                   </div>
-                  <h2 className="font-display text-2xl sm:text-3xl font-bold text-white comic-text-shadow leading-none mt-1">
-                    ADVENTURE MODE
-                  </h2>
-                  <p className="text-xs sm:text-sm font-bold text-[#1a1a2e] mt-0.5">
-                    3 maps · Branching junctions · Moving Trophy Pedestals · Mini-game coin payouts!
-                  </p>
                 </div>
               </div>
-
-              <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+              <div className="flex items-center gap-1.5 shrink-0">
                 {hasSavedAdventure && (
                   <button
+                    type="button"
                     onClick={onResumeAdventure}
-                    className="px-4 py-3 min-h-[46px] rounded-2xl bg-[#007AFF] hover:bg-sky-500 text-white font-display font-bold text-sm border-[3px] border-[#1a1a2e] shadow-[0_5px_0_#1a1a2e] active:translate-y-1 transition-transform flex items-center gap-1.5 cursor-pointer"
+                    className="px-2.5 sm:px-3.5 py-2 rounded-xl bg-[#5B4BFF] hover:brightness-110 text-white border-[2.5px] border-[#1E202B] shadow-[0_3px_0_#1E202B] active:translate-y-0.5 font-display font-bold text-xs whitespace-nowrap cursor-pointer"
                   >
-                    <RotateCcw className="w-4 h-4" />
-                    <span>RESUME{savedAdventureLabel ? ` · ${savedAdventureLabel}` : ''}</span>
+                    Resume
                   </button>
                 )}
                 <button
+                  type="button"
                   onClick={onOpenAdventure}
-                  className="relative overflow-hidden px-5 py-3 min-h-[46px] rounded-2xl bg-[#34C759] hover:bg-emerald-400 text-[#1a1a2e] font-display font-bold text-base border-[3px] border-[#1a1a2e] shadow-[0_5px_0_#1a1a2e] active:translate-y-1 transition-transform flex items-center gap-2 cursor-pointer"
+                  className="px-3 sm:px-4 py-2 rounded-xl bg-[#10B981] hover:brightness-105 text-white border-[2.5px] border-[#1E202B] shadow-[0_3px_0_#1E202B] active:translate-y-0.5 font-display font-bold text-xs whitespace-nowrap cursor-pointer flex items-center gap-1"
                 >
-                  <span className="absolute inset-0 gloss-icon-sheen pointer-events-none" />
-                  <Play className="w-4 h-4 fill-current relative z-10" />
-                  <span className="relative z-10">{hasSavedAdventure ? 'NEW ADVENTURE' : 'PLAY ADVENTURE'}</span>
+                  <Play className="w-3.5 h-3.5 fill-current" />
+                  <span>{hasSavedAdventure ? 'New' : 'Play'}</span>
                 </button>
-              </div>
-            </section>
-
-            {/* Signature Stickman Party 2-Player Header & Mode Split */}
-            <section className="rounded-3xl short-landscape:rounded-2xl bg-[#1E2936] border-[4px] short-landscape:border-[3px] border-[#1a1a2e] shadow-[0_6px_0_#1a1a2e] p-5 sm:p-6 short-landscape:p-3.5 flex flex-col landscape:flex-row lg:flex-row landscape:items-center lg:items-center landscape:justify-between lg:justify-between gap-5 short-landscape:gap-3">
-              {/* Official Logo Lockup */}
-              <div className="flex flex-col items-start gap-2">
-                <div className="inline-flex flex-col items-start">
-                  <div className="flex items-center gap-2.5">
-                    <span className="px-3 py-0.5 rounded-2xl bg-white border-[3px] border-[#1a1a2e] font-display text-3xl sm:text-4xl font-bold text-[#1a1a2e] shadow-[0_4px_0_#1a1a2e] leading-tight">
-                      2
-                    </span>
-                    <h1 className="font-display text-3xl sm:text-4xl font-bold text-white comic-text-shadow tracking-tight leading-none">
-                      PLAYER GAMES
-                    </h1>
-                  </div>
-                  <div className="w-full h-3 mt-2 rounded-full overflow-hidden flex border-[2.5px] border-[#1a1a2e]">
-                    <div className="w-1/2 bg-[#FF3B30]" />
-                    <div className="w-1/2 bg-[#007AFF]" />
-                  </div>
-                  <div className="mt-1.5 flex items-center gap-2.5">
-                    <span className="px-3 py-0.5 rounded-full bg-[#1a1a2e] border border-slate-600 text-white font-display font-bold text-xs tracking-wider uppercase">
-                      the CHALLENGE
-                    </span>
-                    <span className="text-xs font-medium text-slate-300">
-                      {twoPlayerOpponent === 'vs_cpu'
-                        ? `${TWO_PLAYER_GAMES.length} Bot-Ready Duels`
-                        : `${totalGames} Games (${TWO_PLAYER_GAMES.length} Duels + ${GAMES_CATALOG.length} Arenas)`}
-                    </span>
-                  </div>
-                </div>
-              </div>
-
-              {/* Clean Red vs Blue 2P/1P Toggle + Quick Random Duel */}
-              <div className="flex flex-wrap items-center gap-3">
-                <div className="flex items-center p-1 bg-[#111822] border-[3px] border-[#1a1a2e] rounded-2xl shadow-[0_4px_0_#0B0F17]">
-                  <button
-                    onClick={() => onChangeTwoPlayerOpponent('local_2p')}
-                    className={`px-4 py-2 min-h-[42px] rounded-xl text-xs sm:text-sm font-display font-bold flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors ${
-                      twoPlayerOpponent === 'local_2p'
-                        ? 'bg-[#FF3B30] text-white border-2 border-[#1a1a2e] shadow-[0_2px_0_#1a1a2e]'
-                        : 'text-slate-300 hover:text-white border-2 border-transparent'
-                    }`}
-                  >
-                    <Users className="w-4 h-4" />
-                    <span>2 Players</span>
-                  </button>
-                  <button
-                    onClick={() => onChangeTwoPlayerOpponent('vs_cpu')}
-                    className={`px-4 py-2 min-h-[42px] rounded-xl text-xs sm:text-sm font-display font-bold flex items-center gap-1.5 cursor-pointer whitespace-nowrap transition-colors ${
-                      twoPlayerOpponent === 'vs_cpu'
-                        ? 'bg-[#007AFF] text-white border-2 border-[#1a1a2e] shadow-[0_2px_0_#1a1a2e]'
-                        : 'text-slate-300 hover:text-white border-2 border-transparent'
-                    }`}
-                  >
-                    <Bot className="w-4 h-4" />
-                    <span>1P vs Bot</span>
-                  </button>
-                </div>
-
-                <div className="flex items-center gap-2">
-                  <button
-                    onClick={() => {
-                      if (twoPlayerOpponent === 'local_2p' && Math.random() < GAMES_CATALOG.length / totalGames) {
-                        const pickP = GAMES_CATALOG[Math.floor(Math.random() * GAMES_CATALOG.length)];
-                        onSelectPartyGame(pickP.id);
-                        return;
-                      }
-                      const pick =
-                        TWO_PLAYER_GAMES[Math.floor(Math.random() * TWO_PLAYER_GAMES.length)];
-                      onSelectTwoPlayerGame(pick.id);
-                    }}
-                    className="px-5 py-2.5 min-h-[44px] rounded-2xl bg-[#FFCC00] hover:bg-amber-300 text-[#1a1a2e] font-display font-bold text-sm sm:text-base border-[3px] border-[#1a1a2e] shadow-[0_5px_0_#1a1a2e] active:translate-y-1 transition-all flex items-center gap-2 cursor-pointer whitespace-nowrap"
-                  >
-                    <Shuffle className="w-4 h-4" />
-                    <span>Random</span>
-                  </button>
-                  <button
-                    onClick={() => onStartPartyCup(2, twoPlayerOpponent)}
-                    className="px-4 py-2.5 min-h-[44px] rounded-2xl bg-[#34C759] hover:bg-emerald-400 text-[#1a1a2e] font-display font-bold text-sm sm:text-base border-[3px] border-[#1a1a2e] shadow-[0_5px_0_#1a1a2e] active:translate-y-1 transition-all flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
-                    title="2P Party Cup: 7 Random Duels Tournament"
-                  >
-                    <Trophy className="w-4 h-4 text-[#1a1a2e]" />
-                    <span>2P Cup (7 Games)</span>
-                  </button>
-                </div>
-              </div>
-            </section>
-
-            {/* Featured 2P / 4P Hyper-Realistic Studio Wheel Banner */}
-            <button
-              type="button"
-              onClick={() => onSelectSoloGame('wheel_of_decisions')}
-              className="group relative w-full overflow-hidden rounded-3xl border-[3.5px] border-amber-400/80 shadow-[0_6px_0_#1a1a2e] text-left cursor-pointer flex items-center justify-between gap-4 p-4 sm:p-5 bg-[#18070B]"
-            >
-              <img
-                src={wheelDecisionsCover}
-                alt="Wheel of Decisions"
-                referrerPolicy="no-referrer"
-                className="pointer-events-none absolute inset-0 w-full h-full object-cover opacity-45 group-hover:scale-[1.03] transition-transform duration-500"
-              />
-              <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#18070B]/95 via-[#18070B]/70 to-transparent" />
-              <div className="relative z-10 min-w-0">
-                <div className="text-[11px] font-mono font-bold text-amber-300 uppercase tracking-wider">
-                  2P · 3P · 4P Live Studio Wheel
-                </div>
-                <div className="font-display text-2xl sm:text-3xl font-bold text-white leading-tight mt-0.5">
-                  Wheel of Decisions
-                </div>
-                <div className="text-xs sm:text-sm text-amber-100/85 mt-0.5">
-                  52 brass pegs, flexing leather flapper physics & equal 1/6 odds on 1, 2, 5, 10, 20, 40.
-                </div>
-              </div>
-              <span className="relative z-10 px-5 py-2.5 rounded-2xl bg-gradient-to-b from-amber-300 to-amber-500 text-[#1C0B02] font-display font-black text-sm border-2 border-white shadow-[0_4px_0_#451A03] whitespace-nowrap shrink-0">
-                Play 2P
-              </span>
-            </button>
-
-            {/* Minimalist Category Tabs */}
-            <div className="flex items-center justify-between gap-3 flex-wrap">
-              <div className="flex items-center gap-1 p-1 bg-[#1B2430] border-[2.5px] border-[#111822] rounded-2xl overflow-x-auto">
-                {DUEL_CATEGORIES.map((cat) => (
-                  <button
-                    key={cat}
-                    onClick={() => setDuelCategory(cat)}
-                    className={`px-3.5 py-1.5 text-xs sm:text-sm font-display font-bold rounded-xl whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
-                      duelCategory === cat
-                        ? 'bg-white text-zinc-950 shadow-sm'
-                        : 'text-slate-300 hover:text-white'
-                    }`}
-                  >
-                    {cat === 'All'
-                      ? twoPlayerOpponent === 'vs_cpu'
-                        ? `All (${TWO_PLAYER_GAMES.length})`
-                        : `All (${totalGames})`
-                      : cat}
-                  </button>
-                ))}
-                {twoPlayerOpponent === 'local_2p' && (
-                  <button
-                    onClick={() => setDuelCategory('Party Arenas')}
-                    className={`px-3.5 py-1.5 text-xs sm:text-sm font-display font-bold rounded-xl whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
-                      duelCategory === 'Party Arenas'
-                        ? 'bg-[#22C55E] text-zinc-950 shadow-sm'
-                        : 'text-emerald-300 hover:text-white'
-                    }`}
-                  >
-                    Party Arenas ({GAMES_CATALOG.length})
-                  </button>
-                )}
-              </div>
-
-              <div className="text-xs font-mono text-slate-300 hidden sm:block">
-                Blue (P1) vs {twoPlayerOpponent === 'vs_cpu' ? 'Red (CPU)' : 'Red (P2)'}
               </div>
             </div>
 
-            {/* Clean White-Framed Rounded-Square Icon Tile Grid (Duels) */}
-            {filteredDuelGames.length > 0 && (
-              <section className="grid grid-cols-2 sm:grid-cols-3 landscape:grid-cols-4 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4 sm:gap-5 short-landscape:gap-3">
-                {filteredDuelGames.map((game) => (
-                  <div
+            {/* Daily Party Challenge Card */}
+            {dailyChallenge && onStartDailyChallenge && (
+              <div className="rounded-2xl border-[3px] border-[#1E202B] bg-gradient-to-r from-[#EDE9FE] via-[#FFF9F0] to-[#FEF3C7] p-3 sm:p-3.5 shadow-[0_4px_0_#1E202B] flex items-center justify-between gap-2.5">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <div className="relative w-11 h-11 rounded-xl border-[2.5px] border-[#1E202B] shadow-[0_2px_0_#1E202B] overflow-hidden shrink-0 bg-white">
+                    <GameCoverArt game={dailyChallenge.game} />
+                  </div>
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-1.5 min-w-0">
+                      <span className="font-display font-bold text-base leading-tight text-[#1E202B] uppercase tracking-wide truncate">
+                        Daily Challenge
+                      </span>
+                      <span className="px-1.5 py-0.5 rounded-md bg-[#FFB800] border border-[#1E202B] font-display font-bold text-[10px] leading-none text-[#1E202B] shrink-0">
+                        {dailyChallenge.streak}d Streak
+                      </span>
+                    </div>
+                    <div className="text-[11px] font-bold text-[#5E5975] truncate">
+                      {dailyChallenge.game.title} · {dailyChallenge.playerCount}P vs Bots ·{' '}
+                      {dailyChallenge.completedToday ? 'Crown Claimed' : '+1 Crown + Gear'}
+                    </div>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={onStartDailyChallenge}
+                  className={`px-3 sm:px-4 py-2 rounded-xl border-[2.5px] border-[#1E202B] shadow-[0_3px_0_#1E202B] active:translate-y-0.5 font-display font-bold text-xs whitespace-nowrap cursor-pointer flex items-center gap-1 shrink-0 ${
+                    dailyChallenge.completedToday
+                      ? 'bg-white hover:bg-[#FFF3DF] text-[#1E202B]'
+                      : 'bg-[#5B4BFF] hover:brightness-110 text-white'
+                  }`}
+                >
+                  <Crown
+                    className={`w-3.5 h-3.5 ${
+                      dailyChallenge.completedToday ? 'text-[#FFB800] fill-[#FFB800]' : 'text-[#FFB800] fill-[#FFB800]'
+                    }`}
+                  />
+                  <span>{dailyChallenge.completedToday ? 'Replay' : 'Play Daily'}</span>
+                </button>
+              </div>
+            )}
+          </div>
+
+          {soloMode ? (
+            /* 1-PLAYER SOLO GAMES */
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 sm:gap-4">
+              {SOLO_GAMES.map((game) => {
+                let bestScore = 0;
+                try {
+                  bestScore = parseInt(localStorage.getItem(game.bestScoreKey) || '0', 10) || 0;
+                } catch {
+                  bestScore = 0;
+                }
+                return (
+                  <button
                     key={game.id}
-                    className="group flex flex-col items-center gap-2 icon-card-opt"
+                    type="button"
+                    onClick={() => onSelectSoloGame(game.id)}
+                    className="group relative aspect-square w-full ink-card overflow-hidden flex flex-col justify-between p-3 text-left transition-transform hover:-translate-y-0.5 active:translate-y-0.5 cursor-pointer animate-tile-enter"
+                    style={{
+                      background: `linear-gradient(155deg, ${game.accentHex} 0%, #261F47 100%)`,
+                    }}
                   >
-                    <div className="relative w-full aspect-square">
-                      <button
-                        type="button"
-                        onClick={() => onSelectTwoPlayerGame(game.id)}
-                        className="w-full h-full rounded-[26px] border-[5px] border-white bg-white shadow-[0_6px_0_#111822] overflow-hidden transition-transform duration-150 group-hover:-translate-y-1 group-active:translate-y-0.5 cursor-pointer block"
-                      >
-                        <TwoPlayerCoverArt game={game} />
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => setGuideDuelGame(game)}
-                        title={`${game.title} Rules`}
-                        aria-label={`${game.title} Rules`}
-                        className="absolute top-2 right-2 w-8 h-8 rounded-full bg-[#1B2430]/90 hover:bg-[#111822] text-white border-2 border-white flex items-center justify-center shadow cursor-pointer"
-                      >
-                        <HelpCircle className="w-4 h-4" />
-                      </button>
-
-                      {isTwoPlayerGame3D(game.id) && (
-                        <span className="pointer-events-none absolute top-2 left-2 px-2 py-0.5 rounded-lg bg-[#FFC107] text-zinc-950 font-display text-[11px] font-bold border-2 border-zinc-950 shadow-[0_2px_0_#111111]">
-                          3D
+                    <div className="flex items-start justify-between w-full">
+                      <span className="px-2 py-0.5 rounded-lg bg-[#FFF9F0] text-[#1E202B] font-display font-bold text-[10px] border-2 border-[#1E202B]">
+                        1P
+                      </span>
+                      {bestScore > 0 && (
+                        <span className="px-2 py-0.5 rounded-lg bg-[#FFB800] text-[#1E202B] font-mono font-bold text-[10px] border-2 border-[#1E202B]">
+                          {bestScore}
                         </span>
                       )}
                     </div>
-
-                    <button
-                      type="button"
-                      onClick={() => onSelectTwoPlayerGame(game.id)}
-                      className="text-center cursor-pointer w-full px-1"
-                    >
-                      <div className="font-display text-base sm:text-lg font-bold text-white leading-tight truncate group-hover:text-[#29B6F6] transition-colors">
-                        {game.title}
-                      </div>
-                      <div className="text-[11px] font-medium text-slate-300 truncate">
-                        {game.controlStyle} · {game.winTarget}
-                      </div>
-                    </button>
-                  </div>
-                ))}
-              </section>
-            )}
-
-            {/* All 40 Party Arenas Playable in 2P Mode! */}
-            {twoPlayerOpponent === 'local_2p' && (duelCategory === 'All' || duelCategory === 'Party Arenas') && (
-              <div className="space-y-4 pt-2">
-                {duelCategory === 'All' && (
-                  <div className="flex items-center justify-between gap-2 border-t-2 border-slate-700/80 pt-5">
-                    <div className="flex items-center gap-2">
-                      <span className="px-2.5 py-0.5 rounded-lg bg-[#22C55E] text-zinc-950 font-display font-bold text-xs border-2 border-zinc-950">
-                        2P ARENAS
+                    <div className="flex items-center justify-center flex-1">
+                      <span className="w-14 h-14 rounded-2xl bg-white/25 border-[3px] border-[#1E202B] flex items-center justify-center">
+                        <Play className="w-8 h-8 text-white fill-white" />
                       </span>
-                      <h2 className="font-display text-xl sm:text-2xl font-bold text-white">
-                        Party Arenas ({GAMES_CATALOG.length})
-                      </h2>
                     </div>
-                    <span className="text-xs font-mono text-slate-300">
-                      Originally 4P · Playable with 2 Players!
-                    </span>
-                  </div>
-                )}
-                <section className="grid grid-cols-2 sm:grid-cols-3 landscape:grid-cols-4 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4 sm:gap-5 short-landscape:gap-3">
-                  {GAMES_CATALOG.map((game) => (
-                    <div
-                      key={`2p-party-${game.id}`}
-                      className="group flex flex-col items-center gap-2 icon-card-opt"
-                    >
-                      <div className="relative w-full aspect-square">
-                        <button
-                          type="button"
-                          onClick={() => onSelectPartyGame(game.id)}
-                          className="w-full h-full rounded-[26px] border-[5px] border-white bg-white shadow-[0_6px_0_#111822] overflow-hidden transition-transform duration-150 group-hover:-translate-y-1 group-active:translate-y-0.5 cursor-pointer block"
-                        >
-                          <GameCoverArt game={game} />
-                        </button>
-
-                        <button
-                          type="button"
-                          onClick={() => setGuidePartyGame(game)}
-                          title={`${game.title} Rules`}
-                          aria-label={`${game.title} Rules`}
-                          className="absolute top-2 right-2 w-8 h-8 rounded-full bg-[#1B2430]/90 hover:bg-[#111822] text-white border-2 border-white flex items-center justify-center shadow cursor-pointer"
-                        >
-                          <HelpCircle className="w-4 h-4" />
-                        </button>
-
-                        <span className="pointer-events-none absolute top-2 left-2 px-2 py-0.5 rounded-lg bg-[#22C55E] text-zinc-950 font-display text-[10px] font-bold border-2 border-zinc-950 shadow-[0_2px_0_#111111]">
-                          {isPartyGame3D(game.id) ? '3D · 2P' : 'ARENA'}
-                        </span>
-                      </div>
-
-                      <button
-                        type="button"
-                        onClick={() => onSelectPartyGame(game.id)}
-                        className="text-center cursor-pointer w-full px-1"
-                      >
-                        <div className="font-display text-base sm:text-lg font-bold text-white leading-tight truncate group-hover:text-[#22C55E] transition-colors">
-                          {game.title}
-                        </div>
-                        <div className="text-[11px] font-medium text-slate-300 truncate">
-                          2P–4P · {game.genre}
-                        </div>
-                      </button>
+                    <div className="font-display font-bold text-lg sm:text-xl leading-[0.95] ink-title uppercase text-left break-words">
+                      {game.title}
                     </div>
-                  ))}
-                </section>
-              </div>
-            )}
-          </>
-        ) : (
-          /* ===================== 3P / 4P PARTY ARENA HUB ===================== */
-          <>
-            {/* Prominent Stickman Party ADVENTURE Mode Banner */}
-            <section className="relative overflow-hidden rounded-3xl short-landscape:rounded-2xl border-[4px] short-landscape:border-[3px] border-[#1a1a2e] bg-gradient-to-r from-[#FF3B30] via-[#FF9500] to-[#FFCC00] shadow-[0_6px_0_#1a1a2e] p-4 sm:p-5 short-landscape:p-3 flex flex-col landscape:flex-row md:flex-row md:items-center md:justify-between gap-4 short-landscape:gap-3">
-              <div className="flex items-center gap-3.5">
-                <div className="w-14 h-14 rounded-2xl bg-white border-[3.5px] border-[#1a1a2e] shadow-[0_4px_0_#1a1a2e] flex items-center justify-center shrink-0">
-                  <Dices className="w-7 h-7 text-[#FF3B30]" />
-                </div>
-                <div>
-                  <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#1a1a2e] text-[#FFCC00] text-[10px] font-display font-bold uppercase tracking-wider">
-                    <span>Stickman Board Game · 2–4P + AI Bots</span>
-                  </div>
-                  <h2 className="font-display text-2xl sm:text-3xl font-bold text-white comic-text-shadow leading-none mt-1">
-                    ADVENTURE MODE
-                  </h2>
-                  <p className="text-xs sm:text-sm font-bold text-[#1a1a2e] mt-0.5">
-                    3 maps · Branching junctions · Moving Trophy Pedestals · Mini-game coin payouts!
-                  </p>
-                </div>
-              </div>
-
-              <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-                {hasSavedAdventure && (
-                  <button
-                    onClick={onResumeAdventure}
-                    className="px-4 py-3 min-h-[46px] rounded-2xl bg-[#007AFF] hover:bg-sky-500 text-white font-display font-bold text-sm border-[3px] border-[#1a1a2e] shadow-[0_5px_0_#1a1a2e] active:translate-y-1 transition-transform flex items-center gap-1.5 cursor-pointer"
-                  >
-                    <RotateCcw className="w-4 h-4" />
-                    <span>RESUME{savedAdventureLabel ? ` · ${savedAdventureLabel}` : ''}</span>
                   </button>
-                )}
-                <button
-                  onClick={onOpenAdventure}
-                  className="relative overflow-hidden px-5 py-3 min-h-[46px] rounded-2xl bg-[#34C759] hover:bg-emerald-400 text-[#1a1a2e] font-display font-bold text-base border-[3px] border-[#1a1a2e] shadow-[0_5px_0_#1a1a2e] active:translate-y-1 transition-transform flex items-center gap-2 cursor-pointer"
-                >
-                  <span className="absolute inset-0 gloss-icon-sheen pointer-events-none" />
-                  <Play className="w-4 h-4 fill-current relative z-10" />
-                  <span className="relative z-10">{hasSavedAdventure ? 'NEW ADVENTURE' : 'PLAY ADVENTURE'}</span>
-                </button>
-              </div>
-            </section>
-
-            {/* Signature Stickman Multi-Player Party Header & Mode Split */}
-            <section className="rounded-3xl short-landscape:rounded-2xl bg-[#1E2936] border-[4px] short-landscape:border-[3px] border-[#1a1a2e] shadow-[0_6px_0_#1a1a2e] p-5 sm:p-6 short-landscape:p-3.5 flex flex-col landscape:flex-row lg:flex-row landscape:items-center lg:items-center landscape:justify-between lg:justify-between gap-5 short-landscape:gap-3">
-              <div className="flex flex-col items-start gap-2">
-                <div className="inline-flex flex-col items-start">
-                  <div className="flex items-center gap-2.5">
-                    <div className="flex items-center gap-1">
-                      {[1, 2, 3, 4].slice(0, playerCount).map((n, idx) => (
-                        <span
-                          key={n}
-                          className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl border-[3px] border-[#1a1a2e] font-display text-lg sm:text-xl font-bold flex items-center justify-center shadow-[0_3px_0_#1a1a2e]"
-                          style={{
-                            backgroundColor: BADGE_NUM_COLORS[idx],
-                            color: idx === 3 ? '#1a1a2e' : '#FFFFFF',
-                          }}
-                        >
-                          {n}
-                        </span>
-                      ))}
-                    </div>
-                    <h1 className="font-display text-2xl sm:text-4xl font-bold text-white comic-text-shadow tracking-tight leading-none">
-                      PLAYER PARTY
-                    </h1>
-                  </div>
-                  <div className="w-full h-3 mt-2 rounded-full overflow-hidden flex border-[2.5px] border-[#1a1a2e]">
-                    {PLAYER_COLORS.slice(0, playerCount).map((pc) => (
-                      <div
-                        key={pc.label}
-                        className="h-full flex-1"
-                        style={{ backgroundColor: pc.hex }}
-                      />
-                    ))}
-                  </div>
-                  <div className="mt-1.5 flex items-center gap-2.5">
-                    <span className="px-3 py-0.5 rounded-full bg-[#1a1a2e] border border-slate-600 text-white font-display font-bold text-xs tracking-wider uppercase">
-                      the PARTY CHALLENGE
-                    </span>
-                    <span className="text-xs font-medium text-slate-300">
-                      {playerCount} Players · {totalGames} Games ({GAMES_CATALOG.length} Arenas + {TWO_PLAYER_GAMES.length} Brackets)
-                    </span>
-                  </div>
-                </div>
-              </div>
-
-              <div className="flex flex-wrap items-center gap-3">
-                <button
-                  onClick={() => onStartPartyCup(playerCount)}
-                  className="px-4 py-2.5 min-h-[44px] rounded-2xl bg-[#34C759] hover:bg-emerald-400 text-[#1a1a2e] font-display font-bold text-sm sm:text-base border-[3px] border-[#1a1a2e] shadow-[0_5px_0_#1a1a2e] active:translate-y-1 transition-all flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
-                >
-                  <Trophy className="w-4 h-4 text-[#1a1a2e]" />
-                  <span>{playerCount}P Cup (7 Games)</span>
-                </button>
-
-                <button
-                  onClick={() => {
-                    if (Math.random() < GAMES_CATALOG.length / totalGames) {
-                      const pick = GAMES_CATALOG[Math.floor(Math.random() * GAMES_CATALOG.length)];
-                      onSelectPartyGame(pick.id);
-                    } else {
-                      const pickD = TWO_PLAYER_GAMES[Math.floor(Math.random() * TWO_PLAYER_GAMES.length)];
-                      onSelectTwoPlayerGame(pickD.id);
-                    }
-                  }}
-                  className="px-5 py-2.5 min-h-[44px] rounded-2xl bg-[#FFCC00] hover:bg-amber-300 text-[#1a1a2e] font-display font-bold text-sm sm:text-base border-[3px] border-[#1a1a2e] shadow-[0_5px_0_#1a1a2e] active:translate-y-1 transition-all flex items-center gap-2 cursor-pointer whitespace-nowrap"
-                >
-                  <Shuffle className="w-4 h-4" />
-                  <span>Random Game</span>
-                </button>
-
-                <div className="flex items-center gap-2 px-3 py-2 rounded-full bg-[#111822] border-[3px] border-[#1a1a2e] text-xs font-display font-bold text-white">
-                  {PLAYER_COLORS.slice(0, playerCount).map((pc) => (
-                    <span key={pc.label} className="inline-flex items-center gap-1">
-                      <StickmanIcon color={pc.hex} size={18} />
-                      <span>{pc.label}</span>
-                    </span>
-                  ))}
-                </div>
-              </div>
-            </section>
-
-            {/* Featured 3P / 4P Hyper-Realistic Studio Wheel Banner */}
-            <button
-              type="button"
-              onClick={() => onSelectSoloGame('wheel_of_decisions')}
-              className="group relative w-full overflow-hidden rounded-3xl border-[3.5px] border-amber-400/80 shadow-[0_6px_0_#1a1a2e] text-left cursor-pointer flex items-center justify-between gap-4 p-4 sm:p-5 bg-[#18070B]"
-            >
-              <img
-                src={wheelDecisionsCover}
-                alt="Wheel of Decisions"
-                referrerPolicy="no-referrer"
-                className="pointer-events-none absolute inset-0 w-full h-full object-cover opacity-45 group-hover:scale-[1.03] transition-transform duration-500"
-              />
-              <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#18070B]/95 via-[#18070B]/70 to-transparent" />
-              <div className="relative z-10 min-w-0">
-                <div className="text-[11px] font-mono font-bold text-amber-300 uppercase tracking-wider">
-                  2P · 3P · 4P Live Studio Wheel
-                </div>
-                <div className="font-display text-2xl sm:text-3xl font-bold text-white leading-tight mt-0.5">
-                  Wheel of Decisions
-                </div>
-                <div className="text-xs sm:text-sm text-amber-100/85 mt-0.5">
-                  Simultaneous corner picks, real grab-and-flick physics & equal 1/6 odds on 1, 2, 5, 10, 20, 40.
-                </div>
-              </div>
-              <span className="relative z-10 px-5 py-2.5 rounded-2xl bg-gradient-to-b from-amber-300 to-amber-500 text-[#1C0B02] font-display font-black text-sm border-2 border-white shadow-[0_4px_0_#451A03] whitespace-nowrap shrink-0">
-                Play {playerCount}P
-              </span>
-            </button>
-
-            {/* Minimalist Category Tabs */}
-            <div className="flex items-center justify-between gap-3 flex-wrap">
-              <div className="flex items-center gap-1 p-1 bg-[#1B2430] border-[2.5px] border-[#111822] rounded-2xl overflow-x-auto">
-                {PARTY_CATEGORIES.map((cat) => (
+                );
+              })}
+            </div>
+          ) : isTwoPlayerMode ? (
+            <>
+              {/* Category Filter Bar */}
+              <div className="flex items-center gap-1.5 mb-3 overflow-x-auto pb-0.5">
+                {DUEL_CATEGORIES.map((cat) => (
                   <button
                     key={cat}
-                    onClick={() => setPartyCategory(cat)}
-                    className={`px-3.5 py-1.5 text-xs sm:text-sm font-display font-bold rounded-xl whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
-                      partyCategory === cat
-                        ? 'bg-white text-zinc-950 shadow-sm'
-                        : 'text-slate-300 hover:text-white'
+                    type="button"
+                    onClick={() => {
+                      setCollectionFilter('all');
+                      setDuelCategory(cat);
+                    }}
+                    className={`px-3 py-1 rounded-xl font-display font-bold text-[11px] sm:text-xs whitespace-nowrap cursor-pointer border-2 transition-colors ${
+                      collectionFilter === 'all' && duelCategory === cat
+                        ? 'bg-[#261F47] text-white border-[#1E202B]'
+                        : 'bg-white text-[#5E5975] border-[#EED9BF] hover:border-[#1E202B]'
                     }`}
                   >
-                    {cat === 'All' ? `All (${totalGames})` : cat}
+                    {cat}
                   </button>
                 ))}
                 <button
-                  onClick={() => setPartyCategory('Duels')}
-                  className={`px-3.5 py-1.5 text-xs sm:text-sm font-display font-bold rounded-xl whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
-                    partyCategory === 'Duels'
-                      ? 'bg-[#29B6F6] text-zinc-950 shadow-sm'
-                      : 'text-sky-300 hover:text-white'
+                  type="button"
+                  onClick={() => setCollectionFilter((f) => (f === 'classic' ? 'all' : 'classic'))}
+                  className={`px-3 py-1 rounded-xl font-display font-bold text-[11px] sm:text-xs whitespace-nowrap cursor-pointer border-2 transition-colors ${
+                    collectionFilter === 'classic'
+                      ? 'bg-[#FFB800] text-[#1E202B] border-[#1E202B]'
+                      : 'bg-white text-[#5E5975] border-[#EED9BF] hover:border-[#1E202B]'
                   }`}
                 >
-                  {playerCount === 4 ? `Duels & 2v2 (${TWO_PLAYER_GAMES.length})` : `Duels Bracket (${TWO_PLAYER_GAMES.length})`}
+                  Classic ({TWO_PLAYER_GAMES.filter((g) => g.isClassic).length})
                 </button>
               </div>
 
-              <div className="text-xs font-mono text-slate-300">
-                {playerCount}-Player Arenas & {playerCount === 4 ? 'Knockout / 2v2' : 'Round-Robin'} Brackets
-              </div>
-            </div>
-
-            {/* Clean White-Framed Rounded-Square Icon Tile Grid (Party Arenas) */}
-            {filteredPartyGames.length > 0 && (
-              <section className="grid grid-cols-2 sm:grid-cols-3 landscape:grid-cols-4 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4 sm:gap-5 short-landscape:gap-3">
-                {filteredPartyGames.map((game) => {
-                  const num = GAMES_CATALOG.findIndex((g) => g.id === game.id) + 1;
-                  return (
-                    <div
-                      key={game.id}
-                      className="group flex flex-col items-center gap-2 icon-card-opt"
-                    >
-                      <div className="relative w-full aspect-square">
-                        <button
-                          type="button"
-                          onClick={() => onSelectPartyGame(game.id)}
-                          className="w-full h-full rounded-[26px] border-[5px] border-white bg-white shadow-[0_6px_0_#111822] overflow-hidden transition-transform duration-150 group-hover:-translate-y-1 group-active:translate-y-0.5 cursor-pointer block"
-                        >
-                          <GameCoverArt game={game} />
-                        </button>
-
-                        <button
-                          type="button"
-                          onClick={() => setGuidePartyGame(game)}
-                          title={`${game.title} Rules`}
-                          aria-label={`${game.title} Rules`}
-                          className="absolute top-2 right-2 w-8 h-8 rounded-full bg-[#1B2430]/90 hover:bg-[#111822] text-white border-2 border-white flex items-center justify-center shadow cursor-pointer"
-                        >
-                          <HelpCircle className="w-4 h-4" />
-                        </button>
-
-                        {isPartyGame3D(game.id) ? (
-                          <span className="pointer-events-none absolute top-2 left-2 px-2 py-0.5 rounded-lg bg-[#FFC107] text-zinc-950 font-display text-[10px] font-bold border-2 border-zinc-950 shadow-[0_2px_0_#111111]">
-                            {playerCount === 4 && !game.coopOnly ? '3D · 2v2' : '3D'}
-                          </span>
-                        ) : playerCount === 4 && !game.coopOnly ? (
-                          <span className="pointer-events-none absolute top-2 left-2 px-2 py-0.5 rounded-lg bg-[#22C55E] text-zinc-950 font-display text-[10px] font-bold border-2 border-zinc-950 shadow-[0_2px_0_#111111]">
-                            2v2
-                          </span>
-                        ) : null}
-                      </div>
-
-                      <button
-                        type="button"
-                        onClick={() => onSelectPartyGame(game.id)}
-                        className="text-center cursor-pointer w-full px-1"
-                      >
-                        <div className="font-display text-base sm:text-lg font-bold text-white leading-tight truncate group-hover:text-[#29B6F6] transition-colors">
-                          {game.title}
-                        </div>
-                        <div className="text-[11px] font-medium text-slate-300 truncate">
-                          {String(num).padStart(2, '0')} · {game.genre}
-                        </div>
-                      </button>
-                    </div>
-                  );
-                })}
-              </section>
-            )}
-
-            {/* All 93 Duel Games Playable in 3P Round-Robin / 4P Bracket & 2v2 Teams! */}
-            {(partyCategory === 'All' || partyCategory === 'Duels') && (
-              <div className="space-y-4 pt-2">
-                {partyCategory === 'All' && (
-                  <div className="flex items-center justify-between gap-2 border-t-2 border-slate-700/80 pt-5 flex-wrap">
-                    <div className="flex items-center gap-2">
-                      <span className="px-2.5 py-0.5 rounded-lg bg-[#29B6F6] text-zinc-950 font-display font-bold text-xs border-2 border-zinc-950">
-                        {playerCount === 4 ? '4P BRACKET / 2v2' : '3P BRACKET'}
-                      </span>
-                      <h2 className="font-display text-xl sm:text-2xl font-bold text-white">
-                        Duel Games ({TWO_PLAYER_GAMES.length})
-                      </h2>
-                    </div>
-                    <span className="text-xs font-mono text-slate-300">
-                      {playerCount === 4
-                        ? 'Play 4-Player Knockout or 2v2 Teams!'
-                        : 'Play 3-Player Round-Robin Tri-Duel!'}
+              {/* Signature Square Ink-Outlined Card Grid */}
+              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 sm:gap-4">
+                {filteredDuelGames.map((game, idx) => (
+                  <button
+                    key={game.id}
+                    type="button"
+                    onClick={() => setSelectedDuelGame(game)}
+                    style={{ animationDelay: `${Math.min(idx, 12) * 24}ms` }}
+                    className="group relative aspect-square w-full ink-card overflow-visible bg-white transition-transform duration-150 ease-out hover:-translate-y-1 hover:scale-[1.02] active:scale-[0.96] active:translate-y-0.5 cursor-pointer icon-card-opt animate-tile-enter"
+                  >
+                    <span className="absolute inset-0 rounded-[17px] overflow-hidden block">
+                      <TwoPlayerCoverArt game={game} />
+                      <span
+                        className="absolute inset-x-0 bottom-0 h-1/2 pointer-events-none"
+                        style={{
+                          background:
+                            'linear-gradient(180deg, rgba(20,21,31,0) 0%, rgba(20,21,31,0.52) 100%)',
+                        }}
+                      />
                     </span>
-                  </div>
-                )}
-                <section className="grid grid-cols-2 sm:grid-cols-3 landscape:grid-cols-4 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4 sm:gap-5 short-landscape:gap-3">
-                  {TWO_PLAYER_GAMES.map((game) => (
-                    <div
-                      key={`mp-duel-${game.id}`}
-                      className="group flex flex-col items-center gap-2 icon-card-opt"
-                    >
-                      <div className="relative w-full aspect-square">
-                        <button
-                          type="button"
-                          onClick={() => onSelectTwoPlayerGame(game.id)}
-                          className="w-full h-full rounded-[26px] border-[5px] border-white bg-white shadow-[0_6px_0_#111822] overflow-hidden transition-transform duration-150 group-hover:-translate-y-1 group-active:translate-y-0.5 cursor-pointer block"
-                        >
-                          <TwoPlayerCoverArt game={game} />
-                        </button>
 
-                        <button
-                          type="button"
-                          onClick={() => setGuideDuelGame(game)}
-                          title={`${game.title} Rules`}
-                          aria-label={`${game.title} Rules`}
-                          className="absolute top-2 right-2 w-8 h-8 rounded-full bg-[#1B2430]/90 hover:bg-[#111822] text-white border-2 border-white flex items-center justify-center shadow cursor-pointer"
-                        >
-                          <HelpCircle className="w-4 h-4" />
-                        </button>
+                    {game.isNew && (
+                      <span className="absolute -top-2.5 left-1/2 -translate-x-1/2 z-10 px-2.5 py-0.5 rounded-lg bg-[#FFB800] border-[3px] border-[#1E202B] shadow-[0_2px_0_rgba(0,0,0,0.2)] -rotate-[4deg] font-display font-bold text-xs text-[#1E202B] leading-none tracking-wide">
+                        NEW!
+                      </span>
+                    )}
+                    {!game.isNew && game.isClassic && (
+                      <span className="absolute top-2 left-2 z-10 px-1.5 py-0.5 rounded-md bg-[#FFF9F0] text-[#1E202B] border-2 border-[#1E202B] font-display font-bold text-[9px] leading-none tracking-wide">
+                        CLASSIC
+                      </span>
+                    )}
 
-                        {(() => {
-                          const isLive = NATIVE_MULTI_GAMES.has(game.id);
-                          return (
-                            <span
-                              className={`pointer-events-none absolute top-2 left-2 px-2 py-0.5 rounded-lg text-zinc-950 font-display text-[10px] font-bold border-2 border-zinc-950 shadow-[0_2px_0_#111111] ${
-                                isLive ? 'bg-[#22C55E]' : 'bg-[#29B6F6]'
-                              }`}
-                            >
-                              {isLive
-                                ? playerCount === 4
-                                  ? '4P / 2v2'
-                                  : '3P LIVE'
-                                : playerCount === 4
-                                  ? '2v2 / BRK'
-                                  : '3P BRK'}
-                            </span>
-                          );
-                        })()}
-                      </div>
-
-                      <button
-                        type="button"
-                        onClick={() => onSelectTwoPlayerGame(game.id)}
-                        className="text-center cursor-pointer w-full px-1"
-                      >
-                        <div className="font-display text-base sm:text-lg font-bold text-white leading-tight truncate group-hover:text-[#29B6F6] transition-colors">
-                          {game.title}
-                        </div>
-                        <div className="text-[11px] font-medium text-slate-300 truncate">
-                          {NATIVE_MULTI_GAMES.has(game.id)
-                            ? playerCount === 4
-                              ? 'Live 4P & 2v2'
-                              : 'Live 3P'
-                            : playerCount === 4
-                              ? '2v2 / Bracket'
-                              : 'Round-Robin'}{' '}
-                          · {game.winTarget}
-                        </div>
-                      </button>
-                    </div>
-                  ))}
-                </section>
+                    <span className="absolute inset-x-2 bottom-2 z-10 block text-left font-display font-bold text-[19px] xs:text-[21px] sm:text-[18px] md:text-[19px] leading-[0.95] uppercase ink-title">
+                      {game.title}
+                    </span>
+                  </button>
+                ))}
               </div>
-            )}
-          </>
-        )}
-
-        {/* Quiet Footer Link */}
-        <footer className="pt-3 pb-6 border-t-2 border-slate-700/80 flex items-center justify-between text-xs font-semibold text-slate-300">
-          <span>
-            {soloMode
-              ? `1-Player Mode · ${SOLO_GAMES.length} Solo Games Available`
-              : `${playerCount}-Player Mode · ${totalGames} Games (All Duels & Party Arenas Unlocked)`}
-          </span>
-          <button
-            onClick={onOpenCredits}
-            className="font-bold text-white hover:underline underline-offset-4 cursor-pointer"
-          >
-            Arcade Guide & Credits
-          </button>
-        </footer>
+            </>
+          ) : (
+            /* 3P / 4P PARTY ARENAS */
+            <>
+              <div className="flex items-center gap-1.5 mb-3 overflow-x-auto pb-0.5">
+                <button
+                  type="button"
+                  onClick={() => setCollectionFilter('all')}
+                  className={`px-3 py-1 rounded-xl font-display font-bold text-[11px] sm:text-xs whitespace-nowrap cursor-pointer border-2 transition-colors ${
+                    collectionFilter === 'all'
+                      ? 'bg-[#261F47] text-white border-[#1E202B]'
+                      : 'bg-white text-[#5E5975] border-[#EED9BF] hover:border-[#1E202B]'
+                  }`}
+                >
+                  All ({GAMES_CATALOG.length})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setCollectionFilter('classic')}
+                  className={`px-3 py-1 rounded-xl font-display font-bold text-[11px] sm:text-xs whitespace-nowrap cursor-pointer border-2 transition-colors ${
+                    collectionFilter === 'classic'
+                      ? 'bg-[#FFB800] text-[#1E202B] border-[#1E202B]'
+                      : 'bg-white text-[#5E5975] border-[#EED9BF] hover:border-[#1E202B]'
+                  }`}
+                >
+                  Classic ({GAMES_CATALOG.filter((g) => g.isClassic).length})
+                </button>
+              </div>
+              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 sm:gap-4">
+                {filteredPartyGames.map((game, idx) => (
+                  <button
+                    key={game.id}
+                    type="button"
+                    onClick={() => onSelectPartyGame(game.id)}
+                    style={{ animationDelay: `${Math.min(idx, 12) * 24}ms` }}
+                    className="group relative aspect-square w-full ink-card overflow-hidden bg-white transition-transform duration-150 ease-out hover:-translate-y-1 hover:scale-[1.02] active:scale-[0.96] active:translate-y-0.5 cursor-pointer icon-card-opt animate-tile-enter"
+                  >
+                    <GameCoverArt game={game} />
+                    <span
+                      className="absolute inset-x-0 bottom-0 h-1/2 pointer-events-none"
+                      style={{
+                        background:
+                          'linear-gradient(180deg, rgba(20,21,31,0) 0%, rgba(20,21,31,0.52) 100%)',
+                      }}
+                    />
+                    <span className="absolute top-2 left-2 px-2 py-0.5 rounded-lg bg-[#261F47]/90 text-white font-display font-bold text-[10px]">
+                      {playerCount}P
+                    </span>
+                    <span className="absolute top-2 right-2 flex items-center gap-1">
+                      {dailyChallenge?.game.id === game.id && (
+                        <span className="px-1.5 py-0.5 rounded-md bg-[#FFB800] text-[#1E202B] border-2 border-[#1E202B] font-display font-bold text-[9px] leading-none">
+                          DAILY
+                        </span>
+                      )}
+                      {game.isClassic && (
+                        <span className="px-1.5 py-0.5 rounded-md bg-[#FFF9F0] text-[#1E202B] border-2 border-[#1E202B] font-display font-bold text-[9px] leading-none">
+                          CLASSIC
+                        </span>
+                      )}
+                    </span>
+                    <span className="absolute inset-x-2 bottom-2 z-10 block text-left font-display font-bold text-[18px] sm:text-[19px] leading-[0.95] uppercase ink-title">
+                      {game.title}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </>
+          )}
+        </div>
       </main>
 
-      {/* Upright 2P Rules Modal */}
-      {guideDuelGame && (
-        <div className="fixed inset-0 z-50 bg-zinc-950/65 flex items-center justify-center p-4 short-landscape:p-2">
-          <div className="w-full max-w-lg bg-white border-[4px] border-zinc-950 rounded-3xl overflow-hidden shadow-[0_8px_0_#111111] max-h-[92dvh] overflow-y-auto">
-            <div
-              className="flex items-center justify-between gap-4 px-6 py-4 border-b-[3px] border-zinc-950"
-              style={{ backgroundColor: guideDuelGame.cardBg }}
+      {/* Pinned Deep Indigo-Plum Bottom Score & Tournament Dock */}
+      {!soloMode && (
+        <div className="fixed bottom-0 inset-x-0 z-30 pointer-events-none pb-safe">
+          <div className="relative bg-[#261F47] border-t-[3.5px] border-[#1E202B] px-3 sm:px-6 h-16 sm:h-[70px] flex items-center justify-between gap-2 sm:gap-4 pointer-events-auto shadow-[0_-4px_18px_rgba(20,21,31,0.22)]">
+            <div className="-mt-6 sm:-mt-7">
+              <ScorePawn color="#FF5A36" score={sessionScores.p2} label="Red" streak={playerStreaks?.[1] ?? 0} />
+            </div>
+
+            <button
+              type="button"
+              onClick={() =>
+                onStartPartyCup(playerCount, isTwoPlayerMode ? twoPlayerOpponent : undefined)
+              }
+              className="flex-1 max-w-xs h-12 sm:h-[52px] px-3 sm:px-5 rounded-2xl bg-[#FFB800] hover:brightness-105 border-[3px] border-[#1E202B] shadow-[0_4px_0_#1E202B] active:translate-y-0.5 flex items-center justify-center gap-1.5 sm:gap-2.5 cursor-pointer"
             >
-              <div className="flex items-center gap-3.5">
-                <div className="w-14 h-14 rounded-2xl border-[3px] border-zinc-950 bg-white shrink-0 overflow-hidden shadow-[0_3px_0_#111111]">
-                  <TwoPlayerCoverArt game={guideDuelGame} />
-                </div>
-                <div>
-                  <h3 className="font-display text-2xl font-bold text-zinc-950">
-                    {guideDuelGame.title}
-                  </h3>
-                  <p className="text-xs font-mono font-bold text-zinc-700">
-                    {guideDuelGame.controlStyle} · {guideDuelGame.winTarget}
-                  </p>
-                </div>
-              </div>
-              <button
-                onClick={() => setGuideDuelGame(null)}
-                className="p-2 text-zinc-950 bg-white border-[2.5px] border-zinc-950 rounded-xl cursor-pointer"
-                aria-label="Close Rules"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-            <div className="p-6 space-y-3 text-sm text-zinc-800 leading-relaxed">
-              {guideDuelGame.howToPlay.map((step, i) => (
-                <p key={i}>
-                  <strong className="text-zinc-950">{i + 1}.</strong> {step}
-                </p>
-              ))}
-            </div>
-            <div className="px-6 py-4 bg-[#FEF3C7] border-t-[3px] border-zinc-950 flex justify-end gap-2">
-              <button
-                onClick={() => {
-                  const id = guideDuelGame.id;
-                  setGuideDuelGame(null);
-                  onSelectTwoPlayerGame(id);
-                }}
-                className="px-5 py-2.5 rounded-xl font-display font-bold text-base text-zinc-950 border-[3px] border-zinc-950 shadow-[0_4px_0_#111111] cursor-pointer"
-                style={{ backgroundColor: guideDuelGame.accentColor }}
-              >
-                Play Now
-              </button>
+              <TrophyIcon />
+              <span className="font-display font-extrabold text-[#1E202B] text-xs sm:text-sm leading-tight uppercase tracking-wide text-center">
+                {isTwoPlayerMode ? 'Play Tournament' : `${playerCount}P Party Cup`}
+              </span>
+              <TrophyIcon />
+            </button>
+
+            <div className="-mt-6 sm:-mt-7">
+              <ScorePawn color="#5B4BFF" score={sessionScores.p1} label="Blue" streak={playerStreaks?.[0] ?? 0} />
             </div>
           </div>
         </div>
       )}
 
-      {/* Upright 3P/4P Rules Modal */}
+      {/* Pre-Game Color-Framed Modal + Bot Difficulty Slider */}
+      {selectedDuelGame && (
+        <TwoPlayerPreGameModal
+          game={selectedDuelGame}
+          initialDifficulty={botDifficulty}
+          onClose={() => setSelectedDuelGame(null)}
+          onStart={(opponent, diff) => {
+            const gameId = selectedDuelGame.id;
+            setSelectedDuelGame(null);
+            onChangeBotDifficulty(diff);
+            onSelectTwoPlayerGame(gameId, opponent, diff);
+          }}
+        />
+      )}
+
+      {/* Party Game Rules Fallback Modal */}
       {guidePartyGame && (
-        <div className="fixed inset-0 z-50 bg-zinc-950/65 flex items-center justify-center p-4 short-landscape:p-2">
-          <div className="w-full max-w-lg bg-white border-[4px] border-zinc-950 rounded-3xl overflow-hidden shadow-[0_8px_0_#111111] max-h-[92dvh] overflow-y-auto">
-            <div
-              className="flex items-center justify-between gap-4 px-6 py-4 border-b-[3px] border-zinc-950"
-              style={{ background: guidePartyGame.bgGradient }}
-            >
-              <div className="flex items-center gap-3.5">
-                <div className="w-14 h-14 rounded-2xl p-1 bg-white border-[3px] border-zinc-950 shrink-0 shadow">
-                  <GameCoverArt game={guidePartyGame} className="rounded-xl" />
-                </div>
-                <div>
-                  <h3 className="font-display text-2xl font-bold text-white">
-                    {guidePartyGame.title}
-                  </h3>
-                  <p className="text-xs text-slate-200">
-                    {guidePartyGame.tagline} · {guidePartyGame.minPlayers}–{guidePartyGame.maxPlayers}{' '}
-                    Players
-                  </p>
-                </div>
-              </div>
+        <div className="fixed inset-0 z-50 bg-[#14151F]/70 flex items-center justify-center p-4">
+          <div className="w-full max-w-md bg-[#FFF9F0] border-[4px] border-[#1E202B] rounded-[26px] overflow-hidden shadow-[0_8px_0_rgba(0,0,0,0.28)]">
+            <div className="flex items-center justify-between px-5 py-4 bg-[#FFEAD1] border-b-[3px] border-[#1E202B]">
+              <h3 className="font-display text-2xl font-bold text-[#1E202B]">
+                {guidePartyGame.title}
+              </h3>
               <button
+                type="button"
                 onClick={() => setGuidePartyGame(null)}
-                className="p-2 text-zinc-950 bg-white border-[2.5px] border-zinc-950 rounded-xl cursor-pointer"
-                aria-label="Close Rules"
+                className="p-2 rounded-full bg-white border-2 border-[#1E202B] cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
-            <div className="p-6 space-y-3 text-sm text-zinc-800 leading-relaxed">
-              {guidePartyGame.howToPlay.map((step, i) => (
+            <div className="p-5 space-y-2 text-sm text-[#3E3B52]">
+              {guidePartyGame.howToPlay.map((s, i) => (
                 <p key={i}>
-                  <strong className="text-zinc-950">{i + 1}.</strong> {step}
+                  <strong>{i + 1}.</strong> {s}
                 </p>
               ))}
-            </div>
-            <div className="px-6 py-4 bg-[#FEF3C7] border-t-[3px] border-zinc-950 flex justify-end gap-2">
-              <button
-                onClick={() => {
-                  const id = guidePartyGame.id;
-                  setGuidePartyGame(null);
-                  onSelectPartyGame(id);
-                }}
-                className="px-5 py-2.5 rounded-xl font-display font-bold text-base text-zinc-950 border-[3px] border-zinc-950 shadow-[0_4px_0_#111111] cursor-pointer"
-                style={{ backgroundColor: guidePartyGame.accentColor }}
-              >
-                Configure Match
-              </button>
             </div>
           </div>
         </div>

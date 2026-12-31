@@ -29,29 +29,29 @@ const THEMES: Partial<Record<GameId | 'lobby', ThemePattern>> = {
     waveLead: 'sine',
     waveBass: 'sine',
   },
-  chaos_arena: {
+  stickman_soccer: {
     bpm: 132,
     bass: [38, 0, 41, 0, 43, 0, 45, 0, 36, 0, 39, 0, 41, 0, 43, 45],
     lead: [62, 0, 65, 69, 62, 0, 70, 69, 60, 0, 63, 67, 65, 64, 62, 0],
     waveLead: 'triangle',
     waveBass: 'triangle',
   },
-  bomb_panic: {
-    bpm: 124,
+  lava_tiles: {
+    bpm: 136,
     bass: [40, 0, 47, 0, 40, 0, 46, 47, 43, 0, 50, 0, 41, 0, 48, 0],
     lead: [64, 67, 71, 0, 72, 71, 67, 64, 67, 71, 74, 0, 72, 69, 67, 0],
     waveLead: 'triangle',
     waveBass: 'sine',
   },
-  color_rush: {
-    bpm: 128,
+  temple_relics: {
+    bpm: 122,
     bass: [48, 0, 0, 48, 43, 0, 0, 43, 45, 0, 0, 45, 41, 0, 43, 47],
     lead: [72, 76, 79, 0, 76, 79, 83, 0, 76, 79, 81, 79, 77, 74, 72, 0],
     waveLead: 'sine',
     waveBass: 'triangle',
   },
-  lava_laps: {
-    bpm: 138,
+  ice_cream_bumpers: {
+    bpm: 128,
     bass: [40, 0, 43, 0, 45, 0, 47, 0, 43, 0, 45, 0, 40, 43, 45, 47],
     lead: [64, 67, 71, 76, 74, 71, 67, 0, 69, 72, 76, 79, 76, 74, 71, 0],
     waveLead: 'triangle',
@@ -222,6 +222,26 @@ export class ArcadeAudio {
     g.connect(this.sfxGain);
     o.start(now);
     o.stop(now + 0.05);
+  }
+
+  /** Crisp 990 Hz countdown tick matching the reference video (with soft 3rd harmonic bite) */
+  public playCountdownTick(step: 3 | 2 | 1 = 3): void {
+    if (!this.ctx || !this.sfxGain) return;
+    const now = this.ctx.currentTime;
+    const base = 990;
+    // Slight rising energy only subtly keeps 3-2-1 tight and punchy like the video
+    const f = step === 1 ? base * 1.01 : base;
+    this.toneAt(f, f * 0.992, 0.125, 'sine', 0.24, now);
+    this.toneAt(f * 3, f * 2.98, 0.075, 'triangle', 0.06, now);
+  }
+
+  /** Bright high-energy GO! start chime matching the reference video's octave-up ring */
+  public playCountdownGo(): void {
+    if (!this.ctx || !this.sfxGain) return;
+    const now = this.ctx.currentTime;
+    this.toneAt(1320, 1980, 0.11, 'triangle', 0.2, now);
+    this.toneAt(1980, 1980, 0.22, 'sine', 0.22, now + 0.02);
+    this.toneAt(2760, 2800, 0.2, 'sine', 0.11, now + 0.03);
   }
 
   /** Realistic straining "mhm / hmph!" vocal grunt + rope stretch for Tug of War */
@@ -445,21 +465,22 @@ export class ArcadeAudio {
   public playExplosion(): void {
     if (!this.ctx || !this.sfxGain || !this.noiseBuffer) return;
     const now = this.ctx.currentTime;
-    this.toneAt(105, 32, 0.34, 'triangle', 0.3, now);
+    this.toneAt(118, 28, 0.36, 'triangle', 0.36, now);
+    this.toneAt(72, 24, 0.24, 'sine', 0.32, now);
     const src = this.ctx.createBufferSource();
     src.buffer = this.noiseBuffer;
     const lp = this.ctx.createBiquadFilter();
     lp.type = 'lowpass';
-    lp.frequency.setValueAtTime(1200, now);
-    lp.frequency.exponentialRampToValueAtTime(150, now + 0.36);
+    lp.frequency.setValueAtTime(1600, now);
+    lp.frequency.exponentialRampToValueAtTime(140, now + 0.38);
     const g = this.ctx.createGain();
-    g.gain.setValueAtTime(0.32, now);
-    g.gain.exponentialRampToValueAtTime(0.001, now + 0.38);
+    g.gain.setValueAtTime(0.38, now);
+    g.gain.exponentialRampToValueAtTime(0.001, now + 0.4);
     src.connect(lp);
     lp.connect(g);
     g.connect(this.sfxGain);
     src.start(now);
-    src.stop(now + 0.4);
+    src.stop(now + 0.42);
   }
 
   public playPaintSplash(): void {
@@ -484,13 +505,17 @@ export class ArcadeAudio {
   public playGoal(): void {
     if (!this.ctx || !this.sfxGain) return;
     const now = this.ctx.currentTime;
+    this.toneAt(110, 46, 0.22, 'sine', 0.28, now);
     [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
-      this.toneAt(f, f * 1.02, 0.16, 'triangle', 0.15, now + i * 0.065);
+      this.toneAt(f, f * 1.02, 0.18, 'triangle', 0.17, now + i * 0.06);
     });
   }
 
   public playEliminate(): void {
-    this.tone(340, 95, 0.28, 'triangle', 0.22);
+    if (!this.ctx || !this.sfxGain) return;
+    const now = this.ctx.currentTime;
+    this.toneAt(360, 74, 0.3, 'triangle', 0.28, now);
+    this.toneAt(135, 42, 0.18, 'sine', 0.26, now);
   }
 
   public playScore(): void {
@@ -498,7 +523,43 @@ export class ArcadeAudio {
   }
 
   public playBounce(): void {
-    this.playPaddleHit();
+    if (!this.ctx || !this.sfxGain) return;
+    const now = this.ctx.currentTime;
+    this.toneAt(520 + Math.random() * 60, 210, 0.065, 'triangle', 0.22, now);
+    this.toneAt(185, 92, 0.045, 'sine', 0.16, now);
+  }
+
+  /** Punchy body-check / bumper slam for 3P and 4P physics collisions */
+  public playHeavyClash(intensity = 1): void {
+    if (!this.ctx || !this.sfxGain) return;
+    const now = this.ctx.currentTime;
+    const k = Math.max(0.5, Math.min(1.5, intensity));
+    this.toneAt(165 * k, 46, 0.12, 'sine', 0.3 * k, now);
+    this.toneAt(420 * k, 130, 0.075, 'triangle', 0.22 * k, now);
+    if (this.noiseBuffer) {
+      const n = this.ctx.createBufferSource();
+      n.buffer = this.noiseBuffer;
+      const bp = this.ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.setValueAtTime(1450, now);
+      bp.Q.value = 1.6;
+      const g = this.ctx.createGain();
+      g.gain.setValueAtTime(0.2 * k, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+      n.connect(bp);
+      bp.connect(g);
+      g.connect(this.sfxGain);
+      n.start(now);
+      n.stop(now + 0.09);
+    }
+  }
+
+  public playDailyReward(): void {
+    if (!this.ctx || !this.sfxGain) return;
+    const now = this.ctx.currentTime;
+    [587.33, 739.99, 880, 1174.66, 1479.98].forEach((f, i) => {
+      this.toneAt(f, f * 1.01, 0.22, 'triangle', 0.16, now + i * 0.065);
+    });
   }
 
   public playShoot(): void {
@@ -575,6 +636,74 @@ export class ArcadeAudio {
       this.toneAt(1046.5, 1318.5, 0.18, 'triangle', 0.18, now + 0.04);
       this.toneAt(1567.98, 1567.98, 0.24, 'sine', 0.14, now + 0.1);
     }
+  }
+
+  /** Authentic referee pea-whistle burst for duel GO! */
+  public playWhistle(): void {
+    if (!this.ctx || !this.sfxGain) return;
+    const now = this.ctx.currentTime;
+    const carrier = this.ctx.createOscillator();
+    const lfo = this.ctx.createOscillator();
+    const lfoGain = this.ctx.createGain();
+    const gain = this.ctx.createGain();
+
+    carrier.type = 'sine';
+    carrier.frequency.setValueAtTime(2650, now);
+    carrier.frequency.linearRampToValueAtTime(2860, now + 0.05);
+    carrier.frequency.linearRampToValueAtTime(2740, now + 0.34);
+
+    lfo.type = 'sine';
+    lfo.frequency.setValueAtTime(42, now);
+    lfoGain.gain.setValueAtTime(175, now);
+
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.linearRampToValueAtTime(0.22, now + 0.018);
+    gain.gain.setValueAtTime(0.21, now + 0.26);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.38);
+
+    lfo.connect(lfoGain);
+    lfoGain.connect(carrier.frequency);
+    carrier.connect(gain);
+    gain.connect(this.sfxGain);
+
+    carrier.start(now);
+    lfo.start(now);
+    carrier.stop(now + 0.4);
+    lfo.stop(now + 0.4);
+  }
+
+  /** Punchy cartoon impact crunch for knockouts, collisions, and finish hits */
+  public playImpactCrunch(heavy = false): void {
+    if (!this.ctx || !this.sfxGain) return;
+    const now = this.ctx.currentTime;
+    const startF = heavy ? 175 : 230;
+    const dur = heavy ? 0.14 : 0.085;
+    this.toneAt(startF, 52, dur, 'triangle', heavy ? 0.34 : 0.24, now);
+    if (this.noiseBuffer) {
+      const n = this.ctx.createBufferSource();
+      n.buffer = this.noiseBuffer;
+      const bp = this.ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.setValueAtTime(heavy ? 1200 : 1850, now);
+      bp.Q.value = 1.8;
+      const g = this.ctx.createGain();
+      g.gain.setValueAtTime(heavy ? 0.24 : 0.15, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+      n.connect(bp);
+      bp.connect(g);
+      g.connect(this.sfxGain);
+      n.start(now);
+      n.stop(now + dur + 0.01);
+    }
+  }
+
+  /** Bright harmonic score pop with subtle combo lift */
+  public playScorePop(combo = 0): void {
+    if (!this.ctx || !this.sfxGain) return;
+    const now = this.ctx.currentTime;
+    const lift = Math.pow(1.06, Math.min(8, Math.max(0, combo)));
+    this.toneAt(660 * lift, 880 * lift, 0.075, 'sine', 0.17, now);
+    this.toneAt(990 * lift, 1320 * lift, 0.11, 'triangle', 0.12, now + 0.04);
   }
 
   private tone(

@@ -63,8 +63,8 @@ const DISASTERS: { kind: DisasterKind; name: string; tip: string; color: string;
   { kind: 'acid', name: 'ACID RAIN', tip: 'Stay under a roof or awning until the storm clears!', color: '#a3e635', skyTint: 0x65a30d },
 ];
 
-const BEST_SCORE_KEY = 'duelbox_disaster_island_best_score';
-const BEST_ROUND_KEY = 'duelbox_disaster_island_best_wave';
+const BEST_SCORE_KEY = 'clashpop_disaster_island_best_score';
+const BEST_ROUND_KEY = 'clashpop_disaster_island_best_wave';
 
 export const DisasterIslandStage: React.FC<DisasterIslandStageProps> = ({
   muted,

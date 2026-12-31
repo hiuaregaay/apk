@@ -14,6 +14,7 @@ interface Burst {
 
 export const PenaltyKicks2P: React.FC<TwoPlayerGameProps> = ({
   mode,
+  flipTopPlayer = false,
   audio,
   roundKey,
   onScoreChange,
@@ -751,40 +752,47 @@ export const PenaltyKicks2P: React.FC<TwoPlayerGameProps> = ({
 
       ctx.restore(); // end shake
 
-      // Center Status Callout Pill (thick ink comic card)
+      // Center Status Callout Pill (thick ink comic card, rotated for top striker)
+      ctx.save();
+      if (mode === 'local_2p' && flipTopPlayer && striker === 2) {
+        ctx.translate(W / 2, H / 2 - 1);
+        ctx.rotate(Math.PI);
+        ctx.translate(-W / 2, -(H / 2 - 1));
+      }
       const isHighlight = pauseTimer > 0;
-      ctx.fillStyle = '#111111';
+      ctx.fillStyle = '#232A32';
       ctx.beginPath();
       ctx.roundRect(W / 2 - 150, H / 2 - 17, 300, 38, 13);
       ctx.fill();
 
-      ctx.fillStyle = isHighlight ? '#FACC15' : '#0F172A';
-      ctx.strokeStyle = '#111111';
+      ctx.fillStyle = isHighlight ? '#F5B422' : '#FFFFFF';
+      ctx.strokeStyle = '#232A32';
       ctx.lineWidth = 3.2;
       ctx.beginPath();
       ctx.roundRect(W / 2 - 150, H / 2 - 20, 300, 36, 13);
       ctx.fill();
       ctx.stroke();
 
-      ctx.fillStyle = isHighlight ? '#111111' : '#FFFFFF';
+      ctx.fillStyle = '#232A32';
       ctx.font = '800 13px "Fredoka", sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText(banner, W / 2, H / 2 - 1.5);
+      ctx.restore();
 
       // Shootout pips along left sideline
       for (let i = 0; i < 5; i++) {
         const h1 = p1Hist[i];
-        ctx.fillStyle = h1 === 'goal' ? '#38BDF8' : h1 === 'save' ? '#1E293B' : 'rgba(255,255,255,0.35)';
-        ctx.strokeStyle = '#111111';
-        ctx.lineWidth = 2.4;
+        ctx.fillStyle = h1 === 'goal' ? '#1DA1E8' : h1 === 'save' ? '#94A3B8' : 'rgba(255,255,255,0.75)';
+        ctx.strokeStyle = '#232A32';
+        ctx.lineWidth = 2.6;
         ctx.beginPath();
         ctx.arc(24, H / 2 + 36 + i * 19, 6.5, 0, Math.PI * 2);
         ctx.fill();
         ctx.stroke();
 
         const h2 = p2Hist[i];
-        ctx.fillStyle = h2 === 'goal' ? '#FB7185' : h2 === 'save' ? '#1E293B' : 'rgba(255,255,255,0.35)';
+        ctx.fillStyle = h2 === 'goal' ? '#F25041' : h2 === 'save' ? '#94A3B8' : 'rgba(255,255,255,0.75)';
         ctx.beginPath();
         ctx.arc(24, H / 2 - 36 - i * 19, 6.5, 0, Math.PI * 2);
         ctx.fill();
@@ -804,7 +812,7 @@ export const PenaltyKicks2P: React.FC<TwoPlayerGameProps> = ({
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('keyup', onKeyUp);
     };
-  }, [mode, roundKey, audio, onScoreChange, onGameOver]);
+  }, [mode, flipTopPlayer, roundKey, audio, onScoreChange, onGameOver]);
 
   return (
     <div className="w-full h-full flex items-center justify-center p-2">

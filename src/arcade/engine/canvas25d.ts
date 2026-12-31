@@ -25,9 +25,9 @@ function getShadowStamp(): HTMLCanvasElement {
   c.height = 96;
   const sctx = c.getContext('2d')!;
   const grad = sctx.createRadialGradient(48, 48, 4, 48, 48, 46);
-  grad.addColorStop(0, 'rgba(2, 6, 23, 0.92)');
-  grad.addColorStop(0.6, 'rgba(2, 6, 23, 0.42)');
-  grad.addColorStop(1, 'rgba(2, 6, 23, 0)');
+  grad.addColorStop(0, 'rgba(35, 42, 50, 0.56)');
+  grad.addColorStop(0.6, 'rgba(35, 42, 50, 0.26)');
+  grad.addColorStop(1, 'rgba(35, 42, 50, 0)');
   sctx.fillStyle = grad;
   sctx.fillRect(0, 0, 96, 96);
   shadowStampCanvas = c;
@@ -44,42 +44,45 @@ export function getPatternTile(theme: PatternTheme): HTMLCanvasElement {
   const ctx = c.getContext('2d')!;
 
   if (theme === 'grass') {
-    ctx.fillStyle = '#3c8d40';
+    ctx.fillStyle = '#4EBA4B';
     ctx.fillRect(0, 0, 128, 128);
-    ctx.fillStyle = '#479c4b';
+    ctx.fillStyle = '#5ECA59';
     ctx.fillRect(0, 0, 64, 128);
-    ctx.fillStyle = 'rgba(255,255,255,0.06)';
-    for (let i = 0; i < 16; i++) {
+    ctx.fillStyle = 'rgba(255,255,255,0.12)';
+    for (let i = 0; i < 12; i++) {
       const gx = (i * 37) % 120;
       const gy = (i * 53) % 120;
       ctx.fillRect(gx, gy, 4, 8);
       ctx.fillRect(gx + 5, gy + 2, 3, 6);
     }
-    ctx.fillStyle = '#fef08a';
+    ctx.fillStyle = '#FFE866';
+    ctx.strokeStyle = '#232A32';
+    ctx.lineWidth = 1.2;
     ctx.beginPath();
-    ctx.arc(24, 96, 2.5, 0, Math.PI * 2);
-    ctx.arc(102, 34, 2.5, 0, Math.PI * 2);
+    ctx.arc(24, 96, 3.2, 0, Math.PI * 2);
+    ctx.arc(102, 34, 3.2, 0, Math.PI * 2);
     ctx.fill();
+    ctx.stroke();
   } else if (theme === 'kitchen') {
-    ctx.fillStyle = '#f8fafc';
+    ctx.fillStyle = '#FFFFFF';
     ctx.fillRect(0, 0, 128, 128);
-    ctx.fillStyle = '#e2e8f0';
+    ctx.fillStyle = '#DCE8F3';
     ctx.fillRect(0, 0, 64, 64);
     ctx.fillRect(64, 64, 64, 64);
-    ctx.strokeStyle = 'rgba(15,23,42,0.09)';
-    ctx.lineWidth = 2;
+    ctx.strokeStyle = 'rgba(35,42,50,0.22)';
+    ctx.lineWidth = 2.5;
     ctx.strokeRect(0, 0, 64, 64);
     ctx.strokeRect(64, 0, 64, 64);
     ctx.strokeRect(0, 64, 64, 64);
     ctx.strokeRect(64, 64, 64, 64);
   } else if (theme === 'wood') {
-    ctx.fillStyle = '#7c4a26';
+    ctx.fillStyle = '#C98A4B';
     ctx.fillRect(0, 0, 128, 128);
-    ctx.fillStyle = '#8b552e';
+    ctx.fillStyle = '#D99B5A';
     ctx.fillRect(0, 0, 128, 30);
     ctx.fillRect(0, 64, 128, 30);
-    ctx.strokeStyle = 'rgba(30,15,5,0.35)';
-    ctx.lineWidth = 2;
+    ctx.strokeStyle = 'rgba(35,42,50,0.28)';
+    ctx.lineWidth = 2.5;
     for (let y = 0; y < 128; y += 32) {
       ctx.beginPath();
       ctx.moveTo(0, y);
@@ -87,15 +90,15 @@ export function getPatternTile(theme: PatternTheme): HTMLCanvasElement {
       ctx.stroke();
     }
   } else if (theme === 'mansion') {
-    ctx.fillStyle = '#4c3224';
+    ctx.fillStyle = '#9C7152';
     ctx.fillRect(0, 0, 128, 128);
-    ctx.fillStyle = '#5c3d2c';
+    ctx.fillStyle = '#B08362';
     ctx.fillRect(0, 0, 64, 32);
     ctx.fillRect(64, 32, 64, 32);
     ctx.fillRect(0, 64, 64, 32);
     ctx.fillRect(64, 96, 64, 32);
-    ctx.strokeStyle = 'rgba(15,8,4,0.35)';
-    ctx.lineWidth = 2;
+    ctx.strokeStyle = 'rgba(35,42,50,0.28)';
+    ctx.lineWidth = 2.4;
     for (let y = 0; y < 128; y += 32) {
       ctx.beginPath();
       ctx.moveTo(0, y);
@@ -103,21 +106,21 @@ export function getPatternTile(theme: PatternTheme): HTMLCanvasElement {
       ctx.stroke();
     }
   } else if (theme === 'sand') {
-    ctx.fillStyle = '#d6b479';
+    ctx.fillStyle = '#F2D28B';
     ctx.fillRect(0, 0, 128, 128);
-    ctx.fillStyle = '#cca668';
+    ctx.fillStyle = '#E8C270';
     ctx.fillRect(4, 4, 58, 58);
     ctx.fillRect(66, 66, 58, 58);
-    ctx.strokeStyle = 'rgba(120,76,28,0.28)';
-    ctx.lineWidth = 2;
+    ctx.strokeStyle = 'rgba(35,42,50,0.22)';
+    ctx.lineWidth = 2.4;
     ctx.strokeRect(1, 1, 62, 62);
     ctx.strokeRect(65, 65, 62, 62);
     ctx.strokeRect(65, 1, 62, 62);
     ctx.strokeRect(1, 65, 62, 62);
   } else if (theme === 'cavern') {
-    ctx.fillStyle = '#1e253b';
+    ctx.fillStyle = '#4B6587';
     ctx.fillRect(0, 0, 128, 128);
-    ctx.fillStyle = '#252f4a';
+    ctx.fillStyle = '#5B789E';
     ctx.beginPath();
     ctx.moveTo(10, 14);
     ctx.lineTo(54, 8);
@@ -132,37 +135,44 @@ export function getPatternTile(theme: PatternTheme): HTMLCanvasElement {
     ctx.lineTo(66, 112);
     ctx.closePath();
     ctx.fill();
+    ctx.strokeStyle = 'rgba(35,42,50,0.22)';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(0, 0, 128, 128);
   } else if (theme === 'lava_rock') {
-    ctx.fillStyle = '#291f24';
+    ctx.fillStyle = '#6B4842';
     ctx.fillRect(0, 0, 128, 128);
-    ctx.strokeStyle = 'rgba(249, 115, 22, 0.32)';
-    ctx.lineWidth = 2.5;
+    ctx.strokeStyle = 'rgba(255, 152, 66, 0.55)';
+    ctx.lineWidth = 3;
     ctx.beginPath();
     ctx.moveTo(0, 28);
     ctx.lineTo(44, 50);
     ctx.lineTo(94, 32);
     ctx.lineTo(128, 56);
     ctx.stroke();
-    ctx.fillStyle = 'rgba(255,255,255,0.04)';
+    ctx.fillStyle = 'rgba(255,255,255,0.08)';
     ctx.fillRect(16, 74, 44, 38);
     ctx.fillRect(74, 14, 38, 30);
   } else if (theme === 'factory') {
-    ctx.fillStyle = '#2b3446';
+    ctx.fillStyle = '#7A8CA0';
     ctx.fillRect(0, 0, 128, 128);
-    ctx.strokeStyle = '#384359';
+    ctx.strokeStyle = '#232A32';
     ctx.lineWidth = 2;
+    ctx.globalAlpha = 0.25;
     ctx.strokeRect(1, 1, 62, 62);
     ctx.strokeRect(65, 65, 62, 62);
-    ctx.fillStyle = '#475569';
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = '#A3B4C6';
     for (let x = 16; x < 128; x += 32) {
       for (let y = 16; y < 128; y += 32) {
-        ctx.fillRect(x - 2, y - 2, 4, 4);
+        ctx.beginPath();
+        ctx.arc(x, y, 2.6, 0, Math.PI * 2);
+        ctx.fill();
       }
     }
   } else if (theme === 'ice') {
-    ctx.fillStyle = '#bae6fd';
+    ctx.fillStyle = '#A6E1FA';
     ctx.fillRect(0, 0, 128, 128);
-    ctx.fillStyle = '#e0f2fe';
+    ctx.fillStyle = '#DBF4FF';
     ctx.beginPath();
     ctx.moveTo(0, 0);
     ctx.lineTo(64, 0);
@@ -176,10 +186,10 @@ export function getPatternTile(theme: PatternTheme): HTMLCanvasElement {
     ctx.closePath();
     ctx.fill();
   } else if (theme === 'cyber') {
-    ctx.fillStyle = '#131d33';
+    ctx.fillStyle = '#3C5F8F';
     ctx.fillRect(0, 0, 128, 128);
-    ctx.strokeStyle = 'rgba(56,189,248,0.18)';
-    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+    ctx.lineWidth = 2;
     for (let i = 0; i <= 128; i += 32) {
       ctx.beginPath();
       ctx.moveTo(i, 0);
@@ -191,19 +201,19 @@ export function getPatternTile(theme: PatternTheme): HTMLCanvasElement {
       ctx.stroke();
     }
   } else if (theme === 'studio') {
-    ctx.fillStyle = '#e2e8f0';
+    ctx.fillStyle = '#F2F7FC';
     ctx.fillRect(0, 0, 128, 128);
-    ctx.fillStyle = '#cbd5e1';
+    ctx.fillStyle = '#DCE8F3';
     ctx.fillRect(0, 0, 64, 64);
     ctx.fillRect(64, 64, 64, 64);
   } else {
-    ctx.fillStyle = '#475569';
+    ctx.fillStyle = '#8FA1B3';
     ctx.fillRect(0, 0, 128, 128);
-    ctx.fillStyle = '#526176';
+    ctx.fillStyle = '#A3B4C5';
     ctx.fillRect(3, 3, 58, 58);
     ctx.fillRect(67, 67, 58, 58);
-    ctx.strokeStyle = 'rgba(15,23,42,0.35)';
-    ctx.lineWidth = 2;
+    ctx.strokeStyle = 'rgba(35,42,50,0.28)';
+    ctx.lineWidth = 2.4;
     ctx.strokeRect(0, 0, 64, 64);
     ctx.strokeRect(64, 64, 64, 64);
   }
@@ -262,11 +272,11 @@ export function drawBlock25D(
   depth: number,
   topColor: string,
   sideColor: string,
-  borderColor = '#0b1120',
-  radius = 9,
+  borderColor = '#232A32',
+  radius = 10,
 ): void {
-  // Grounded drop shadow
-  ctx.fillStyle = 'rgba(2, 6, 23, 0.32)';
+  // Grounded crisp bold-ink drop shadow
+  ctx.fillStyle = 'rgba(35, 42, 50, 0.24)';
   ctx.beginPath();
   ctx.roundRect(x + 4, y + depth + 5, w, h, radius);
   ctx.fill();
@@ -277,28 +287,22 @@ export function drawBlock25D(
   ctx.roundRect(x, y + depth, w, h, radius);
   ctx.fill();
   ctx.strokeStyle = borderColor;
-  ctx.lineWidth = 2.5;
+  ctx.lineWidth = 3.2;
   ctx.stroke();
 
-  // Top face with overhead specular bevel highlight (zero gradient allocation)
+  // Top face with flat cel specular bevel highlight
   ctx.fillStyle = topColor;
   ctx.beginPath();
   ctx.roundRect(x, y, w, h, radius);
   ctx.fill();
 
-  ctx.fillStyle = 'rgba(255,255,255,0.16)';
+  ctx.fillStyle = 'rgba(255,255,255,0.22)';
   ctx.beginPath();
-  ctx.roundRect(x + 2, y + 2, Math.max(2, w - 4), Math.max(3, h * 0.38), Math.max(2, radius - 2));
+  ctx.roundRect(x + 3, y + 3, Math.max(2, w - 6), Math.max(3, h * 0.36), Math.max(2, radius - 2));
   ctx.fill();
 
-  ctx.strokeStyle = 'rgba(255,255,255,0.36)';
-  ctx.lineWidth = 1.8;
-  ctx.beginPath();
-  ctx.roundRect(x + 2, y + 2, Math.max(2, w - 4), Math.max(2, h - 4), Math.max(2, radius - 2));
-  ctx.stroke();
-
   ctx.strokeStyle = borderColor;
-  ctx.lineWidth = 2.5;
+  ctx.lineWidth = 3.2;
   ctx.beginPath();
   ctx.roundRect(x, y, w, h, radius);
   ctx.stroke();
@@ -312,9 +316,9 @@ export function drawCylinder25D(
   depth: number,
   topColor: string,
   sideColor: string,
-  borderColor = '#0b1120',
+  borderColor = '#232A32',
 ): void {
-  drawSoftShadow(ctx, cx + 2, cy + depth + 4, r * 1.18, r * 0.94, 0.36);
+  drawSoftShadow(ctx, cx + 2, cy + depth + 4, r * 1.18, r * 0.94, 0.28);
 
   // Cylinder side wall
   ctx.fillStyle = sideColor;
@@ -325,28 +329,22 @@ export function drawCylinder25D(
   ctx.closePath();
   ctx.fill();
   ctx.strokeStyle = borderColor;
-  ctx.lineWidth = 2.4;
+  ctx.lineWidth = 3.2;
   ctx.stroke();
 
-  // Top cap with crisp highlight arc (zero gradient allocation)
+  // Top cap with crisp flat cel highlight arc
   ctx.fillStyle = topColor;
   ctx.beginPath();
   ctx.ellipse(cx, cy, r, r * 0.86, 0, 0, Math.PI * 2);
   ctx.fill();
 
-  ctx.fillStyle = 'rgba(255,255,255,0.22)';
+  ctx.fillStyle = 'rgba(255,255,255,0.28)';
   ctx.beginPath();
   ctx.ellipse(cx - r * 0.14, cy - r * 0.18, r * 0.62, r * 0.42, -0.35, 0, Math.PI * 2);
   ctx.fill();
 
-  ctx.strokeStyle = 'rgba(255,255,255,0.48)';
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.ellipse(cx, cy - 1, r * 0.8, r * 0.66, 0, Math.PI * 1.12, Math.PI * 1.88);
-  ctx.stroke();
-
   ctx.strokeStyle = borderColor;
-  ctx.lineWidth = 2.5;
+  ctx.lineWidth = 3.2;
   ctx.beginPath();
   ctx.ellipse(cx, cy, r, r * 0.86, 0, 0, Math.PI * 2);
   ctx.stroke();
@@ -451,17 +449,17 @@ export function drawCharacter25D(
     ctx.ellipse(-r * 0.34, -r * 0.42, r * 0.28, r * 0.14, -0.5, 0, Math.PI * 2);
     ctx.fill();
 
-    ctx.strokeStyle = '#0f172a';
-    ctx.lineWidth = 2.6;
+    ctx.strokeStyle = '#232A32';
+    ctx.lineWidth = 3.2;
     ctx.beginPath();
     ctx.ellipse(0, -1, r * 1.02, r * 0.92, 0, 0, Math.PI * 2);
     ctx.stroke();
   } else if (opts.bugStyle) {
     const wingFlap = Math.sin(opts.time * 24) * 0.25;
     ctx.save();
-    ctx.fillStyle = 'rgba(224,242,254,0.72)';
-    ctx.strokeStyle = '#0f172a';
-    ctx.lineWidth = 1.6;
+    ctx.fillStyle = 'rgba(224,242,254,0.85)';
+    ctx.strokeStyle = '#232A32';
+    ctx.lineWidth = 2.2;
     for (const side of [-1, 1]) {
       ctx.save();
       ctx.translate(side * r * 0.65, -2);
@@ -484,13 +482,13 @@ export function drawCharacter25D(
     ctx.arc(0, 0, r * 0.94, 0, Math.PI * 2);
     ctx.fill();
 
-    ctx.fillStyle = '#0f172a';
+    ctx.fillStyle = '#232A32';
     ctx.beginPath();
     ctx.arc(-r * 0.35, 3, 3.2, 0, Math.PI * 2);
     ctx.arc(r * 0.35, 3, 3.2, 0, Math.PI * 2);
     ctx.fill();
-    ctx.strokeStyle = '#0f172a';
-    ctx.lineWidth = 2.5;
+    ctx.strokeStyle = '#232A32';
+    ctx.lineWidth = 3.2;
     ctx.beginPath();
     ctx.arc(0, 0, r * 0.94, 0, Math.PI * 2);
     ctx.stroke();
@@ -498,9 +496,9 @@ export function drawCharacter25D(
     const stride = moving ? Math.sin(runPhase) * 5 : 0;
     const perpX = -fy;
     const perpY = fx;
-    ctx.fillStyle = '#1e293b';
-    ctx.strokeStyle = '#020617';
-    ctx.lineWidth = 2;
+    ctx.fillStyle = '#2E3742';
+    ctx.strokeStyle = '#232A32';
+    ctx.lineWidth = 2.6;
     for (const side of [-1, 1]) {
       const footX = perpX * (r * 0.44 * side) + fx * (stride * side);
       const footY = r * 0.56 + perpY * (r * 0.22 * side) + fy * (stride * side);
@@ -516,8 +514,8 @@ export function drawCharacter25D(
       ctx.translate(-fx * r * 0.8, -fy * r * 0.55);
       ctx.rotate(ang + Math.PI + wag);
       ctx.fillStyle = bodyCol;
-      ctx.strokeStyle = '#0f172a';
-      ctx.lineWidth = 2;
+      ctx.strokeStyle = '#232A32';
+      ctx.lineWidth = 2.6;
       ctx.beginPath();
       ctx.ellipse(6, 0, r * 0.48, r * 0.24, 0, 0, Math.PI * 2);
       ctx.fill();
@@ -529,7 +527,7 @@ export function drawCharacter25D(
       ctx.restore();
     } else if (opts.characterId === 'shadow_ninja') {
       ctx.save();
-      ctx.strokeStyle = '#f43f5e';
+      ctx.strokeStyle = '#F25041';
       ctx.lineWidth = 6;
       ctx.lineCap = 'round';
       ctx.beginPath();
@@ -544,7 +542,7 @@ export function drawCharacter25D(
       ctx.restore();
     }
 
-    // Torso cylinder extrusion + glossy highlight (zero gradient allocation)
+    // Torso cylinder extrusion + bold-ink cel highlight
     ctx.fillStyle = darkCol;
     ctx.beginPath();
     ctx.ellipse(0, 5.5, r * 0.92, r * 0.82, 0, 0, Math.PI * 2);
@@ -555,13 +553,13 @@ export function drawCharacter25D(
     ctx.ellipse(0, 0, r * 0.92, r * 0.82, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    ctx.fillStyle = 'rgba(255,255,255,0.24)';
+    ctx.fillStyle = 'rgba(255,255,255,0.28)';
     ctx.beginPath();
     ctx.ellipse(-r * 0.18, -r * 0.2, r * 0.55, r * 0.38, -0.3, 0, Math.PI * 2);
     ctx.fill();
 
-    ctx.strokeStyle = '#0f172a';
-    ctx.lineWidth = 3;
+    ctx.strokeStyle = '#232A32';
+    ctx.lineWidth = 3.5;
     ctx.beginPath();
     ctx.ellipse(0, 0, r * 0.92, r * 0.82, 0, 0, Math.PI * 2);
     ctx.stroke();
@@ -578,8 +576,8 @@ export function drawCharacter25D(
       ctx.beginPath();
       ctx.arc(handX - 1.5, handY - 1.5, r * 0.14, 0, Math.PI * 2);
       ctx.fill();
-      ctx.strokeStyle = '#0f172a';
-      ctx.lineWidth = 2.4;
+      ctx.strokeStyle = '#232A32';
+      ctx.lineWidth = 3;
       ctx.beginPath();
       ctx.arc(handX, handY, r * 0.28, 0, Math.PI * 2);
       ctx.stroke();
@@ -604,8 +602,8 @@ export function drawCharacter25D(
     ctx.ellipse(-headR * 0.28, headY - headR * 0.36, headR * 0.32, headR * 0.16, -0.5, 0, Math.PI * 2);
     ctx.fill();
 
-    ctx.strokeStyle = '#0f172a';
-    ctx.lineWidth = 2.8;
+    ctx.strokeStyle = '#232A32';
+    ctx.lineWidth = 3.4;
     ctx.beginPath();
     ctx.arc(0, headY, headR, 0, Math.PI * 2);
     ctx.stroke();
@@ -623,34 +621,35 @@ export function drawCharacter25D(
         ctx.stroke();
       }
     } else if (opts.characterId === 'volt_knight') {
-      ctx.fillStyle = '#fbbf24';
+      ctx.fillStyle = '#F5B422';
       ctx.beginPath();
       ctx.roundRect(-4, headY - headR * 1.18, 8, headR * 0.72, 3);
       ctx.fill();
       ctx.stroke();
     } else if (opts.characterId === 'nova_bot') {
-      ctx.strokeStyle = '#0f172a';
-      ctx.lineWidth = 2.5;
+      ctx.strokeStyle = '#232A32';
+      ctx.lineWidth = 2.8;
       ctx.beginPath();
       ctx.moveTo(0, headY - headR);
       ctx.lineTo(0, headY - headR - 7);
       ctx.stroke();
-      ctx.fillStyle = '#fde047';
+      ctx.fillStyle = '#FFE135';
       ctx.beginPath();
-      ctx.arc(0, headY - headR - 9, 4, 0, Math.PI * 2);
+      ctx.arc(0, headY - headR - 9, 4.2, 0, Math.PI * 2);
       ctx.fill();
+      ctx.stroke();
     } else if (opts.characterId === 'astro_bear') {
-      ctx.fillStyle = 'rgba(224,242,254,0.32)';
-      ctx.strokeStyle = '#bae6fd';
-      ctx.lineWidth = 2;
+      ctx.fillStyle = 'rgba(224,242,254,0.38)';
+      ctx.strokeStyle = '#232A32';
+      ctx.lineWidth = 2.2;
       ctx.beginPath();
       ctx.arc(0, headY, headR * 1.16, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
     } else if (opts.characterId === 'turbo_mech') {
-      ctx.fillStyle = '#38bdf8';
-      ctx.strokeStyle = '#0f172a';
-      ctx.lineWidth = 2;
+      ctx.fillStyle = '#1DA1E8';
+      ctx.strokeStyle = '#232A32';
+      ctx.lineWidth = 2.6;
       ctx.beginPath();
       ctx.roundRect(-headR * 0.72 + fx * 3, headY - 4 + fy * 2, headR * 1.44, 8, 4);
       ctx.fill();
@@ -661,8 +660,8 @@ export function drawCharacter25D(
   // Chef Hat (Pizza Panic)
   if (opts.chefHat) {
     ctx.fillStyle = '#ffffff';
-    ctx.strokeStyle = '#0f172a';
-    ctx.lineWidth = 2;
+    ctx.strokeStyle = '#232A32';
+    ctx.lineWidth = 2.6;
     ctx.beginPath();
     ctx.arc(-5, headY - headR * 0.95, 6, 0, Math.PI * 2);
     ctx.arc(5, headY - headR * 0.95, 6, 0, Math.PI * 2);
@@ -677,12 +676,15 @@ export function drawCharacter25D(
     const lookY = fy * 3.0 + (opts.slimeStyle || opts.bugStyle ? -3 : headY);
     for (const ex of [-5.2, 5.2]) {
       ctx.fillStyle = '#ffffff';
+      ctx.strokeStyle = '#232A32';
+      ctx.lineWidth = 1.6;
       ctx.beginPath();
-      ctx.ellipse(ex + lookX, lookY, 3.6, 4.4, 0, 0, Math.PI * 2);
+      ctx.ellipse(ex + lookX, lookY, 3.8, 4.6, 0, 0, Math.PI * 2);
       ctx.fill();
-      ctx.fillStyle = '#020617';
+      ctx.stroke();
+      ctx.fillStyle = '#232A32';
       ctx.beginPath();
-      ctx.arc(ex + lookX * 1.15, lookY + fy * 0.9, 2.1, 0, Math.PI * 2);
+      ctx.arc(ex + lookX * 1.15, lookY + fy * 0.9, 2.2, 0, Math.PI * 2);
       ctx.fill();
     }
   }
@@ -763,18 +765,18 @@ export function drawCharacter25D(
   }
 
   ctx.save();
-  ctx.fillStyle = 'rgba(11, 18, 34, 0.92)';
-  ctx.strokeStyle = opts.color.hex;
-  ctx.lineWidth = 2;
+  ctx.fillStyle = '#FFFFFF';
+  ctx.strokeStyle = '#232A32';
+  ctx.lineWidth = 2.6;
   ctx.beginPath();
-  ctx.roundRect(opts.x - 14, tagY - 1, 28, 15, 5);
+  ctx.roundRect(opts.x - 15, tagY - 1, 30, 16, 8);
   ctx.fill();
   ctx.stroke();
-  ctx.fillStyle = '#ffffff';
+  ctx.fillStyle = '#232A32';
   ctx.font = '800 10px "Fredoka", "Plus Jakarta Sans", sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText(opts.color.label, opts.x, tagY + 6.5);
+  ctx.fillText(opts.color.label, opts.x, tagY + 7);
   ctx.restore();
 }
 
@@ -922,8 +924,8 @@ export class Particle25DSystem {
       ctx.globalAlpha = Math.min(1, ratio * 1.25);
       ctx.translate(p.x, p.y);
       ctx.fillStyle = p.color;
-      ctx.strokeStyle = '#0f172a';
-      ctx.lineWidth = 1.6;
+      ctx.strokeStyle = '#232A32';
+      ctx.lineWidth = 2.2;
       if (p.shape === 'square') {
         const s = p.size * (0.45 + ratio * 0.7);
         ctx.rotate((1 - ratio) * 4.5);
@@ -960,7 +962,7 @@ export class Particle25DSystem {
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.lineWidth = 5;
-      ctx.strokeStyle = '#020617';
+      ctx.strokeStyle = '#232A32';
       ctx.strokeText(t.text, 0, 0);
       ctx.fillStyle = t.color;
       ctx.fillText(t.text, 0, 0);

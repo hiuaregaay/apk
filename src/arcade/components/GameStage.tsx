@@ -6,15 +6,29 @@ import { SharedCamera } from '../engine/camera';
 import { Particle25DSystem } from '../engine/canvas25d';
 import { ArcadeGameInstance, GameContext } from '../engine/gameInterface';
 import { InputManager } from '../engine/inputManager';
+import {
+  IceCreamBumpersGame,
+  LavaTilesGame,
+  StickmanSoccerGame,
+  TempleRelicsGame,
+} from '../games/rebuilt/StickmanPartyPackA';
+import {
+  BombHotPotatoGame,
+  CrownStadiumGame,
+  PaintSplashTurfGame,
+  TankDuelArenaGame,
+} from '../games/rebuilt/StickmanPartyPackB';
+import { BoulderCanyonGame, CannonRaftGame } from '../games/rebuilt/StickmanPartyPackC';
+import { JumpRopeRingGame, QuickDrawGame } from '../games/rebuilt/StickmanTapArenas';
 import { BombPanicGame } from '../games/BombPanicGame';
 import { BugBashGame } from '../games/BugBashGame';
-import { ChaosArenaGame } from '../games/ChaosArenaGame';
 import { CoinRushGame } from '../games/CoinRushGame';
 import { ColorRushGame } from '../games/ColorRushGame';
 import { CrownCaptureGame } from '../games/CrownCaptureGame';
 import { CrystalHeistGame } from '../games/CrystalHeistGame';
 import { GhostGrabGame } from '../games/GhostGrabGame';
 import { GravityChaosGame } from '../games/GravityChaosGame';
+import { HexDropGame } from '../games/HexDropGame';
 import { HotPotatoGame } from '../games/HotPotatoGame';
 import { LaserTagGame } from '../games/LaserTagGame';
 import { LavaLapsGame } from '../games/LavaLapsGame';
@@ -25,37 +39,7 @@ import { SlimeballScrambleGame } from '../games/SlimeballScrambleGame';
 import { TinyTankTacticsGame } from '../games/TinyTankTacticsGame';
 import { TreasureTroubleGame } from '../games/TreasureTroubleGame';
 import { WackyWorkshopGame } from '../games/WackyWorkshopGame';
-import { HexDropGame } from '../games/HexDropGame';
-import {
-  BouncyCastleGame,
-  BumperCarsGame,
-  CannonRoyaleGame,
-  IceSlideGame,
-  SumoSplashGame,
-} from '../games/bonus/BonusPartyArenaPack';
-import {
-  AsteroidFieldGame,
-  GoldTrainGame,
-  LaserFloorGame,
-  SnowballFightGame,
-  TornadoEscapeGame,
-} from '../games/bonus/BonusPartyDodgePack';
-import {
-  BubblePopPartyGame,
-  DonutDashGame,
-  FlagFrenzyGame,
-  StarChaserGame,
-  SushiCatchGame,
-} from '../games/bonus/BonusPartyCollectPack';
-import {
-  CarpetRaceGame,
-  PaintBombGame,
-  PinballBrawlGame,
-  RhythmFloorGame,
-  SheepHerdGame,
-} from '../games/bonus/BonusPartyChaosPack';
 import { isPartyGame3D } from '../games/three3d/Party3DBase';
-import { createParty3DGame } from '../games/three3d/Party3DGamesB';
 import {
   ArcadeHudSnapshot,
   ArcadeSettings,
@@ -66,7 +50,7 @@ import {
   RoundResult,
 } from '../types';
 import { PlayerControlPod } from './ArcadeTouchPads';
-import { CelebrationPodium } from './CelebrationPodium';
+import { CelebrationPodium, PodiumRewardEntry } from './CelebrationPodium';
 import { FullscreenButton } from './FullscreenInstallControls';
 import { GameCoverArt } from './GameCoverArt';
 
@@ -79,12 +63,16 @@ interface GameStageProps {
   onTournamentGameComplete?: (result: RoundResult) => void;
   adventureProgress?: { round: number; mapName: string; botIndices: number[] };
   onAdventureGameComplete?: (result: RoundResult) => void;
+  botIndices?: number[];
+  dailyProgress?: { streak: number; completed: boolean };
+  dailyRewardSummary?: { headline: string; subline: string; rewardEntry?: PodiumRewardEntry } | null;
+  onStandaloneMatchComplete?: (result: RoundResult) => void;
   onToggleMute: () => void;
   onOpenSettings: () => void;
   onExitToLauncher: () => void;
 }
 
-const NATIVE_TEAM_PARTY_GAMES = new Set<GameId>(['chaos_arena', 'slimeball_scramble']);
+const NATIVE_TEAM_PARTY_GAMES = new Set<GameId>([]);
 
 function withTeamHud(
   raw: ArcadeHudSnapshot,
@@ -132,86 +120,68 @@ function withTeamRoundResult(
 
 function createGameInstance(gameId: GameId, ctx: GameContext): ArcadeGameInstance {
   switch (gameId) {
-    case 'chaos_arena':
-      return new ChaosArenaGame(ctx);
+    case 'stickman_soccer':
+      return new StickmanSoccerGame(ctx);
+    case 'lava_tiles':
+      return new LavaTilesGame(ctx);
+    case 'temple_relics':
+      return new TempleRelicsGame(ctx);
+    case 'ice_cream_bumpers':
+      return new IceCreamBumpersGame(ctx);
+    case 'paint_splash_turf':
+      return new PaintSplashTurfGame(ctx);
+    case 'bomb_hot_potato':
+      return new BombHotPotatoGame(ctx);
+    case 'tank_duel_arena':
+      return new TankDuelArenaGame(ctx);
+    case 'crown_stadium':
+      return new CrownStadiumGame(ctx);
+    case 'cannon_raft':
+      return new CannonRaftGame(ctx);
+    case 'boulder_canyon':
+      return new BoulderCanyonGame(ctx);
+    case 'quick_draw':
+      return new QuickDrawGame(ctx);
+    case 'ring_hop':
+      return new JumpRopeRingGame(ctx);
     case 'bomb_panic':
       return new BombPanicGame(ctx);
-    case 'color_rush':
-      return new ColorRushGame(ctx);
-    case 'gravity_chaos':
-      return new GravityChaosGame(ctx);
-    case 'treasure_trouble':
-      return new TreasureTroubleGame(ctx);
-    case 'slimeball_scramble':
-      return new SlimeballScrambleGame(ctx);
-    case 'pizza_panic':
-      return new PizzaPanicGame(ctx);
-    case 'crystal_heist':
-      return new CrystalHeistGame(ctx);
     case 'bug_bash':
       return new BugBashGame(ctx);
-    case 'magnet_mayhem':
-      return new MagnetMayhemGame(ctx);
-    case 'lava_laps':
-      return new LavaLapsGame(ctx);
-    case 'ghost_grab':
-      return new GhostGrabGame(ctx);
-    case 'tiny_tank_tactics':
-      return new TinyTankTacticsGame(ctx);
-    case 'wacky_workshop':
-      return new WackyWorkshopGame(ctx);
-    case 'hot_potato':
-      return new HotPotatoGame(ctx);
-    case 'crown_capture':
-      return new CrownCaptureGame(ctx);
-    case 'meteor_dodge':
-      return new MeteorDodgeGame(ctx);
     case 'coin_rush':
       return new CoinRushGame(ctx);
-    case 'laser_tag':
-      return new LaserTagGame(ctx);
+    case 'color_rush':
+      return new ColorRushGame(ctx);
+    case 'crown_capture':
+      return new CrownCaptureGame(ctx);
+    case 'crystal_heist':
+      return new CrystalHeistGame(ctx);
+    case 'ghost_grab':
+      return new GhostGrabGame(ctx);
+    case 'gravity_chaos':
+      return new GravityChaosGame(ctx);
     case 'hex_drop':
       return new HexDropGame(ctx);
-    case 'bumper_cars':
-      return new BumperCarsGame(ctx);
-    case 'ice_slide':
-      return new IceSlideGame(ctx);
-    case 'sumo_splash':
-      return new SumoSplashGame(ctx);
-    case 'bouncy_castle':
-      return new BouncyCastleGame(ctx);
-    case 'cannon_royale':
-      return new CannonRoyaleGame(ctx);
-    case 'snowball_fight':
-      return new SnowballFightGame(ctx);
-    case 'laser_floor':
-      return new LaserFloorGame(ctx);
-    case 'tornado_escape':
-      return new TornadoEscapeGame(ctx);
-    case 'asteroid_field':
-      return new AsteroidFieldGame(ctx);
-    case 'gold_train':
-      return new GoldTrainGame(ctx);
-    case 'donut_dash':
-      return new DonutDashGame(ctx);
-    case 'sushi_catch':
-      return new SushiCatchGame(ctx);
-    case 'bubble_pop_party':
-      return new BubblePopPartyGame(ctx);
-    case 'flag_frenzy':
-      return new FlagFrenzyGame(ctx);
-    case 'star_chaser':
-      return new StarChaserGame(ctx);
-    case 'carpet_race':
-      return new CarpetRaceGame(ctx);
-    case 'pinball_brawl':
-      return new PinballBrawlGame(ctx);
-    case 'sheep_herd':
-      return new SheepHerdGame(ctx);
-    case 'paint_bomb':
-      return new PaintBombGame(ctx);
-    case 'rhythm_floor':
-      return new RhythmFloorGame(ctx);
+    case 'hot_potato':
+      return new HotPotatoGame(ctx);
+    case 'laser_tag':
+      return new LaserTagGame(ctx);
+    case 'lava_laps':
+      return new LavaLapsGame(ctx);
+    case 'magnet_mayhem':
+      return new MagnetMayhemGame(ctx);
+    case 'meteor_dodge':
+      return new MeteorDodgeGame(ctx);
+    case 'pizza_panic':
+      return new PizzaPanicGame(ctx);
+    case 'slimeball_scramble':
+      return new SlimeballScrambleGame(ctx);
+    case 'tiny_tank_tactics':
+      return new TinyTankTacticsGame(ctx);
+    case 'treasure_trouble':
+      return new TreasureTroubleGame(ctx);
+    case 'wacky_workshop':
+      return new WackyWorkshopGame(ctx);
   }
 }
 
@@ -355,6 +325,10 @@ export const GameStage: React.FC<GameStageProps> = ({
   onTournamentGameComplete,
   adventureProgress,
   onAdventureGameComplete,
+  botIndices,
+  dailyProgress,
+  dailyRewardSummary,
+  onStandaloneMatchComplete,
   onToggleMute,
   onOpenSettings,
   onExitToLauncher,
@@ -379,6 +353,7 @@ export const GameStage: React.FC<GameStageProps> = ({
   const [roundNumber, setRoundNumber] = useState(1);
   const [roundWins, setRoundWins] = useState<number[]>(() => profiles.map(() => 0));
   const [countdown, setCountdown] = useState<number>(3);
+  const [showGo, setShowGo] = useState(false);
   const [paused, setPaused] = useState(false);
   const [roundResult, setRoundResult] = useState<RoundResult | null>(null);
   const [matchWinnerIdx, setMatchWinnerIdx] = useState<number | null>(null);
@@ -406,32 +381,74 @@ export const GameStage: React.FC<GameStageProps> = ({
   roundResultRef.current = roundResult;
   const arcadeSettingsRef = useRef(arcadeSettings);
   arcadeSettingsRef.current = arcadeSettings;
-  const botIndicesRef = useRef<number[]>(adventureProgress?.botIndices ?? []);
-  botIndicesRef.current = adventureProgress?.botIndices ?? [];
-  const botSet = new Set(adventureProgress?.botIndices ?? []);
+  const effectiveBots = botIndices ?? adventureProgress?.botIndices ?? [];
+  const botIndicesRef = useRef<number[]>(effectiveBots);
+  botIndicesRef.current = effectiveBots;
+  const botSet = new Set(effectiveBots);
 
   useEffect(() => {
     particlesRef.current?.setBudget(arcadeSettings.graphicsQuality);
   }, [arcadeSettings.graphicsQuality]);
 
-  // Countdown tick per round
+  // Video-matched 3-2-1-GO! countdown per round (500ms cadence, input strictly locked until GO!)
   useEffect(() => {
     setCountdown(3);
+    setShowGo(false);
+    inputRef.current?.clearAll();
     audio.unlock();
     audio.setTheme(match.gameId, true);
+    audio.playCountdownTick(3);
+    let goTimeout: number | null = null;
     const id = window.setInterval(() => {
       setCountdown((prev) => {
         if (prev <= 1) {
           window.clearInterval(id);
-          audio.playPowerup();
+          inputRef.current?.clearAll();
+          audio.playCountdownGo();
+          setShowGo(true);
+          goTimeout = window.setTimeout(() => setShowGo(false), 460);
           return 0;
         }
-        audio.playUiClick();
-        return prev - 1;
+        const next = prev - 1;
+        audio.playCountdownTick(next === 2 ? 2 : 1);
+        return next;
       });
-    }, 600);
-    return () => window.clearInterval(id);
+    }, 500);
+    return () => {
+      window.clearInterval(id);
+      if (goTimeout !== null) window.clearTimeout(goTimeout);
+    };
   }, [roundNumber, match.gameId, audio]);
+
+  // Block keyboard inputs during countdown so no player can move early
+  useEffect(() => {
+    if (countdown <= 0) return;
+    const blockKeys = (e: KeyboardEvent) => {
+      if (e.code === 'Escape') return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+    };
+    window.addEventListener('keydown', blockKeys, true);
+    window.addEventListener('keyup', blockKeys, true);
+    return () => {
+      window.removeEventListener('keydown', blockKeys, true);
+      window.removeEventListener('keyup', blockKeys, true);
+    };
+  }, [countdown]);
+
+  // Auto-advance Adventure mini-game results smoothly back to the board without forcing a click
+  useEffect(() => {
+    if (matchWinnerIdx === null || !roundResult || !adventureProgress || !onAdventureGameComplete) {
+      return;
+    }
+    const id = window.setTimeout(() => {
+      audio.playCoin();
+      const r = roundResult;
+      setRoundResult(null);
+      onAdventureGameComplete(r);
+    }, 2400);
+    return () => window.clearTimeout(id);
+  }, [matchWinnerIdx, roundResult, adventureProgress, onAdventureGameComplete, audio]);
 
   // Main shared-screen Arena Loop (native 3D WebGL for 21 games, optimized 2.5D Canvas for 19 games)
   useEffect(() => {
@@ -477,12 +494,11 @@ export const GameStage: React.FC<GameStageProps> = ({
       particles,
     };
 
-    const party3D = is3DMode && threeMount ? createParty3DGame(match.gameId, gameCtx, threeMount) : null;
-    const game2D = party3D ? null : createGameInstance(match.gameId, gameCtx);
-    const ctx2d = !party3D && canvas ? canvas.getContext('2d') : null;
-    if (!party3D && (!canvas || !ctx2d)) return;
+    const game2D = createGameInstance(match.gameId, gameCtx);
+    const ctx2d = canvas ? canvas.getContext('2d') : null;
+    if (!canvas || !ctx2d || !game2D) return;
 
-    if (game2D) camera.reset(game2D.worldWidth / 2, game2D.worldHeight / 2, 1);
+    camera.reset(game2D.worldWidth / 2, game2D.worldHeight / 2, 1);
 
     let stageW = Math.max(200, stageEl.clientWidth);
     let stageH = Math.max(160, stageEl.clientHeight);
@@ -496,11 +512,11 @@ export const GameStage: React.FC<GameStageProps> = ({
         const rawDpr = window.devicePixelRatio || 1;
         const isCoarse = window.matchMedia?.('(pointer: coarse)').matches === true;
         dpr =
-          q === 'low' || isCoarse
+          q === 'low'
             ? 1
             : q === 'medium'
-              ? Math.min(rawDpr, 1.15)
-              : Math.min(rawDpr, 1.3);
+              ? Math.min(rawDpr, isCoarse ? 1.5 : 1.5)
+              : Math.min(rawDpr, isCoarse ? 1.75 : 2);
         canvas.width = Math.round(stageW * dpr);
         canvas.height = Math.round(stageH * dpr);
         canvas.style.width = `${stageW}px`;
@@ -516,10 +532,23 @@ export const GameStage: React.FC<GameStageProps> = ({
     let last = performance.now();
     let hudAccum = 0;
     let simElapsed = 0;
+    const prevScores = profiles.map(() => 0);
+    const prevAlive = profiles.map(() => true);
+    let scoreCombo = 0;
+    let lastScoreAt = 0;
     const prevBotAct1 = [false, false, false, false];
     const prevBotAct2 = [false, false, false, false];
     let frameId = 0;
     let disposed = false;
+
+    const pulseStageShake = (heavy = false) => {
+      if (!arcadeSettingsRef.current.screenShake || !stageEl) return;
+      camera.addShake(heavy ? 18 : 10, true);
+      stageEl.classList.remove('animate-clash-shake');
+      // Force reflow so rapid consecutive hits replay cleanly
+      void stageEl.offsetWidth;
+      stageEl.classList.add('animate-clash-shake');
+    };
 
     const sampleWithBots = (stepDt: number) => {
       const inputs = input.sampleAll();
@@ -563,46 +592,72 @@ export const GameStage: React.FC<GameStageProps> = ({
       const dt = Math.min(0.04, Math.max(0.001, (now - last) / 1000));
       last = now;
 
-      const activeRunner = party3D ?? game2D!;
-
       if (!pausedRef.current && countdownRef.current === 0 && !roundResultRef.current) {
-        const inputs = sampleWithBots(dt);
-        if (party3D) party3D.update(dt, inputs);
-        else if (game2D) game2D.update(dt, inputs, stageW, stageH);
+        if (!camera.consumeHitStop(dt)) {
+          const inputs = sampleWithBots(dt);
+          game2D.update(dt, inputs, stageW, stageH);
 
-        const rawOver = activeRunner.isRoundOver();
-        if (rawOver) {
-          const over = withTeamRoundResult(rawOver, match.gameId, match.teamMode, match.playerCount);
-          audio.playVictory();
-          const nextWins = [...roundWins];
-          over.winnerIndices.forEach((wi) => {
-            nextWins[wi] = (nextWins[wi] ?? 0) + 1;
-          });
-          setRoundWins(nextWins);
-          const champ = nextWins.findIndex((w) => w >= match.roundsToWin);
-          if (champ !== -1) {
-            setMatchWinnerIdx(champ);
+          const rawOver = game2D.isRoundOver();
+          if (rawOver) {
+            const over = withTeamRoundResult(rawOver, match.gameId, match.teamMode, match.playerCount);
+            audio.playImpactCrunch(true);
+            audio.playVictory();
+            pulseStageShake(true);
+            const nextWins = [...roundWins];
+            over.winnerIndices.forEach((wi) => {
+              nextWins[wi] = (nextWins[wi] ?? 0) + 1;
+            });
+            setRoundWins(nextWins);
+            const champ = nextWins.findIndex((w) => w >= match.roundsToWin);
+            if (champ !== -1) {
+              setMatchWinnerIdx(champ);
+              if (!adventureProgress && !onTournamentGameComplete) {
+                onStandaloneMatchComplete?.(over);
+              }
+            }
+            setRoundResult(over);
+            setHud(withTeamHud(game2D.getHudSnapshot(), match.teamMode, match.playerCount));
+          } else {
+            // Frame-accurate score/KO impact detection (zero 120ms delay!)
+            const snapNow = game2D.getHudSnapshot();
+            let scoredThisTick = false;
+            let koThisTick = false;
+            for (const hp of snapNow.players) {
+              const prevS = prevScores[hp.index] ?? 0;
+              const prevA = prevAlive[hp.index] ?? true;
+              if (hp.score > prevS) scoredThisTick = true;
+              if (prevA && !hp.alive) koThisTick = true;
+              prevScores[hp.index] = hp.score;
+              prevAlive[hp.index] = hp.alive;
+            }
+            if (koThisTick) {
+              camera.triggerHitStop(0.055);
+              audio.playImpactCrunch(true);
+              pulseStageShake(true);
+            } else if (scoredThisTick) {
+              if (now - lastScoreAt < 1800) scoreCombo += 1;
+              else scoreCombo = 0;
+              lastScoreAt = now;
+              audio.playScorePop(scoreCombo);
+              pulseStageShake(false);
+            }
           }
-          setRoundResult(over);
-          setHud(withTeamHud(activeRunner.getHudSnapshot(), match.teamMode, match.playerCount));
         }
       } else if (roundResultRef.current) {
-        if (party3D) party3D.update(dt, input.sampleAll());
-        else if (game2D) game2D.update(dt, input.sampleAll(), stageW, stageH);
-      } else if (party3D) {
-        // Keep 3D stadium rendered cleanly behind countdown/pause
-        party3D.update(0, input.sampleAll());
+        game2D.update(dt, input.sampleAll(), stageW, stageH);
       }
 
-      if (game2D && ctx2d) {
-        ctx2d.setTransform(dpr, 0, 0, dpr, 0, 0);
-        game2D.render(ctx2d, stageW, stageH);
-      }
+      ctx2d.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx2d.imageSmoothingEnabled = true;
+      ctx2d.lineJoin = 'round';
+      ctx2d.lineCap = 'round';
+      game2D.render(ctx2d, stageW, stageH);
 
       hudAccum += dt;
-      if (hudAccum >= 0.12) {
+      if (hudAccum >= 0.1) {
         hudAccum = 0;
-        setHud(withTeamHud(activeRunner.getHudSnapshot(), match.teamMode, match.playerCount));
+        const snap = withTeamHud(game2D.getHudSnapshot(), match.teamMode, match.playerCount);
+        setHud(snap);
       }
 
       frameId = requestAnimationFrame(tick);
@@ -615,8 +670,7 @@ export const GameStage: React.FC<GameStageProps> = ({
       cancelAnimationFrame(frameId);
       ro.disconnect();
       window.removeEventListener('resize', resize);
-      party3D?.dispose();
-      game2D?.dispose();
+      game2D.dispose();
       particles.clear();
       particlesRef.current = null;
     };
@@ -665,52 +719,118 @@ export const GameStage: React.FC<GameStageProps> = ({
     idx !== undefined ? hud.players.find((hp) => hp.index === idx) : undefined;
 
   return (
-    <div className="fixed inset-0 grid grid-cols-2 grid-rows-[auto_auto_minmax(0,1fr)_auto_auto] landscape:grid-cols-[auto_minmax(0,1fr)_auto] landscape:grid-rows-2 bg-[#1D2B3E] overflow-hidden select-none pt-safe pb-safe landscape:pl-safe landscape:pr-safe">
-      {/* Landscape Console Wing Bezels */}
-      <div
-        className="hidden landscape:block col-start-1 row-start-1 row-span-2 bg-[#1D2B3E] border-r-[3.5px] border-[#111111] shadow-[3px_0_0_#111111] z-10 pointer-events-none"
-        aria-hidden="true"
-      />
-      <div
-        className="hidden landscape:block col-start-3 row-start-1 row-span-2 bg-[#1D2B3E] border-l-[3.5px] border-[#111111] shadow-[-3px_0_0_#111111] z-10 pointer-events-none"
-        aria-hidden="true"
-      />
+    <div className="fixed inset-0 bg-[#DCE8F3] tabletop-dots overflow-hidden select-none">
+      {/* FULL-BLEED 100% VIEWPORT 2.5D TOP-DOWN ARENA */}
+      <div ref={stageRef} className="absolute inset-0 w-full h-full">
+        <canvas ref={canvasRef} className="block w-full h-full" />
+      </div>
 
-      {/* Portrait Top/Bottom Band Backdrops */}
-      <div
-        className={`landscape:hidden col-start-1 col-span-2 bg-[#1D2B3E] border-b-[3.5px] border-[#111111] shadow-[0_3px_0_#111111] z-10 pointer-events-none ${
-          p3 ? 'row-start-1 row-span-2' : 'row-start-1'
-        }`}
-        aria-hidden="true"
-      />
-      <div
-        className={`landscape:hidden col-start-1 col-span-2 bg-[#1D2B3E] border-t-[3.5px] border-[#111111] shadow-[0_-3px_0_#111111] z-10 pointer-events-none ${
-          p3 ? 'row-start-4 row-span-2' : 'row-start-5'
-        }`}
-        aria-hidden="true"
-      />
+      {/* CRISP BOLD-INK WHITE SCOREBOARD AT TOP CENTER (keeps P3/P4 corners 100% clear) */}
+      <div className="fixed top-2 sm:top-3 left-1/2 -translate-x-1/2 z-20 flex flex-col items-center gap-1 pointer-events-none max-w-[92vw]">
+        <div className="pointer-events-auto flex items-center gap-1.5 sm:gap-2 px-3 py-1 rounded-full bg-white border-[3px] border-[#232A32] shadow-[0_3px_0_#232A32]">
+          <span className="text-[11px] sm:text-xs font-display font-bold text-[#232A32] whitespace-nowrap truncate max-w-[110px] sm:max-w-[180px]">
+            {gameMeta.title}
+          </span>
+          {hud.teamScores && (
+            <span className="text-[11px] font-display font-bold px-2 py-0.5 rounded-full bg-[#EAF2FA] border-2 border-[#232A32] text-[#232A32]">
+              <span className="text-[#1DA1E8]">{hud.teamScores[0]}</span>
+              <span className="mx-1 text-slate-400">•</span>
+              <span className="text-[#F25041]">{hud.teamScores[1]}</span>
+            </span>
+          )}
+          <span
+            className={`font-display font-bold text-xs sm:text-sm tabular-nums px-2 py-0.5 rounded-full border-2 border-[#232A32] ${
+              hud.timeRemaining <= 10 ? 'bg-[#F25041] text-white animate-pulse' : 'bg-[#F5B422] text-[#232A32]'
+            }`}
+          >
+            {Math.ceil(hud.timeRemaining)}s
+          </span>
+          <button
+            onClick={onToggleMute}
+            className="p-1 rounded-full bg-[#EAF2FA] hover:bg-slate-200 border-2 border-[#232A32] text-[#232A32] cursor-pointer"
+            aria-label="Toggle Mute"
+          >
+            {arcadeSettings.muted ? (
+              <VolumeX className="w-3.5 h-3.5 text-[#F25041]" />
+            ) : (
+              <Volume2 className="w-3.5 h-3.5 text-[#232A32]" />
+            )}
+          </button>
+          <FullscreenButton compact />
+          <button
+            onClick={handleOpenPause}
+            className="p-1 rounded-full bg-[#58B847] hover:brightness-105 border-2 border-[#232A32] text-white cursor-pointer"
+            aria-label="Pause Game"
+          >
+            <Pause className="w-3.5 h-3.5" />
+          </button>
+        </div>
 
-      {/* P4 (Top-Left, 3P/4P) */}
-      {p3 && p4 && inputRef.current && (
-        <div className="col-start-1 row-start-1 justify-self-start self-center px-1.5 sm:px-3 pt-1.5 pb-1 landscape:col-start-1 landscape:row-start-1 landscape:justify-self-center landscape:self-start landscape:px-2 landscape:pt-2 landscape:pb-1 short-landscape:px-1.5 short-landscape:pt-1.5 z-20">
+        {(cupProgress || adventureProgress || dailyProgress) && (
+          <div className="px-2.5 py-0.5 rounded-full bg-[#F5B422] border-2 border-[#232A32] text-[#232A32] font-display font-bold text-[10px] shadow-[0_2px_0_#232A32] flex items-center gap-1 whitespace-nowrap">
+            {cupProgress && <span>CUP {cupProgress.current}/{cupProgress.total}</span>}
+            {adventureProgress && (
+              <>
+                <Coins className="w-3 h-3" />
+                <span>R{adventureProgress.round} · {adventureProgress.mapName}</span>
+              </>
+            )}
+            {dailyProgress && (
+              <>
+                <Crown className="w-3 h-3" />
+                <span>
+                  DAILY CHALLENGE · {dailyProgress.streak}D STREAK
+                  {dailyProgress.completed ? ' · CLAIMED' : ' · WIN FOR CROWN'}
+                </span>
+              </>
+            )}
+          </div>
+        )}
+
+        {hud.bannerText && (
+          <div className="px-4 py-1 rounded-full bg-[#F5B422] border-[3px] border-[#232A32] text-[#232A32] font-display font-bold text-xs tracking-wider animate-stamp-pop whitespace-nowrap shadow-[0_3px_0_#232A32]">
+            {hud.bannerText}
+          </div>
+        )}
+      </div>
+
+      {/* TRANSPARENT FLOATING CORNER JOYSTICKS (directly over the live arena!) */}
+      {p1 && inputRef.current && (
+        <div className="fixed bottom-3 left-3 sm:bottom-4 sm:left-4 z-20 pointer-events-none">
           <PlayerControlPod
-            profile={p4}
-            hudPlayer={getHudPlayer(p4.index)}
+            profile={p1}
+            hudPlayer={getHudPlayer(p1.index)}
             roundsToWin={match.roundsToWin}
             game={gameMeta}
             cornerSide="left"
-            flip180={tabletop}
+            flip180={false}
             showTouch={showTouch}
             arcadeSettings={arcadeSettings}
             inputManager={inputRef.current}
-            isBot={botSet.has(p4.index)}
+            isBot={botSet.has(p1.index)}
           />
         </div>
       )}
 
-      {/* P3 (Top-Right, 3P/4P) */}
+      {p2 && inputRef.current && (
+        <div className="fixed bottom-3 right-3 sm:bottom-4 sm:right-4 z-20 pointer-events-none">
+          <PlayerControlPod
+            profile={p2}
+            hudPlayer={getHudPlayer(p2.index)}
+            roundsToWin={match.roundsToWin}
+            game={gameMeta}
+            cornerSide="right"
+            flip180={false}
+            showTouch={showTouch}
+            arcadeSettings={arcadeSettings}
+            inputManager={inputRef.current}
+            isBot={botSet.has(p2.index)}
+          />
+        </div>
+      )}
+
       {p3 && inputRef.current && (
-        <div className="col-start-2 row-start-1 justify-self-end self-center px-1.5 sm:px-3 pt-1.5 pb-1 landscape:col-start-3 landscape:row-start-1 landscape:justify-self-center landscape:self-start landscape:px-2 landscape:pt-2 landscape:pb-1 short-landscape:px-1.5 short-landscape:pt-1.5 z-20">
+        <div className="fixed top-14 right-3 sm:top-16 sm:right-4 z-20 pointer-events-none">
           <PlayerControlPod
             profile={p3}
             hudPlayer={getHudPlayer(p3.index)}
@@ -726,166 +846,66 @@ export const GameStage: React.FC<GameStageProps> = ({
         </div>
       )}
 
-      {/* P2 (Top-Right in 2P, Bottom-Right in 3P/4P) */}
-      {p2 && inputRef.current && (
-        <div
-          className={
-            p3
-              ? 'col-start-2 row-start-5 justify-self-end self-center px-1.5 sm:px-3 pt-1 pb-1.5 landscape:col-start-3 landscape:row-start-2 landscape:justify-self-center landscape:self-end landscape:px-2 landscape:pb-2 landscape:pt-1 short-landscape:px-1.5 short-landscape:pb-1.5 z-20'
-              : 'col-start-2 row-start-1 justify-self-end self-center px-1.5 sm:px-3 py-1.5 landscape:col-start-3 landscape:row-start-1 landscape:justify-self-center landscape:self-start landscape:px-2 landscape:pt-2 short-landscape:px-1.5 short-landscape:pt-1.5 z-20'
-          }
-        >
+      {p3 && p4 && inputRef.current && (
+        <div className="fixed top-14 left-3 sm:top-16 sm:left-4 z-20 pointer-events-none">
           <PlayerControlPod
-            profile={p2}
-            hudPlayer={getHudPlayer(p2.index)}
-            roundsToWin={match.roundsToWin}
-            game={gameMeta}
-            cornerSide="right"
-            cornerLabel={!p3 ? '↗TR' : undefined}
-            flip180={p3 ? false : tabletop}
-            showTouch={showTouch}
-            arcadeSettings={arcadeSettings}
-            inputManager={inputRef.current}
-            isBot={botSet.has(p2.index)}
-          />
-        </div>
-      )}
-
-      {/* P1 (Bottom-Left) */}
-      {p1 && inputRef.current && (
-        <div className="col-start-1 row-start-5 justify-self-start self-center px-1.5 sm:px-3 pt-1 pb-1.5 landscape:col-start-1 landscape:row-start-2 landscape:justify-self-center landscape:self-end landscape:px-2 landscape:pb-2 landscape:pt-1 short-landscape:px-1.5 short-landscape:pb-1.5 z-20">
-          <PlayerControlPod
-            profile={p1}
-            hudPlayer={getHudPlayer(p1.index)}
+            profile={p4}
+            hudPlayer={getHudPlayer(p4.index)}
             roundsToWin={match.roundsToWin}
             game={gameMeta}
             cornerSide="left"
-            cornerLabel={!p3 ? '↙BL' : undefined}
-            flip180={false}
+            flip180={tabletop}
             showTouch={showTouch}
             arcadeSettings={arcadeSettings}
             inputManager={inputRef.current}
-            isBot={botSet.has(p1.index)}
+            isBot={botSet.has(p4.index)}
           />
         </div>
       )}
 
-      {/* Portrait Top HUD */}
-      <div
-        className={`landscape:hidden z-20 px-1.5 sm:px-3 pb-1.5 flex items-center justify-center ${
-          p3 ? 'col-start-1 col-span-2 row-start-2' : 'col-start-1 row-start-1 py-1.5'
-        }`}
-      >
-        <BandCenterHud
-          gameMeta={gameMeta}
-          hud={hud}
-          profiles={profiles}
-          muted={arcadeSettings.muted}
-          onToggleMute={onToggleMute}
-          onPause={handleOpenPause}
-          rotated180={tabletop}
-          orderClass="w-full"
-        />
-      </div>
-
-      {/* Portrait Bottom HUD */}
-      <div
-        className={`landscape:hidden z-20 px-1.5 sm:px-3 pt-1.5 flex items-center justify-center ${
-          p3 ? 'col-start-1 col-span-2 row-start-4' : 'col-start-2 row-start-5 py-1.5'
-        }`}
-      >
-        <BandCenterHud
-          gameMeta={gameMeta}
-          hud={hud}
-          profiles={profiles}
-          muted={arcadeSettings.muted}
-          onToggleMute={onToggleMute}
-          onPause={handleOpenPause}
-          rotated180={false}
-          orderClass="w-full"
-        />
-      </div>
-
-      {/* SHARED TOP-DOWN 2.5D / 3D ARENA (Full Vertical Height in Landscape!) */}
-      <div
-        ref={stageRef}
-        className={`relative min-h-0 min-w-0 overflow-hidden bg-slate-950 col-start-1 col-span-2 landscape:col-start-2 landscape:col-span-1 landscape:row-start-1 landscape:row-span-2 ${
-          p3 ? 'row-start-3' : 'row-start-2 row-span-3'
-        }`}
-      >
-        {is3DMode ? (
-          <div ref={threeMountRef} className="w-full h-full" />
-        ) : (
-          <canvas ref={canvasRef} className="block w-full h-full" />
-        )}
-
-        {/* Landscape Floating Center HUD Capsule */}
-        <div className="hidden landscape:flex absolute top-1.5 left-1/2 -translate-x-1/2 z-20 max-w-[96%] pointer-events-auto">
-          <BandCenterHud
-            gameMeta={gameMeta}
-            hud={hud}
-            profiles={profiles}
-            muted={arcadeSettings.muted}
-            onToggleMute={onToggleMute}
-            onPause={handleOpenPause}
-            rotated180={false}
-          />
-        </div>
-
-        {cupProgress && (
-          <div className="absolute top-2.5 landscape:top-12 left-3 z-20 px-3 py-1 bg-[#FFC107] border-2 border-zinc-950 rounded-xl text-[11px] font-display font-bold text-zinc-950 pointer-events-none shadow-[0_3px_0_#111111]">
-            CUP {cupProgress.current}/{cupProgress.total}
-          </div>
-        )}
-
-        {adventureProgress && (
-          <div className="absolute top-2.5 landscape:top-12 left-2.5 z-20 px-2.5 py-1 bg-[#FFCC00] border-[2.5px] border-[#1a1a2e] rounded-xl text-[10px] sm:text-[11px] font-display font-bold text-[#1a1a2e] pointer-events-none shadow-[0_3px_0_#1a1a2e] flex items-center gap-1.5">
-            <Coins className="w-3.5 h-3.5 text-amber-700" />
-            <span>
-              R{adventureProgress.round} · {adventureProgress.mapName}
-            </span>
-          </div>
-        )}
-
-        {hud.bannerText && (
-          <div className="absolute top-2.5 landscape:top-12 left-1/2 -translate-x-1/2 z-20 px-4 py-1 bg-amber-300 border-2 border-zinc-900 rounded-xl text-xs font-display font-bold tracking-wider text-zinc-950 pointer-events-none whitespace-nowrap shadow-[0_3px_0_#18181b]">
-            {hud.bannerText}
-          </div>
-        )}
-      </div>
-
-      {/* GLOBAL INTERFACE LAYER (Countdown, Pause, Results/Victory) */}
+      {/* GLOBAL INTERFACE LAYER (Input-Locked Video Countdown, GO! Burst, Pause, Results/Victory) */}
       {countdown > 0 && !paused && !roundResult && (
-        <div className="fixed inset-0 z-40 flex items-center justify-center p-4 pointer-events-none">
-          <div className="text-center bg-[#FFFDF7] border-[4px] border-[#111111] px-8 py-5 short-landscape:px-6 short-landscape:py-3 rounded-3xl shadow-[0_8px_0_#111111] flex flex-col items-center gap-2 short-landscape:gap-1 text-[#111111] animate-pop-in">
-            <div className="w-16 h-16 sm:w-20 sm:h-20 short-landscape:w-12 short-landscape:h-12 rounded-2xl p-1.5 bg-white border-[3px] border-[#111111] shadow-[0_4px_0_#111111]">
-              <GameCoverArt game={gameMeta} />
-            </div>
-            <div className="px-3 py-0.5 rounded-full bg-[#111111] text-[#FFCC00] text-[11px] font-mono font-bold mt-1">
-              Round {roundNumber} · {gameMeta.arenas[match.arenaIndex]?.name}
-            </div>
-            <div className="font-display text-6xl sm:text-7xl short-landscape:text-5xl font-bold text-[#007AFF] leading-none">
-              {countdown}
-            </div>
-            <div className="text-xs short-landscape:hidden text-zinc-700 font-display font-bold">
-              Match Your Corner Color · Move + Dash / Jump
-            </div>
+        <div
+          className="fixed inset-0 z-40 flex flex-col items-center justify-center p-4 pointer-events-auto touch-none bg-[#233747]/72 backdrop-blur-[1.5px] select-none"
+          onPointerDown={(e) => e.stopPropagation()}
+          onTouchStart={(e) => e.stopPropagation()}
+        >
+          <div className="mb-2 font-display font-bold text-white/75 text-xs sm:text-sm uppercase tracking-[0.2em]">
+            {gameMeta.title} · Round {roundNumber}
+          </div>
+          <div
+            key={countdown}
+            className="font-display font-bold text-white text-[138px] sm:text-[172px] leading-none animate-countdown-pop drop-shadow-[0_8px_0_#232A32]"
+            style={{ WebkitTextStroke: '7px #232A32', paintOrder: 'stroke fill' }}
+          >
+            {countdown}
+          </div>
+        </div>
+      )}
+
+      {showGo && countdown === 0 && !paused && !roundResult && (
+        <div className="fixed inset-0 z-40 flex items-center justify-center pointer-events-none select-none">
+          <div
+            className="font-display font-bold text-[#FFE135] text-[96px] sm:text-[128px] leading-none animate-go-burst drop-shadow-[0_8px_0_#232A32]"
+            style={{ WebkitTextStroke: '7px #232A32', paintOrder: 'stroke fill' }}
+          >
+            GO!
           </div>
         </div>
       )}
 
       {paused && !roundResult && (
-        <div className="fixed inset-0 z-40 bg-[#0F172A]/65 flex items-center justify-center p-4">
-          <div className="w-full max-w-xs landscape:max-w-sm bg-[#FFFDF7] border-[4px] border-[#111111] rounded-3xl p-6 short-landscape:p-4 space-y-3 short-landscape:space-y-2 text-center shadow-[0_8px_0_#111111] text-[#111111] animate-pop-in max-h-[92dvh] overflow-y-auto">
+        <div className="fixed inset-0 z-40 bg-[#232A32]/50 backdrop-blur-[2px] flex items-center justify-center p-4">
+          <div className="w-full max-w-xs landscape:max-w-sm bg-white border-[4px] border-[#232A32] rounded-[28px] p-6 short-landscape:p-4 space-y-3 short-landscape:space-y-2 text-center shadow-[0_8px_0_#232A32] text-[#232A32] animate-pop-in max-h-[92dvh] overflow-y-auto">
             <div>
-              <div className="text-xs font-mono font-bold uppercase text-amber-700">
+              <div className="text-xs font-display font-bold uppercase text-[#1DA1E8]">
                 {gameMeta.title} · Round {roundNumber}
               </div>
-              <h2 className="font-display text-3xl short-landscape:text-2xl font-bold text-[#111111]">Paused</h2>
+              <h2 className="font-display text-3xl short-landscape:text-2xl font-bold text-[#232A32]">Paused</h2>
             </div>
             <button
               onClick={() => setPaused(false)}
-              className="w-full min-h-[48px] short-landscape:min-h-[42px] py-3 short-landscape:py-2 bg-[#34C759] hover:bg-emerald-400 text-[#111111] font-display font-bold text-lg short-landscape:text-base rounded-2xl flex items-center justify-center gap-2 border-[3px] border-[#111111] shadow-[0_4px_0_#111111] active:translate-y-0.5 cursor-pointer"
+              className="w-full min-h-[48px] short-landscape:min-h-[42px] py-3 short-landscape:py-2 bg-[#58B847] hover:brightness-105 text-white font-display font-bold text-lg short-landscape:text-base rounded-2xl flex items-center justify-center gap-2 border-[3px] border-[#232A32] shadow-[0_4px_0_#232A32] active:translate-y-0.5 cursor-pointer"
             >
               <Play className="w-5 h-5 fill-current" />
               <span>Resume</span>
@@ -893,7 +913,7 @@ export const GameStage: React.FC<GameStageProps> = ({
             <div className="grid grid-cols-1 short-landscape:grid-cols-2 gap-3 short-landscape:gap-2">
               <button
                 onClick={onOpenSettings}
-                className="w-full min-h-[44px] short-landscape:min-h-[40px] py-2.5 short-landscape:py-2 bg-[#FFCC00] hover:bg-amber-300 border-[3px] border-[#111111] text-[#111111] font-display font-bold text-sm rounded-2xl shadow-[0_4px_0_#111111] active:translate-y-0.5 cursor-pointer"
+                className="w-full min-h-[44px] short-landscape:min-h-[40px] py-2.5 short-landscape:py-2 bg-[#F5B422] hover:brightness-105 border-[3px] border-[#232A32] text-[#232A32] font-display font-bold text-sm rounded-2xl shadow-[0_4px_0_#232A32] active:translate-y-0.5 cursor-pointer"
               >
                 Controls & Visuals
               </button>
@@ -902,7 +922,7 @@ export const GameStage: React.FC<GameStageProps> = ({
                   setPaused(false);
                   handleRematch();
                 }}
-                className="w-full min-h-[44px] short-landscape:min-h-[40px] py-2.5 short-landscape:py-2 bg-white hover:bg-zinc-100 border-[3px] border-[#111111] text-[#111111] font-display font-bold text-sm rounded-2xl flex items-center justify-center gap-2 shadow-[0_4px_0_#111111] active:translate-y-0.5 cursor-pointer"
+                className="w-full min-h-[44px] short-landscape:min-h-[40px] py-2.5 short-landscape:py-2 bg-[#EAF2FA] hover:bg-slate-200 border-[3px] border-[#232A32] text-[#232A32] font-display font-bold text-sm rounded-2xl flex items-center justify-center gap-2 shadow-[0_4px_0_#232A32] active:translate-y-0.5 cursor-pointer"
               >
                 <RotateCcw className="w-4 h-4" />
                 <span>Restart Match</span>
@@ -910,7 +930,7 @@ export const GameStage: React.FC<GameStageProps> = ({
             </div>
             <button
               onClick={onExitToLauncher}
-              className="w-full min-h-[44px] short-landscape:min-h-[40px] py-2.5 short-landscape:py-2 bg-[#FF3B30] hover:bg-rose-500 border-[3px] border-[#111111] text-white font-display font-bold text-sm rounded-2xl shadow-[0_4px_0_#111111] active:translate-y-0.5 cursor-pointer"
+              className="w-full min-h-[44px] short-landscape:min-h-[40px] py-2.5 short-landscape:py-2 bg-[#F25041] hover:brightness-105 border-[3px] border-[#232A32] text-white font-display font-bold text-sm rounded-2xl shadow-[0_4px_0_#232A32] active:translate-y-0.5 cursor-pointer"
             >
               Back to Party Menu
             </button>
@@ -921,7 +941,9 @@ export const GameStage: React.FC<GameStageProps> = ({
       {roundResult && matchWinnerIdx !== null && (
         <CelebrationPodium
           badgeText={
-            adventureProgress
+            dailyRewardSummary
+              ? dailyRewardSummary.headline
+              : adventureProgress
               ? `Adventure Round ${adventureProgress.round} Coin Bonus!`
               : cupProgress
               ? `Cup Game ${cupProgress.current} of ${cupProgress.total} Complete`
@@ -942,7 +964,8 @@ export const GameStage: React.FC<GameStageProps> = ({
                   : `Team Red (P2+P4) Wins!`
               : `${profiles[matchWinnerIdx].color.label}${botSet.has(matchWinnerIdx) ? ' (BOT)' : ''} Wins ${gameMeta.title}!`
           }
-          subtitle={roundResult.reason}
+          subtitle={dailyRewardSummary ? dailyRewardSummary.subline : roundResult.reason}
+          rewardEquipments={dailyRewardSummary?.rewardEntry ? [dailyRewardSummary.rewardEntry] : undefined}
           standings={roundResult.entries.map((entry) => {
             const rewardByPlace: Record<number, number> = { 1: 10, 2: 6, 3: 3, 4: 1 };
             const coinsAward = rewardByPlace[entry.placement] ?? 1;
@@ -963,11 +986,11 @@ export const GameStage: React.FC<GameStageProps> = ({
           actions={
             adventureProgress && onAdventureGameComplete ? (
               <div className="space-y-2.5">
-                <div className="flex flex-wrap items-center justify-center gap-2 text-[11px] font-display font-bold text-[#1a1a2e]">
-                  <span className="px-2.5 py-1 rounded-full bg-[#FFCC00] border-2 border-[#1a1a2e]">1st: +10 C + Item</span>
-                  <span className="px-2.5 py-1 rounded-full bg-slate-200 border-2 border-[#1a1a2e]">2nd: +6 C + Item</span>
-                  <span className="px-2.5 py-1 rounded-full bg-amber-200 border-2 border-[#1a1a2e]">3rd: +3 C</span>
-                  <span className="px-2.5 py-1 rounded-full bg-slate-100 border-2 border-[#1a1a2e]">4th: +1 C</span>
+                <div className="flex flex-wrap items-center justify-center gap-2 text-[11px] font-display font-bold text-[#232A32]">
+                  <span className="px-2.5 py-1 rounded-full bg-[#F5B422] border-2 border-[#232A32]">1st: +10 C + Item</span>
+                  <span className="px-2.5 py-1 rounded-full bg-[#EAF2FA] border-2 border-[#232A32]">2nd: +6 C + Item</span>
+                  <span className="px-2.5 py-1 rounded-full bg-amber-200 border-2 border-[#232A32]">3rd: +3 C</span>
+                  <span className="px-2.5 py-1 rounded-full bg-white border-2 border-[#232A32]">4th: +1 C</span>
                 </div>
                 <button
                   onClick={() => {
@@ -976,10 +999,14 @@ export const GameStage: React.FC<GameStageProps> = ({
                     setRoundResult(null);
                     onAdventureGameComplete(r);
                   }}
-                  className="w-full min-h-[48px] py-3.5 rounded-2xl bg-[#34C759] hover:bg-emerald-400 text-[#1a1a2e] font-display font-bold text-lg border-[3.5px] border-[#1a1a2e] shadow-[0_5px_0_#1a1a2e] active:translate-y-1 cursor-pointer flex items-center justify-center gap-2"
+                  className="relative overflow-hidden w-full min-h-[48px] py-3.5 rounded-2xl bg-[#58B847] hover:brightness-105 text-white font-display font-bold text-lg border-[3px] border-[#232A32] shadow-[0_5px_0_#232A32] active:translate-y-0.5 cursor-pointer flex items-center justify-center gap-2"
                 >
                   <Coins className="w-5 h-5" />
-                  <span>Collect Rewards & Back to Board</span>
+                  <span>Returning to Board...</span>
+                  <span
+                    className="pointer-events-none absolute bottom-0 left-0 right-0 h-1.5 bg-[#232A32]/25 origin-left"
+                    style={{ animation: 'clashpop-shrink 2.4s linear forwards' }}
+                  />
                 </button>
               </div>
             ) : cupProgress && onTournamentGameComplete ? (
@@ -990,7 +1017,7 @@ export const GameStage: React.FC<GameStageProps> = ({
                   setRoundResult(null);
                   onTournamentGameComplete(r);
                 }}
-                className="w-full py-3.5 rounded-2xl bg-[#FFC107] hover:bg-amber-300 text-zinc-950 font-display font-bold text-lg border-[3px] border-zinc-950 shadow-[0_5px_0_#111111] active:translate-y-0.5 cursor-pointer flex items-center justify-center gap-2"
+                className="w-full py-3.5 rounded-2xl bg-[#F5B422] hover:brightness-105 text-[#232A32] font-display font-bold text-lg border-[3px] border-[#232A32] shadow-[0_5px_0_#232A32] active:translate-y-0.5 cursor-pointer flex items-center justify-center gap-2"
               >
                 <Trophy className="w-5 h-5" />
                 <span>
@@ -1003,13 +1030,13 @@ export const GameStage: React.FC<GameStageProps> = ({
               <div className="flex flex-wrap gap-2.5">
                 <button
                   onClick={handleRematch}
-                  className="flex-1 min-h-[44px] py-3 bg-[#29B6F6] hover:bg-sky-300 text-zinc-950 font-display font-bold text-base rounded-2xl border-[3px] border-zinc-950 shadow-[0_4px_0_#111111] cursor-pointer"
+                  className="flex-1 min-h-[44px] py-3 bg-[#1DA1E8] hover:brightness-105 text-white font-display font-bold text-base rounded-2xl border-[3px] border-[#232A32] shadow-[0_4px_0_#232A32] cursor-pointer"
                 >
                   Play Rematch
                 </button>
                 <button
                   onClick={onExitToLauncher}
-                  className="px-5 min-h-[44px] py-3 bg-white hover:bg-zinc-100 border-[2.5px] border-zinc-950 text-zinc-900 text-sm font-display font-bold rounded-2xl shadow-[0_3px_0_#111111] cursor-pointer"
+                  className="px-5 min-h-[44px] py-3 bg-white hover:bg-slate-50 border-[3px] border-[#232A32] text-[#232A32] text-sm font-display font-bold rounded-2xl shadow-[0_3px_0_#232A32] cursor-pointer"
                 >
                   Party Menu
                 </button>
@@ -1020,17 +1047,17 @@ export const GameStage: React.FC<GameStageProps> = ({
       )}
 
       {roundResult && matchWinnerIdx === null && (
-        <div className="fixed inset-0 z-40 bg-[#0F172A]/75 flex items-center justify-center p-4 short-landscape:p-2">
-          <div className="w-full max-w-md bg-[#FFFDF7] border-[4px] border-[#111111] rounded-3xl p-5 sm:p-6 short-landscape:p-3.5 space-y-4 short-landscape:space-y-2.5 max-h-[92dvh] overflow-y-auto shadow-[0_8px_0_#111111] text-[#111111] animate-pop-in">
+        <div className="fixed inset-0 z-40 bg-[#232A32]/50 backdrop-blur-[2px] flex items-center justify-center p-4 short-landscape:p-2">
+          <div className="w-full max-w-md bg-white border-[4px] border-[#232A32] rounded-[28px] p-5 sm:p-6 short-landscape:p-3.5 space-y-4 short-landscape:space-y-2.5 max-h-[92dvh] overflow-y-auto shadow-[0_8px_0_#232A32] text-[#232A32] animate-pop-in">
             <div className="text-center space-y-2 short-landscape:space-y-1 flex flex-col items-center">
-              <div className="w-14 h-14 sm:w-16 sm:h-16 short-landscape:w-11 short-landscape:h-11 rounded-2xl p-1 bg-white border-[3px] border-[#111111] shadow-[0_4px_0_#111111]">
+              <div className="w-14 h-14 sm:w-16 sm:h-16 short-landscape:w-11 short-landscape:h-11 rounded-2xl p-1 bg-[#EAF2FA] border-[3px] border-[#232A32] shadow-[0_4px_0_#232A32]">
                 <GameCoverArt game={gameMeta} />
               </div>
-              <div className="inline-flex items-center justify-center gap-2 px-3 py-0.5 rounded-full bg-[#FEF3C7] border-2 border-[#111111] text-[#111111] text-xs font-display font-bold">
+              <div className="inline-flex items-center justify-center gap-2 px-3 py-0.5 rounded-full bg-[#FFF5D6] border-[2.5px] border-[#232A32] text-[#232A32] text-xs font-display font-bold">
                 <Crown className="w-3.5 h-3.5 text-[#D97706] animate-crown-bounce" />
                 <span>{roundResult.isCoopWin ? 'Co-op Victory!' : `Round ${roundNumber} Complete`}</span>
               </div>
-              <h2 className="font-display text-2xl sm:text-3xl short-landscape:text-xl font-bold text-[#111111]">
+              <h2 className="font-display text-2xl sm:text-3xl short-landscape:text-xl font-bold text-[#232A32]">
                 {roundResult.reason}
               </h2>
             </div>
@@ -1042,19 +1069,19 @@ export const GameStage: React.FC<GameStageProps> = ({
                 return (
                   <div
                     key={entry.playerIndex}
-                    className={`flex items-center justify-between px-4 py-2.5 rounded-2xl border-[2.5px] border-[#111111] ${
+                    className={`flex items-center justify-between px-4 py-2.5 rounded-2xl border-[3px] border-[#232A32] ${
                       isWinner
-                        ? 'bg-[#FFCC00] shadow-[0_3px_0_#111111]'
-                        : 'bg-white'
+                        ? 'bg-[#F5B422] shadow-[0_3px_0_#232A32]'
+                        : 'bg-[#F7FAFD]'
                     }`}
                   >
                     <div className="flex items-center gap-2.5">
                       <span className="font-mono text-xs font-bold text-slate-600">#{entry.placement}</span>
                       <span
-                        className="px-2.5 py-0.5 rounded-full border-2 border-[#111111] font-display font-bold text-xs"
+                        className="px-2.5 py-0.5 rounded-full border-2 border-[#232A32] font-display font-bold text-xs"
                         style={{
                           backgroundColor: prof.color.hex,
-                          color: entry.playerIndex === 3 ? '#111111' : '#FFFFFF',
+                          color: entry.playerIndex === 3 ? '#232A32' : '#FFFFFF',
                         }}
                       >
                         {prof.color.label}
@@ -1072,13 +1099,13 @@ export const GameStage: React.FC<GameStageProps> = ({
             <div className="flex flex-wrap gap-2.5 pt-1">
               <button
                 onClick={handleNextRound}
-                className="flex-1 min-h-[48px] py-2.5 bg-[#34C759] hover:bg-emerald-400 text-[#111111] font-display font-bold text-base rounded-2xl border-[3px] border-[#111111] shadow-[0_4px_0_#111111] active:translate-y-0.5 cursor-pointer"
+                className="flex-1 min-h-[48px] py-2.5 bg-[#58B847] hover:brightness-105 text-white font-display font-bold text-base rounded-2xl border-[3px] border-[#232A32] shadow-[0_4px_0_#232A32] active:translate-y-0.5 cursor-pointer"
               >
                 Next Round
               </button>
               <button
                 onClick={onExitToLauncher}
-                className="px-4 min-h-[48px] py-2.5 bg-white hover:bg-zinc-100 border-[3px] border-[#111111] text-[#111111] text-sm font-display font-bold rounded-2xl shadow-[0_4px_0_#111111] active:translate-y-0.5 cursor-pointer"
+                className="px-4 min-h-[48px] py-2.5 bg-white hover:bg-slate-50 border-[3px] border-[#232A32] text-[#232A32] text-sm font-display font-bold rounded-2xl shadow-[0_4px_0_#232A32] active:translate-y-0.5 cursor-pointer"
               >
                 Party Menu
               </button>
